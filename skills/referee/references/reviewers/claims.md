@@ -35,4 +35,6 @@ do not search every bibliography entry. A failed search cannot prove novelty.
 Assess significance specifically or leave it unassessed: "seems incremental"
 is not evidence. Exposition is separate from misleading framing.
 
-For a promise about all compact manifolds, check whether the theorem assumes orientability. If the paper cites the case $p=2$ and claims general $p$, identify the step that needs a new argument for $p \ne 2$.
+Compare each promise with the hypotheses actually proved. For example, if an abstract promises a result for all compact manifolds, check whether the theorem assumes orientability; if a cited result covers only one parameter value while the paper claims all values, identify the step that needs a new argument.
+
+Do not run specialist skills unless the coordinator explicitly assigns them; a runner without tools simply returns the obligation.

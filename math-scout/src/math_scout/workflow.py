@@ -83,6 +83,7 @@ def save(path, value):
     with NamedTemporaryFile(dir=path.parent, delete=False) as temp:
         staged = Path(temp.name)
         try:
+            os.chmod(temp.fileno() if os.chmod in os.supports_fd else staged, 0o666 & ~umask())
             temp.write((value if isinstance(value, str) else encoded(value) + "\n").encode())
             temp.flush()
             os.fsync(temp.fileno())
@@ -95,12 +96,23 @@ def save(path, value):
         staged.unlink(missing_ok=True)
 
 
+def umask():
+    current = os.umask(0o022)
+    os.umask(current)
+    return current
+
+
 def safe_tree(root):
     """Refuse links and special files before opening any stored evidence for a provider."""
     root = Path(root).absolute()
-    for parent in (root, *root.parents):
-        if parent.is_symlink() or parent.name.casefold().rstrip(". ") == ".mathbox":
-            raise ValueError(f"Refusing review output path {parent}")
+    if root.is_symlink():
+        raise ValueError(f"Refusing review output symbolic link {root}")
+    # Existing parents are the caller's environment and may be links (macOS /tmp,
+    # a synced folder). Resolve them once, as the shared reader does; the output
+    # directory and everything below it must be real.
+    root = root.parent.resolve() / root.name
+    if any(part.casefold().rstrip(". ") == ".mathbox" for part in root.parts):
+        raise ValueError(f"Refusing review output path {root}")
     if root.exists():
         artifacts.regular_path(root, directory=True)
         for directory, dirs, files in os.walk(root, onerror=raise_oserror):
@@ -116,12 +128,12 @@ def raise_oserror(exc):
 
 
 def legacy_guard(tex_path, output, argv=None):
-    base = Path(output) if output else Path(tex_path).absolute().parent / "review"
+    base = Path(os.path.abspath(output)) if output else Path(tex_path).absolute().parent / "review"
     if base.is_dir() and (
         any((base / name).exists() for name in LEGACY)
         or ((base / RESPONSE_METADATA_FILE).exists() and not (base / "manifest.json").exists())
     ):
-        dest = base.with_name(base.name + "-new")
+        dest = base.parent / ((base.name or "review") + "-new")
         while dest.exists() or dest.is_symlink():
             dest = dest.with_name(dest.name + "-new")
         args = list(argv) if argv is not None else [str(tex_path)]
@@ -132,7 +144,7 @@ def legacy_guard(tex_path, output, argv=None):
         for arg in arguments:
             if arg == "--output":
                 next(arguments)
-            elif arg != "--dry-run" and not arg.startswith("--output="):
+            elif not arg.startswith("--output="):
                 options.append(arg)
         cmd = shlex.join(["math-scout", *options, "--output", str(dest), *args[end:]])
         raise ConfigurationError(
@@ -190,6 +202,28 @@ class Task:
     target: str
     scope: str
     paper: bool
+    spans: list
+
+
+def clip_spans(source_map, tex, start, stop):
+    """Source locators for tex[start:stop], trimmed at both ends."""
+    spans = []
+    for s in source_map:
+        if s["expanded_end"] <= start or s["expanded_start"] >= stop:
+            continue
+        head = max(0, start - s["expanded_start"])
+        tail = max(0, s["expanded_end"] - stop)
+        span = dict(
+            s, expanded_start=s["expanded_start"] + head, expanded_end=s["expanded_end"] - tail
+        )
+        if s["source_start"] is not None:
+            span["source_start"] = s["source_start"] + head
+            span["source_end"] = s["source_end"] - tail
+            span["source_line"] = s["source_line"] + tex.count(
+                "\n", s["expanded_start"], span["expanded_start"]
+            )
+        spans.append(span)
+    return spans
 
 
 def tasks_for(manifest, tex, prompts):
@@ -205,15 +239,19 @@ def tasks_for(manifest, tex, prompts):
                 if paper
                 else lane + "-" + first["id"].removeprefix("sha256:").replace(":", "-")
             )
-            target = tex if paper else tex[first["expanded_start"] : first["expanded_end"]]
+            start, stop = (
+                (0, len(tex)) if paper else (first["expanded_start"], first["expanded_end"])
+            )
             yield Task(
                 pid,
                 lane,
                 reviewer,
                 scope,
-                target,
+                tex[start:stop],
                 "whole paper" if paper else first["title"],
                 paper,
+                # Whole-paper targets include the preamble, so they get every span.
+                clip_spans(manifest["source_map"], tex, start, stop),
             )
 
 
@@ -224,29 +262,16 @@ def inventory(units):
     ]
 
 
-def request_for(task, context, protocol, leads, limits, source_map):
+def request_for(task, context, protocol, leads, limits):
     reviewer = task.reviewer
     scope = inventory(task.units)
-    # Include source spans for original file/line locators inside multi-file units.
-    spans = [
-        {
-            **s,
-            "expanded_end": min(s["expanded_end"], scope[-1]["expanded_end"]),
-            "source_end": None
-            if s["source_end"] is None
-            else s["source_end"] - max(0, s["expanded_end"] - scope[-1]["expanded_end"]),
-        }
-        for s in source_map
-        if s["expanded_end"] > scope[0]["expanded_start"]
-        and s["expanded_start"] < scope[-1]["expanded_end"]
-    ]
     blocks = [
         PromptBlock("system", context, True),
         PromptBlock("system", protocol, True),
         PromptBlock("system", reviewer.prompt_text, True),
         PromptBlock("user", LANE_BRIEF),
         PromptBlock(
-            "user", encoded({"units": scope, "source_map": spans, "prior_findings": leads})
+            "user", encoded({"units": scope, "source_map": task.spans, "prior_findings": leads})
         ),
         PromptBlock("user", task.target),
     ]
@@ -339,10 +364,25 @@ def make_coverage(task, request, leads, model, status, notes):
 
 
 def collect(issues, task):
-    return [
-        dict(issue, id=f"{task.pid}-F{i:03d}", lane=task.lane, reviewer=task.pid)
-        for i, issue in enumerate(issues, 1)
-    ]
+    """Assign stable IDs; return kept issues and notes on repaired or withheld ones.
+
+    A single-unit scope fixes a mis-copied unit_id. An issue that still fails
+    validation is withheld (its receipt keeps it) instead of discarding the pass.
+    """
+    kept, repaired, withheld = [], [], []
+    unit_ids = [u["id"] for u in task.units]
+    for i, issue in enumerate(issues, 1):
+        issue = dict(issue, id=f"{task.pid}-F{i:03d}", lane=task.lane, reviewer=task.pid)
+        if len(unit_ids) == 1 and issue.get("unit_id") != unit_ids[0]:
+            issue["unit_id"] = unit_ids[0]
+            repaired.append(f"Set unit_id of {issue['id']} from the single-unit scope.")
+        try:
+            artifacts.validate_issue(issue, task.pid, [task.lane], unit_ids)
+        except (ValueError, KeyError, TypeError) as exc:
+            withheld.append(f"Withheld invalid returned issue {issue['id']}: {exc}")
+            continue
+        kept.append(issue)
+    return kept, repaired, withheld
 
 
 def prior_pass(candidate, task, key, current, source_hash, request):
@@ -371,7 +411,7 @@ def prior_pass(candidate, task, key, current, source_hash, request):
         not parsed["self_contained"] or not parsed["checks"] or parsed["limitations"]
     ) and source_hash != raw["snapshot"]["source_files_sha256"]:
         return None
-    if parsed["checks"] != raw.get("checks") or raw["issues"] != collect(parsed["issues"], task):
+    if parsed["checks"] != raw.get("checks") or raw["issues"] != collect(parsed["issues"], task)[0]:
         raise ValueError(f"Stored pass differs from the provider return: {path}")
     old = raw["coverage"]
     returned = receipt["response_metadata"] or {}
@@ -421,6 +461,8 @@ class PlannedPass:
     task: Task
     raw: dict | None
     origin: Path | None
+    # Whole-paper passes deferred behind pending local passes are rechecked in execute.
+    deferred: list | None = None
 
 
 def plan(tasks, candidates, target, manifest, context, protocol, limits, common):
@@ -429,41 +471,37 @@ def plan(tasks, candidates, target, manifest, context, protocol, limits, common)
     local_pending = False
     for task in tasks:
         raw, origin = None, None
-        request = request_for(
-            task, context, protocol, known if task.paper else [], limits, manifest["source_map"]
-        )
+        request = request_for(task, context, protocol, known if task.paper else [], limits)
         key = reuse_key(request, common, task, manifest)
-        if not (task.paper and local_pending):
-            for candidate, ambiguous in candidates.items():
-                if (
-                    candidate != target
-                    and not task.paper
-                    and task.units[0]["identity_sha256"] in ambiguous
-                ):
-                    continue
-                try:
-                    raw = prior_pass(
-                        candidate,
-                        task,
-                        key,
-                        candidate == target,
-                        manifest["source_files_sha256"],
-                        request,
-                    )
-                except (ValueError, KeyError, TypeError, AttributeError) as exc:
-                    # Keep the original in history and retry an unreadable pass.
-                    print(f"Cannot reuse {escape(task.pid)}: {escape(str(exc))}")
-                    continue
-                if raw:
-                    origin = candidate
-                    break
-        result.append(PlannedPass(task, raw, origin))
+        deferred = None
+        if task.paper and local_pending:
+            deferred = list(candidates)
+        else:
+            raw, origin = reuse(candidates, task, key, target, manifest, request)
+        result.append(PlannedPass(task, raw, origin, deferred))
         if not task.paper:
             if raw:
                 known.extend(raw["issues"])
             else:
                 local_pending = True
     return result
+
+
+def reuse(candidates, task, key, target, manifest, request):
+    for candidate, ambiguous in candidates.items():
+        if candidate != target and not task.paper and task.units[0]["identity_sha256"] in ambiguous:
+            continue
+        try:
+            raw = prior_pass(
+                candidate, task, key, candidate == target, manifest["source_files_sha256"], request
+            )
+        except (ValueError, KeyError, TypeError, AttributeError) as exc:
+            # Keep the original in history and retry an unreadable pass.
+            print(f"Cannot reuse {escape(task.pid)}: {escape(str(exc))}")
+            continue
+        if raw:
+            return raw, candidate
+    return None, None
 
 
 def reuse_key(request, common, task, manifest):
@@ -561,7 +599,8 @@ def run(
         if path == target and any(m[k] != manifest[k] for k in manifest if k != "comparison"):
             raise ValueError("Saved snapshot disagrees with input")
     if previous and not existing:
-        manifest["comparison"] = prep.compare_previous(manifest, previous[0] / "manifest.json")
+        latest = max(previous, key=lambda p: (p / "manifest.json").stat().st_mtime_ns)
+        manifest["comparison"] = prep.compare_previous(manifest, latest / "manifest.json")
     result = PipelineResult(output_dir=target)
     planned = plan(
         tasks, ambiguous, target, manifest, context, prompts.review_protocol, limits, common
@@ -689,14 +728,15 @@ def execute(
         )
 
     for item in planned:
-        task, raw = item.task, item.raw
+        task, raw, origin = item.task, item.raw, item.origin
         visible = section_issues if task.paper else []
-        req = request_for(
-            task, context, prompts.review_protocol, visible, limits, manifest["source_map"]
-        )
+        req = request_for(task, context, prompts.review_protocol, visible, limits)
         key = reuse_key(req, common, task, manifest)
-        if raw and not dry and item.origin != target:
-            save(target / raw["receipt"], artifacts.read_json(item.origin / raw["receipt"]))
+        if raw is None and item.deferred and not dry:
+            # Section findings are now known; an unchanged whole-paper request is reusable.
+            raw, origin = reuse({c: set() for c in item.deferred}, task, key, target, manifest, req)
+        if raw and not dry and origin != target:
+            save(target / raw["receipt"], artifacts.read_json(origin / raw["receipt"]))
         if raw is None:
             if dry:
                 count(req)
@@ -712,7 +752,14 @@ def execute(
                     notes = list(parsed.limitations)
                     checks = parsed.checks
                     status = parsed.status
-                    issues = collect(parsed.model_dump(mode="json")["issues"], task)
+                    if status == "partial" and not notes:
+                        notes.append("Provider marked the pass partial without naming the gap.")
+                    issues, repaired, withheld = collect(
+                        parsed.model_dump(mode="json")["issues"], task
+                    )
+                    notes += repaired + withheld
+                    if withheld:
+                        status = "partial"
                     trial = make_coverage(task, req, visible, model, status, notes)
                     artifacts.validate_pass(
                         {
@@ -755,7 +802,7 @@ def execute(
                 else None,
                 "snapshot": artifacts.identities(manifest),
             }
-        if not dry and item.origin != target:
+        if not dry and origin != target:
             save(target / "passes" / (task.pid + ".json"), raw)
         findings["coverage"].append(raw["coverage"])
         findings["issues"].extend(raw["issues"])
@@ -766,7 +813,8 @@ def execute(
         count(req)
         print(
             f"{sum(map(len, counts.values())) - 1} pending reviewer calls and one synthesis. "
-            "Counts exclude findings from pending calls."
+            "Counts exclude findings from pending calls. A whole-paper pass counted here "
+            "is reused instead if the section findings it receives turn out unchanged."
         )
         print_costs(counts, limits["max_tokens"], prompts)
         return result

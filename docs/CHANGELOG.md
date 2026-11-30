@@ -12,7 +12,7 @@ manifests have their own schema versions, independent of the plugin version.
 
 ### Changed
 
-- The independently installable referee skill and Math Scout CLI now share manuscript snapshots, review prompts and validated findings, dispositions and reports. Math Scout is available in the monorepo with independent Python releases. [#24](https://github.com/nidrissi/mathbox/pull/24)
+- The independently installable referee skill and Math Scout CLI now share manuscript snapshots, review prompts and validated findings, dispositions and reports. Math Scout is available in the monorepo with independent Python releases. The shared reader accepts findings with no applicable quotation and reused passes from earlier runs without rewriting them. Lane reviewers still leave specialist checks to the coordinator, and lane examples apply only where a manuscript has the relevant structure. [#24](https://github.com/nidrissi/mathbox/pull/24)
 - Both products’ CI checks are required on pull requests to `main`. Mathbox
   tags publish the matching changelog section as GitHub’s Latest release.
   Scout tags publish the tested Python distributions and a separate GitHub

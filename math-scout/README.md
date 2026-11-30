@@ -220,7 +220,7 @@ and `openai:gpt-6-luna` for the fast tier. Each explicit flag replaces its corre
 preset selection; for the legacy presets, the final model continues to follow the
 resolved strong model. For example,
 `--preset sol-luna --fast-model anthropic:claude-sonnet-5-5` is a concise mixed-provider
-configuration. State records the resolved qualified model IDs, not the preset name, so a
+configuration. Reuse keys record the resolved qualified model IDs, not the preset name, so a
 preset command and its fully explicit equivalent can resume the same run.
 
 Other current options include `openai:gpt-6.1-terra`, `anthropic:claude-haiku-5-5`,
@@ -229,19 +229,15 @@ and `anthropic:claude-fable-5-1`. Capability and pricing metadata follow the off
 [Claude model catalog](https://platform.claude.com/docs/en/models/overview).
 Older registered models remain available through explicit flags.
 
-**The updated defaults and presets change the resolved reviewer models.** To resume a
-review made with an earlier release, pass its original `--strong-model` and `--fast-model`
-explicitly; otherwise use a new `--output` directory. The usual settings guard prevents
-mixing findings from different models.
-
-**Existing output directories whose `state.json` contains bare Anthropic model IDs are
-not reusable. Delete the output directory or pass a different `--output`; they are
-rejected through the normal settings-mismatch check rather than migrated.**
+**Output from an earlier release (with `state.json`, `chunks/` or `final_report.md`) is
+never resumed.** Scout leaves that directory intact and prints the same command with a
+fresh `--output` path; see [Review files and migration](#review-files-and-migration).
+Within the current format, changing reviewer models or settings starts a new run under
+`review/revisions/` instead of mixing findings from different models.
 
 The final referee uses the independently resolved final model. Changing only
-`--final-model` reuses compatible stored reviewer JSON and regenerates the report, because
-the final report is synthesized on every run and the final model is intentionally absent
-from resumable reviewer settings. There are no per-reviewer model flags.
+`--final-model` starts a new revision that reuses the stored reviewer passes and
+synthesizes a new report. There are no per-reviewer model flags.
 
 Capability validation is provider-specific. Known incompatible combinations are refused
 before spending. Reasoning reviewers receive the selected effort. For an OpenAI reviewer
@@ -280,7 +276,8 @@ in full, `--dry-run` reports a conservative retry ceiling.
 Repeat the command after an interruption or a failed synthesis. Scout checks the
 completed passes and their provider receipts before reuse. It retries failed and
 partial passes. Whole-paper passes that depend on pending section findings run
-again, followed by final synthesis. Use `--dry-run` to see the pending calls
+again, followed by final synthesis; Scout reuses a stored whole-paper pass instead
+when the section findings it would receive are unchanged. Use `--dry-run` to see the pending calls
 and estimated cost. A dry run reads the manuscript and existing review and can
 send text to the selected providers’ token-count endpoints.
 

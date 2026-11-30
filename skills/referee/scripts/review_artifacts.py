@@ -181,50 +181,58 @@ def check_assignment(record):
 
 
 def validate_pass(raw, coverage, units):
-    check_assignment(coverage)
-    if "model_assignment" in raw or coverage["status"] != "not_reviewed":
+    status = coverage["status"]
+    # Reused historical artifacts need not be rewritten; absent fields stay unknown.
+    reused = status == "reused"
+    if not reused or "model_assignment" in coverage:
+        check_assignment(coverage)
+    if "model_assignment" in raw or status not in {"not_reviewed", "reused"}:
         check_assignment(raw)
     pid = coverage["pass_id"]
     require(raw.get("pass_id") == pid and SAFE_ID.fullmatch(pid), "Pass identity mismatch")
     lanes = coverage["lanes"]
     require(isinstance(lanes, list) and lanes and set(lanes) <= LANES, f"Invalid lanes: {pid}")
     require(
-        coverage["status"] in STATUSES
+        status in STATUSES
         and isinstance(coverage["unit_ids"], list)
         and set(coverage["unit_ids"]) <= units,
         f"Invalid coverage: {pid}",
     )
+    context = coverage.get("context", []) if reused else coverage["context"]
+    notes = coverage.get("notes", []) if reused else coverage["notes"]
+    blind = coverage.get("blind") if reused else coverage["blind"]
     require(
-        isinstance(coverage["context"], list) and isinstance(coverage["notes"], list),
+        isinstance(context, list) and isinstance(notes, list),
         f"Missing evidence inventory: {pid}",
     )
-    require(
-        coverage["blind"] is None or isinstance(coverage["blind"], bool),
-        f"Invalid blindness: {pid}",
-    )
-    if coverage["status"] in {"complete", "reused"}:
+    require(blind is None or isinstance(blind, bool), f"Invalid blindness: {pid}")
+    if status in {"complete", "reused"}:
         require(coverage["unit_ids"] and raw.get("checks"), f"Missing reviewed units/checks: {pid}")
-    if coverage["status"] in {"partial", "not_reviewed"} or coverage["blind"] is False:
-        require(coverage["notes"], f"Missing coverage limitation or exposure note: {pid}")
+    if status in {"partial", "not_reviewed"} or blind is False:
+        require(notes, f"Missing coverage limitation or exposure note: {pid}")
     for issue in indexed(raw["issues"], "id").values():
-        require(
-            issue["reviewer"] == pid
-            and issue["lane"] in lanes
-            and issue["unit_id"] in coverage["unit_ids"],
-            f"Misattributed finding: {issue['id']}",
+        validate_issue(issue, pid, lanes, coverage["unit_ids"])
+
+
+def validate_issue(issue, pid, lanes, unit_ids):
+    require(
+        issue["reviewer"] == pid and issue["lane"] in lanes and issue["unit_id"] in unit_ids,
+        f"Misattributed finding: {issue['id']}",
+    )
+    require(
+        issue["severity"] in {"critical", "major", "moderate", "minor"}
+        and 0 <= issue["confidence"] <= 1,
+        f"Invalid grading: {issue['id']}",
+    )
+    # The protocol permits an empty quote when no exact text applies.
+    require(
+        all(
+            isinstance(issue[k], str) and issue[k].strip()
+            for k in ("title", "type", "location", "analysis", "suggested_fix")
         )
-        require(
-            issue["severity"] in {"critical", "major", "moderate", "minor"}
-            and 0 <= issue["confidence"] <= 1,
-            f"Invalid grading: {issue['id']}",
-        )
-        require(
-            all(
-                isinstance(issue[k], str) and issue[k].strip()
-                for k in ("title", "type", "location", "quote", "analysis", "suggested_fix")
-            ),
-            f"Incomplete textual finding: {issue['id']}",
-        )
+        and isinstance(issue["quote"], str),
+        f"Incomplete textual finding: {issue['id']}",
+    )
 
 
 def validate_reconciliation(rec, findings):

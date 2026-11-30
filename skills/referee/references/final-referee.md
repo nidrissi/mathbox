@@ -21,9 +21,9 @@ not verdicts. Final synthesis must inspect the manuscript itself.
    under $0.5$ warrants investigation only when consequential, not automatic
    inclusion. Silence after proper checking is valid.
 5. Merge duplicate descriptions of the same defect, preserving additional
-   locations and dependency consequences. If three reviewers flag a proof gap, an
-   unstated finiteness assumption and an ambiguous symbol in the same lemma,
-   trace all three to the step that uses finiteness before merging. Several lanes pointing to one
+   locations and dependency consequences. When several lanes flag the same lemma, check
+   whether their findings arise from the same step before merging; keep them
+   separate when they do not. Several lanes pointing to one
    missing hypothesis produce one critique. Distinct obligations in one proof
    may remain distinct. Judge severity by impact, not finding count or votes.
 6. Recalibrate severity and confidence after checking. A gap, a false statement,

@@ -257,7 +257,9 @@ def test_changed_source_contract_and_settings(paper):
     run_dry_run(stub, paper, prompts=changed)
     revised = run_pipeline(stub, paper, assume_yes=True, prompts=changed)
     assert revised.output_dir != result.output_dir
-    assert len(stub.counts) == len(stub.calls)
+    # Unchanged section findings let both whole-paper passes carry forward after the dry run.
+    assert len(stub.counts) == len(stub.calls) + 2
+    assert not any(call.blocks[2].text.startswith(("# Notation", "# Claim")) for call in stub.calls)
     assert any(call.blocks[2].text.endswith("Check indexing.\n") for call in stub.calls)
     stub = Stub()
     run_pipeline(stub, paper, assume_yes=True, effort="medium")
@@ -289,7 +291,7 @@ def test_legacy_guidance_before_credentials(paper, monkeypatch, capsys):
     monkeypatch.setattr(cli.ProviderRegistry, "from_models", unexpected)
     assert cli.main([str(paper), "--output", str(root), "--dry-run"]) == cli.EXIT_CONFIG
     command = shlex.split(capsys.readouterr().err.splitlines()[-1])
-    assert command == ["math-scout", str(paper), "--output", str(root) + "-new"]
+    assert command == ["math-scout", str(paper), "--dry-run", "--output", str(root) + "-new"]
 
     from math_scout.workflow import legacy_guard
 
@@ -302,7 +304,7 @@ def test_legacy_guidance_before_credentials(paper, monkeypatch, capsys):
     assert contents(root) == before
 
 
-@pytest.mark.parametrize("mode", ["input", "root", "ancestor", "pass", "receipt"])
+@pytest.mark.parametrize("mode", ["input", "root", "pass", "receipt"])
 def test_symlink_confinement_in_both_plans(paper, tmp_path, mode):
     outside = tmp_path.parent / (tmp_path.name + "-private")
     outside.mkdir()
@@ -314,9 +316,6 @@ def test_symlink_confinement_in_both_plans(paper, tmp_path, mode):
         paper.with_name("setup.tex").symlink_to(secret)
     elif mode == "root":
         root.symlink_to(outside, target_is_directory=True)
-    elif mode == "ancestor":
-        root.symlink_to(outside, target_is_directory=True)
-        root = root / "run"
     else:
         run_pipeline(Stub(), paper, assume_yes=True)
         leaf = next((root / ("passes" if mode == "pass" else "attempts")).glob("*.json"))
@@ -371,7 +370,7 @@ def test_corrupt_pass_is_archived_and_retried(paper):
     run_dry_run(stub, paper)
     assert contents(root) == before
     assert run_pipeline(stub, paper, assume_yes=True).report_path
-    assert len(stub.counts) == len(stub.calls) == 4
+    assert (len(stub.counts), len(stub.calls)) == (4, 2)
     assert any(p.read_text() == "incomplete JSON" for p in (root / "history").rglob(path.name))
 
 
@@ -423,3 +422,144 @@ def test_empty_manuscript_refused_before_generation(paper):
     with pytest.raises(ConfigurationError, match="No reviewable"):
         run_pipeline(provider, paper, assume_yes=True)
     assert not provider.calls and not (paper.parent / "review").exists()
+
+
+def test_linked_parent_directory_is_accepted(paper, tmp_path):
+    real = tmp_path / "real"
+    real.mkdir()
+    link = tmp_path / "link"
+    link.symlink_to(real, target_is_directory=True)
+    result = run_pipeline(Stub(), paper, link / "review", assume_yes=True)
+    assert result.report_path and result.output_dir == real / "review"
+    reader.read_review(link / "review")
+
+
+def test_recoverable_issue_defects_keep_the_pass(paper):
+    class Sloppy(Stub):
+        def generate(self, req):
+            result = super().generate(req)
+            if req.output_schema is Review and req.blocks[2].text.startswith("# Correctness"):
+                issues = [issue.model_copy() for issue in result.parsed.issues]
+                if issues:
+                    base = issues[0]
+                    issues = [
+                        base.model_copy(update={"unit_id": "mis-copied", "quote": ""}),
+                        base.model_copy(update={"title": "Out of range", "confidence": 1.5}),
+                    ]
+                parsed = result.parsed.model_copy(update={"issues": issues})
+                result = replace(result, parsed=parsed, text=parsed.model_dump_json())
+            return result
+
+    result = run_pipeline(Sloppy(), paper, assume_yes=True)
+    assert result.report_path
+    _, findings, _, _ = reader.read_review(result.output_dir)
+    kept = [i for i in findings["issues"] if i["lane"] == "correctness"]
+    assert len(kept) == 1 and kept[0]["quote"] == "" and kept[0]["id"].endswith("-F001")
+    row = next(r for r in findings["coverage"] if r["pass_id"] == kept[0]["reviewer"])
+    assert row["status"] == "partial"
+    assert any("Withheld" in note and "-F002" in note for note in row["notes"])
+    assert any("unit_id" in note for note in row["notes"])
+
+
+def test_partial_return_without_limitations_is_kept(paper):
+    class Terse(Stub):
+        def generate(self, req):
+            result = super().generate(req)
+            if req.output_schema is Review and req.blocks[2].text.startswith("# Exposition"):
+                parsed = result.parsed.model_copy(update={"status": "partial", "limitations": []})
+                result = replace(result, parsed=parsed, text=parsed.model_dump_json())
+            return result
+
+    rows = reader.read_review(run_pipeline(Terse(), paper, assume_yes=True).output_dir)[1]
+    exposition = [r for r in rows["coverage"] if r["lanes"] == ["exposition"]]
+    assert exposition and all(r["status"] == "partial" and r["notes"] for r in exposition)
+
+
+def test_dot_output_with_legacy_files(paper, monkeypatch, capsys):
+    monkeypatch.chdir(paper.parent)
+    (paper.parent / "final_report.md").write_text("historical")
+    assert cli.main([str(paper), "--output", ".", "--yes", "--dry-run"]) == cli.EXIT_CONFIG
+    command = shlex.split(capsys.readouterr().err.splitlines()[-1])
+    assert "--dry-run" in command
+    assert command[-1] == str(paper.parent.parent / (paper.parent.name + "-new"))
+
+
+def test_revision_comparison_uses_latest_snapshot(paper):
+    run_pipeline(Stub(), paper, assume_yes=True)
+    claim = paper.with_name("claim.tex")
+    claim.write_text(claim.read_text() + "Second revision.\n")
+    second = run_pipeline(Stub(), paper, assume_yes=True).output_dir
+    claim.write_text(claim.read_text() + "Third revision.\n")
+    third = run_pipeline(Stub(), paper, assume_yes=True).output_dir
+    assert second != third
+    previous = reader.read_json(second / "manifest.json")["source_sha256"]
+    comparison = reader.read_json(third / "manifest.json")["comparison"]
+    assert comparison["previous_source_sha256"] == previous
+
+
+def test_local_spans_start_at_the_unit(paper):
+    stub = Stub()
+    run_dry_run(stub, paper)
+    for req in stub.counts:
+        if req.output_schema is not Review:
+            continue
+        payload = json.loads(req.blocks[-2].text)
+        unit = payload["units"][0]
+        spans = payload["source_map"]
+        if len(payload["units"]) > 1:
+            assert spans[0]["expanded_start"] == 0 and spans[0]["path"] == "paper.tex"
+            continue
+        assert spans[0]["expanded_start"] == unit["expanded_start"]
+        assert spans[-1]["expanded_end"] == unit["expanded_end"]
+        first = next(s for s in spans if s["path"])
+        assert unit["location"]["line"] == first["source_line"]
+
+
+def test_saved_artifacts_follow_umask(paper):
+    import os
+
+    old = os.umask(0o022)
+    try:
+        root = run_pipeline(Stub(), paper, assume_yes=True).output_dir
+    finally:
+        os.umask(old)
+    for name in ("findings.json", "report.md", "reconciliation.json"):
+        assert (root / name).stat().st_mode & 0o777 == 0o644
+
+
+def test_reader_accepts_reused_historical_pass(paper):
+    root = run_pipeline(Stub(), paper, assume_yes=True).output_dir
+    findings = reader.read_json(root / "findings.json")
+    row = findings["coverage"][0]
+    path = root / "passes" / (row["pass_id"] + ".json")
+    raw = reader.read_json(path)
+    historical = {"pass_id": raw["pass_id"], "issues": raw["issues"], "checks": raw["checks"]}
+    path.write_text(json.dumps(historical))
+    reused = {k: v for k, v in row.items() if k not in {"blind", "context", "model_assignment"}}
+    findings["coverage"][0] = dict(reused, status="reused", notes=["Copied from an older run."])
+    (root / "findings.json").write_text(json.dumps(findings, ensure_ascii=False, sort_keys=True))
+    rec = reader.read_json(root / "reconciliation.json")
+    rec["findings_sha256"] = reader.prep.digest(
+        json.dumps(findings, ensure_ascii=False, sort_keys=True)
+    )
+    (root / "reconciliation.json").write_text(json.dumps(rec))
+    reader.read_review(root)
+
+
+def test_single_file_spans_report_unit_lines(tmp_path):
+    paper = tmp_path / "single.tex"
+    paper.write_text(
+        "\\begin{document}\nIntro.\n\n\\section{First}\nText.\n\n\\section{Second}\nMore.\n"
+        "\\end{document}\n"
+    )
+    stub = Stub()
+    run_dry_run(stub, paper)
+    lines = {}
+    for req in stub.counts:
+        payload = json.loads(req.blocks[-2].text)
+        if req.output_schema is Review and len(payload["units"]) == 1:
+            unit, span = payload["units"][0], payload["source_map"][0]
+            assert span["expanded_start"] == unit["expanded_start"]
+            assert span["source_start"] == unit["expanded_start"]
+            lines[unit["title"]] = span["source_line"]
+    assert lines == {"Front matter": 1, "First": 4, "Second": 7}

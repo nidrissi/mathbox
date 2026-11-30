@@ -9,7 +9,7 @@ All notable changes to this project are documented here. The format is based on
 
 ### Changed
 
-- Scout now shares the Mathbox referee snapshot, five lane prompts and review directory format. Reports include structured reconciliation and coverage. Revisions preserve earlier evidence and dry runs predict reuse. Legacy directories receive a fresh-output command.
+- Scout now shares the Mathbox referee snapshot, five lane prompts and review directory format. Reports include structured reconciliation and coverage. Revisions preserve earlier evidence and dry runs predict reuse. Legacy directories receive a fresh-output command that keeps `--dry-run`. Output under a linked parent directory, such as macOS `/tmp`, is accepted. An invalid finding in a provider return is withheld and noted while the pass keeps its other findings. Retries reuse a stored whole-paper pass when its section findings are unchanged. Review files follow the user's umask.
 - Pushing a `math-scout-vX.Y.Z` tag publishes the tested sdist and wheel to
   TestPyPI and PyPI, then creates the Math Scout GitHub release with notes from
   this changelog. [#24](https://github.com/nidrissi/mathbox/pull/24)

@@ -99,7 +99,7 @@ comparison, an unchanged dashboard or an agent's confidence is not verification.
 
 ## Return format
 
-For a lane pass, the runner records `passes/<pass_id>.json` with `pass_id`, `issues` and `checks` (actual
+For a lane pass, write only your assigned `passes/<pass_id>.json`, or return the same content through a runner's structured channel (Math Scout then records the file), with `pass_id`, `issues` and `checks` (actual
 commands/derivations, inputs, reviewed units/context and partial/unreviewed scopes).
 Include `model_assignment` as specified for pass files in
 [output-contract.md](output-contract.md): copy the request fields from your
@@ -135,4 +135,8 @@ of `correctness`, `adversarial`, `exposition`, `notation`, `claims`, or
 lane taxonomy or `other`. Record secondary quotations and locators in analysis
 for comparisons, and an actual derivation for numerical disagreements.
 Reviewer identity does not establish independence; coverage describes what
-inputs and context the executor received. Return specialist obligations to the coordinator. Use the runner’s assigned return channel and include only checks actually performed.
+inputs and context the executor received. Lane reviewers write only their
+assigned pass files, or use the runner's structured return channel, and include
+only checks actually performed. Do not run specialist skills unless the
+coordinator explicitly assigns them; return specialist obligations to the
+coordinator.
