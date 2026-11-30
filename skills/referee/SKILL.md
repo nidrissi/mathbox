@@ -21,7 +21,7 @@ artifacts, not rewriting proofs, contacting authors or submitting a report.
 3. Read [review-protocol.md](references/review-protocol.md) before reviewing.
    Its severity, confidence, evidence and limited-context rules apply to every
    pass, including synthesis.
-4. For LaTeX sources, use the optional standard-library helper following
+4. For LaTeX sources with Python available, use the shared standard-library helper following
    [preparation.md](references/preparation.md). Resolve its installed directory;
    manuscript paths are relative to the project, not this skill. For example:
 
@@ -153,6 +153,15 @@ check the returned work before delivery. Recheck raw findings against full
 source and specialist evidence. Preserve raw returns and disclose partial
 coverage. Reviewer agreement does not prove a finding. Absence of findings
 certifies neither whole-paper correctness nor novelty.
+
+Validate a completed prepared run with the shared reader (including a run from Math Scout):
+
+```bash
+python3 <skill-directory>/scripts/review_artifacts.py RUN
+```
+
+Use `--snapshot-only` for a preparation or an interrupted run. Check the actual
+mathematics and partial coverage separately. Preserve prior runs when comparing revisions.
 
 For a revised manuscript, use the modest comparison/reuse rules in
 [preparation.md](references/preparation.md). Unchanged unit text is only a

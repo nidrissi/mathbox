@@ -8,6 +8,10 @@ independently installable package. The repository root also packages the
 complete suite for Claude Code and as a skills-only archive that OpenAI can
 convert during submission. Keep the skills portable across both hosts.
 
+The independently released Python CLI lives under `math-scout/`. Make shared
+referee changes in `skills/referee/` and run both products’ checks. Scout uses
+`math-scout-vX.Y.Z` release tags and its own changelog and packaging guidance.
+
 ## Sources of truth
 
 - `SKILL.md` is the canonical behavioral contract for a skill.

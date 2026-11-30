@@ -32,4 +32,4 @@ would spell differently is not a defect. Consequential mathematical ambiguity
 may require a correctness escalation; stylistic consistency normally leaves
 the theorem intact and is at most major. Do not audit grammar or prior art.
 
-Do not run specialist skills unless the coordinator explicitly assigns them.
+Distinguish a map from its induced map and a functor from its derived functor at the actual points of use. Trace the order of justification when checking for circularity.

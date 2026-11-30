@@ -37,6 +37,12 @@ from math_scout.providers import (
 from math_scout.reviewer import Review
 
 
+def empty_review():
+    return Review(
+        issues=[], checks=["read"], status="complete", limitations=[], self_contained=True
+    )
+
+
 def request(
     model: str,
     *,
@@ -367,12 +373,12 @@ def test_sonnet_5_pricing_matches_current_provider_rates():
     ],
 )
 def test_anthropic_structured_stream_shape_binds_to_installed_sdk(model):
-    native = FakeAnthropicClient(anthropic_response(parsed=Review(issues=[])))
+    native = FakeAnthropicClient(anthropic_response(parsed=empty_review()))
     provider = anthropic_provider(native)
 
     result = provider.generate(request(f"anthropic:{model}"))
 
-    assert result.parsed == Review(issues=[])
+    assert result.parsed == empty_review()
     (sent,) = native.messages.stream_calls
     inspect.signature(Messages.stream).bind(None, **sent)
     assert sent["model"] == model
@@ -395,7 +401,7 @@ def test_anthropic_structured_stream_shape_binds_to_installed_sdk(model):
 )
 @pytest.mark.parametrize("schema", [False, True])
 def test_anthropic_without_thinking_stream_and_token_count_bind_to_sdk(model, thinking, schema):
-    body = Review(issues=[]).model_dump_json() if schema else "# Report"
+    body = empty_review().model_dump_json() if schema else "# Report"
     native = FakeAnthropicClient(anthropic_response(text=body))
     provider = anthropic_provider(native)
     text_request = request(f"anthropic:{model}", schema=schema, reasoning=False)
@@ -433,12 +439,12 @@ def test_anthropic_truncation_and_native_errors_are_normalized():
 
 @pytest.mark.parametrize("model", ["gpt-5.6-sol", "gpt-6.1-sol", "gpt-6.1-terra", "gpt-6-luna"])
 def test_openai_structured_stream_uses_developer_blocks_breakpoints_and_cache_key(model):
-    native = FakeOpenAIClient(openai_response(parsed=Review(issues=[])))
+    native = FakeOpenAIClient(openai_response(parsed=empty_review()))
     provider = openai_provider(native)
 
     result = provider.generate(request(f"openai:{model}"))
 
-    assert result.parsed == Review(issues=[])
+    assert result.parsed == empty_review()
     (sent,) = native.responses.stream_calls
     inspect.signature(Responses.stream).bind(None, **sent)
     assert sent["model"] == model
@@ -458,7 +464,7 @@ def test_openai_structured_stream_uses_developer_blocks_breakpoints_and_cache_ke
 
 @pytest.mark.parametrize("model", ["gpt-5.6-sol", "gpt-6.1-sol", "gpt-6.1-terra", "gpt-6-luna"])
 def test_openai_count_is_exact_request_shape_and_never_generates(model):
-    native = FakeOpenAIClient(openai_response(parsed=Review(issues=[])))
+    native = FakeOpenAIClient(openai_response(parsed=empty_review()))
     provider = openai_provider(native)
 
     assert provider.count_tokens(request(f"openai:{model}")) == 654
@@ -475,7 +481,7 @@ def test_openai_count_is_exact_request_shape_and_never_generates(model):
 
 @pytest.mark.parametrize("model", ["gpt-5.6-sol", "gpt-6.1-terra", "gpt-6-luna"])
 def test_openai_non_reasoning_uses_none_and_has_no_duplicate_retry_request(model):
-    native = FakeOpenAIClient(openai_response(parsed=Review(issues=[])))
+    native = FakeOpenAIClient(openai_response(parsed=empty_review()))
     provider = openai_provider(native)
     non_reasoning = request(f"openai:{model}", reasoning=False)
     provider.validate_request(model, reasoning=False, effort="high", output_limit=12_345)
@@ -487,7 +493,7 @@ def test_openai_non_reasoning_uses_none_and_has_no_duplicate_retry_request(model
 
 
 def test_openai_known_non_reasoning_model_omits_reasoning_and_rejects_reasoning_task():
-    native = FakeOpenAIClient(openai_response(parsed=Review(issues=[])))
+    native = FakeOpenAIClient(openai_response(parsed=empty_review()))
     provider = openai_provider(native)
     non_reasoning = request("openai:gpt-4o", reasoning=False)
 
@@ -543,11 +549,11 @@ def test_openai_native_rate_limit_is_normalized():
 @pytest.mark.parametrize("provider_name", ["openai", "anthropic"])
 def test_native_response_metadata_keeps_nested_usage_and_unknown_fields(provider_name):
     if provider_name == "openai":
-        response = openai_response(parsed=Review(issues=[]))
+        response = openai_response(parsed=empty_review())
         provider = openai_provider(FakeOpenAIClient(response))
         model = "openai:gpt-6.1-sol"
     else:
-        response = anthropic_response(parsed=Review(issues=[]))
+        response = anthropic_response(parsed=empty_review())
         provider = anthropic_provider(FakeAnthropicClient(response))
         model = "anthropic:claude-opus-5-5"
     response._request_id = "request_test"
@@ -647,7 +653,10 @@ def anthropic_stream(stop_reason: str, text: str) -> bytes:
 
 @pytest.mark.parametrize(
     ("stop_reason", "text"),
-    [("end_turn", '{"issues": []}'), ("max_tokens", '{"issues": [{"title": "cut')],
+    [
+        ("end_turn", empty_review().model_dump_json()),
+        ("max_tokens", '{"issues": [{"title": "cut'),
+    ],
 )
 def test_anthropic_sdk_stream_reports_truncation_and_keeps_stream_metadata(stop_reason, text):
     client = anthropic.Anthropic(
@@ -661,7 +670,7 @@ def test_anthropic_sdk_stream_reports_truncation_and_keeps_stream_metadata(stop_
     # Partial JSON used to raise a ValidationError inside the SDK before the stop
     # reason arrived, so a truncation was never retried.
     assert result.truncated is (stop_reason == "max_tokens")
-    assert result.parsed == (None if result.truncated else Review(issues=[]))
+    assert result.parsed == (None if result.truncated else empty_review())
     metadata = result.response_metadata
     assert metadata["request_id"] == "req_stream"
     assert metadata["stop_reason"] == stop_reason
@@ -780,7 +789,7 @@ def openai_stream(terminal: str, status: str, text: str, reason: str | None = No
     ],
 )
 def test_openai_sdk_stream_keeps_every_terminal_response(terminal, status, reason, error):
-    text = '{"issues": []}' if status == "completed" else '{"issues": [{"ti'
+    text = empty_review().model_dump_json() if status == "completed" else '{"issues": [{"ti'
     client = openai.OpenAI(
         api_key="test",
         http_client=mock_http(openai_stream(terminal, status, text, reason), "x-request-id"),
@@ -792,7 +801,7 @@ def test_openai_sdk_stream_keeps_every_terminal_response(terminal, status, reaso
     if error is None:
         result = provider.generate(request("openai:gpt-6.1-sol"))
         assert result.truncated is (status == "incomplete")
-        assert result.parsed == (Review(issues=[]) if status == "completed" else None)
+        assert result.parsed == (empty_review() if status == "completed" else None)
         metadata = result.response_metadata
     else:
         with pytest.raises(error) as caught:

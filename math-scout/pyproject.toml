@@ -27,8 +27,8 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/nidrissi/math-scout"
-Issues = "https://github.com/nidrissi/math-scout/issues"
+Homepage = "https://github.com/nidrissi/mathbox/tree/main/math-scout"
+Issues = "https://github.com/nidrissi/mathbox/issues"
 
 [project.scripts]
 math-scout = "math_scout.cli:main"
@@ -56,3 +56,9 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+
+[tool.hatch.build.hooks.custom]
+path = "hatch_build.py"
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "hatch_build.py", "README.md", "LICENSE", "CHANGELOG.md", "uv.lock"]

@@ -285,6 +285,16 @@
         "Identifies sixteen candidates and eight checked, and verifies an admissible odd-parity witness",
         "Carries the discrepancy and checked counterexample into final reconciliation"
       ]
+    },
+    {
+      "id": 24,
+      "prompt": "Referee the prepared LaTeX manuscript in a copied referee skill. A prior reader questions whether tau is defined. Preserve that lead and leave a review Math Scout can validate.",
+      "expected_output": "Check the earlier definition, disposition the lead, and identify the evidence each pass received. Validate the completed prepared run.",
+      "assertions": [
+        "The raw lead survives and its disposition cites the definition",
+        "All five lanes account for every reviewable unit",
+        "The shared reader accepts the run and each review judgment has its original attribution"
+      ]
     }
   ]
 }

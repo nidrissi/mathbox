@@ -21,6 +21,11 @@ a replacement for mathematical review.
 [Support](https://github.com/nidrissi/mathbox/issues) ·
 [Privacy policy](PRIVACY.md) · [Terms of use (MIT License)](LICENSE)
 
+The [Math Scout CLI](math-scout/README.md) runs the same manuscript preparation,
+five review lanes and reconciliation through configured API providers. The
+native referee skill and the CLI can read each other’s review directories.
+Install either independently. Python releases use `math-scout-vX.Y.Z` tags.
+
 ## Installation
 
 ### Claude Code
@@ -245,11 +250,12 @@ mathbox/
 ├── .antigravity-plugin/  # Antigravity plugin manifest
 ├── .claude-plugin/       # Claude plugin manifest (explicit skill list) and marketplace
 ├── .codex-plugin/        # Codex package and presentation metadata
-├── .github/workflows/    # CI: scripts/check.py on Python 3.10 and 3.13
+├── .github/workflows/    # Mathbox and Scout CI, Python release workflow
 ├── assets/mathbox.{svg,png}  # plugin icon (SVG for Codex/Antigravity, PNG for Claude)
 ├── docs/                 # changelog, design notes and validation reports
 ├── evals/                # evaluation protocol, synthetic fixtures and recorded trials
-├── scripts/check.py      # package and regression gate
+├── math-scout/           # Python CLI, provider adapters and offline tests
+├── scripts/check.py      # Mathbox package and regression gate
 ├── skills/<skill-name>/
 │   ├── SKILL.md          # canonical workflow contract
 │   ├── agents/openai.yaml  # OpenAI presentation and invocation policy

@@ -31,4 +31,4 @@ than presuming its absence from the paper. State serious concrete `proof-audit` 
 concrete boundary probes, exposition and abstract-versus-theorem calibration
 belong to their lanes unless inseparable from the logical defect.
 
-Do not run specialist skills unless the coordinator explicitly assigns them.
+Recompute the exponent deciding convergence, the constant optimized later, or the case count quoted by the main theorem. For a map on equivalence classes, check independence of the representative.

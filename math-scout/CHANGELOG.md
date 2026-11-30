@@ -7,6 +7,10 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Changed
+
+- Scout now shares the Mathbox referee snapshot, five lane prompts and review directory format. Reports include structured reconciliation and coverage. Revisions preserve earlier evidence and dry runs predict reuse. Legacy directories receive a fresh-output command.
+
 ## [0.6.1] — 2026-10-30
 
 ### Changed
@@ -433,7 +437,7 @@ First public release. Everything before this lived only in the author's working 
 - The unused `RapidFuzz` dependency, and `.github/requirements.txt` in favour of
   `pyproject.toml`.
 
-[Unreleased]: https://github.com/nidrissi/math-scout/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/nidrissi/mathbox/compare/731809b...HEAD
 [0.6.0]: https://github.com/nidrissi/math-scout/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/nidrissi/math-scout/compare/v0.4.0a1...v0.5.0
 [0.5.0a1]: https://pypi.org/project/math-scout/0.5.0a1/

@@ -306,7 +306,9 @@ class OpenAIProvider(Provider):
         text = getattr(response, "output_text", None) or None
         if not truncated and request.output_schema is not None and parsed is None:
             raise ProviderEmptyOutputError(
-                "OpenAI returned no parsed structured output.", response_metadata=metadata
+                "OpenAI returned no parsed structured output.",
+                response_metadata=metadata,
+                raw_text=text,
             )
         if not truncated and request.output_schema is None and text is None:
             raise ProviderEmptyOutputError(

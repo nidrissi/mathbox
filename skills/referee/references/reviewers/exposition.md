@@ -24,4 +24,4 @@ mathematics remains mathematically correct. A genuine logical gap goes to
 correctness, unfixed symbol meaning to notation, misleading promises to claims.
 Only an explicitly requested proofreading component uses `proofread-math`.
 
-Do not run specialist skills unless the coordinator explicitly assigns them.
+For an estimate that uses compactness, a useful strategy sentence explains where compactness gives the uniform bound. For a long construction, state what $\Phi$ must do before defining it.

@@ -255,6 +255,7 @@ class AnthropicProvider(Provider):
                 raise ProviderEmptyOutputError(
                     "Anthropic returned structured output that does not match the schema.",
                     response_metadata=metadata,
+                    raw_text=text,
                 ) from exc
         if not truncated and request.output_schema is not None and parsed is None:
             raise ProviderEmptyOutputError(

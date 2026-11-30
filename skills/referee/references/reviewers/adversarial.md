@@ -27,4 +27,4 @@ Return exact consequential `proof-audit` obligations to the coordinator. A theor
 case its statement admits belongs here; an abstract omitting the theorem's
 restriction belongs to claims. Keep notation and exposition in their lanes.
 
-Do not run specialist skills unless the coordinator explicitly assigns them.
+At $n=0$, evaluate the empty product as $1$ and substitute it into the claimed inequality. Verify the admissible domain and the direction of the resulting inequality.

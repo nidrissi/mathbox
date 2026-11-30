@@ -1,6 +1,6 @@
 # Math Scout
 
-[![CI](https://github.com/nidrissi/math-scout/actions/workflows/ci.yml/badge.svg)](https://github.com/nidrissi/math-scout/actions/workflows/ci.yml)
+[![CI](https://github.com/nidrissi/mathbox/actions/workflows/math-scout-ci.yml/badge.svg)](https://github.com/nidrissi/mathbox/actions/workflows/math-scout-ci.yml)
 
 A multi-agent pipeline that reviews mathematical papers written in LaTeX. It splits a
 `.tex` file into sections, runs a set of specialised LLM-based reviewers over them — some
@@ -33,24 +33,11 @@ proof checker.
 | `NotationAuditor` | fast | yes | the whole paper | Symbol consistency, convention drift, broken references |
 | `ClaimAuditor` | strong | yes | the whole paper | Overclaiming: what the abstract promises against what the theorems prove |
 
-Each reviewer returns structured JSON issues (`title`, `severity`, `type`, `location`,
-`quote`, `analysis`, `suggested_fix`, `confidence`). A final referee pass then synthesises
-all of them into one report. Non-mathematical sections (References, Bibliography,
-Acknowledgments) are dropped from the section passes automatically; the two whole-paper
-reviewers still see the raw source, deliberately, since one needs every `\label` and the
-other needs the introduction — which the front-matter threshold can otherwise discard.
-
-Scope follows the shape of the question. Whether an inference holds is decidable from the
-argument in front of you, so those reviewers work section by section. Whether a symbol
-means the same thing on page 4 as on page 19, or whether the abstract promises what
-Theorem 1.1 delivers, is not decidable from any one section — asking a section-scoped
-reviewer for it only produces guesses the final referee then has to discard. Those two
-read the whole source, once, after the section passes, so they also see everything the
-section reviewers found.
-
-Every reviewer is sent a shared `review_protocol.md` ahead of its own prompt: one
-severity scale, one confidence scale, and one description of what each output field must
-contain. Individual prompts hold only their lane and what they must leave to others.
+Each lane receives the referee skill’s shared protocol and its own lane prompt.
+Local passes read the unit and extracted global context in a fresh request.
+Whole-paper passes also receive the section findings. The final referee reads
+the full manuscript, source map, raw findings, coverage and any supplied prior
+lead. It dispositions each finding and produces the report.
 
 Extended thinking is enabled per reviewer, on the shape of the task rather than the tier.
 Deciding whether a proof step actually follows, building a counterexample, or tracing
@@ -75,11 +62,14 @@ uvx math-scout paper.tex --dry-run
 Or from a clone:
 
 ```bash
-git clone https://github.com/nidrissi/math-scout
-cd math-scout
+git clone https://github.com/nidrissi/mathbox
+cd mathbox/math-scout
 uv sync
 uv run math-scout paper.tex --dry-run
 ```
+
+The shared review format is available from the monorepo checkout until the
+next Python release is published. Wheels built from this checkout include the shared resources.
 
 ## Credentials
 
@@ -141,7 +131,7 @@ The output figures are the opposite — ceilings nobody reaches, since they assu
 call emits its full `--max-tokens`. Two are printed: one assuming no call truncates, and
 one assuming every call truncates and is retried. Real spend lands well below the first.
 
-Before a real run starts, the tool prints the chunks it extracted and asks you to confirm.
+Before a real run starts, the tool identifies the review directory and asks you to confirm.
 
 ### Splitting at subsections
 
@@ -149,8 +139,7 @@ By default the section passes read one `\section` at a time. If a paper's sectio
 long, `--split subsection` hands them one `\subsection` at a time instead. Each call has
 less to get through, so it is less likely to run out of `--max-tokens`. The trade-off
 is that it sees less of the surrounding argument. A section with no subsections is still
-reviewed whole. A section's text before its first subsection is reviewed together with
-that subsection, unless it is long enough to stand alone. The whole-paper passes and the
+reviewed whole. A section's lead-in is a separate unit. A heading-only lead-in is recorded as skipped. The whole-paper passes and the
 final referee are unaffected. Try `--dry-run` at both levels to compare call counts.
 
 ## Privacy
@@ -180,6 +169,7 @@ math-scout paper.tex \
 | Flag | Meaning |
 |---|---|
 | `--output DIR` | Where to write results (default: `<input_dir>/review/`) |
+| `--prior-leads FILE` | Save a verbatim lead for the final referee |
 | `--dry-run` | Count tokens and estimate cost; send no generation requests |
 | `-y`, `--yes` | Skip the confirmation prompt. Required when stdin is not a terminal |
 | `--preset NAME` | Select `astra-sol-luna`, `sol-luna`, or `opus-sonnet` |
@@ -199,9 +189,8 @@ without `--yes`.
 ### Multi-file papers
 
 `\input{...}` and `\include{...}` are resolved and inlined before chunking, relative to
-the main file's directory and then the including file's. Commented-out references are
-ignored, cycles are broken, and a reference that can't be found is left alone with a
-warning rather than aborting the run.
+the main file's directory and then the including file's. Missing, cyclic, dynamic and out-of-bound includes stop preparation before generation.
+Snapshots retain original file/line locators, extracted context and all review units.
 
 ### Choosing providers, models, and effort
 
@@ -288,104 +277,59 @@ in full, `--dry-run` reports a conservative retry ceiling.
 
 ### Resuming
 
-If a run is interrupted, re-running the same command picks up where it left off, so you
-only pay for what's missing. Progress is tracked in `review/state.json` against a hash of
-each section's text, which means:
+Repeat the command after an interruption or a failed synthesis. Scout checks the
+completed passes and their provider receipts before reuse. It retries failed and
+partial passes. Whole-paper passes that depend on pending section findings run
+again, followed by final synthesis. Use `--dry-run` to see the pending calls
+and estimated cost. A dry run reads the manuscript and existing review and can
+send text to the selected providers’ token-count endpoints.
 
-- **Editing the paper works.** Sections you changed are reviewed again; sections you
-  didn't are reused. Inserting or deleting a section doesn't disturb the others.
-- **The two whole-paper passes re-run on any edit.** They are keyed on the whole source,
-  so changing one character anywhere invalidates both. That is correct — a notation drift
-  or an overclaim can be created by an edit in a section neither pass would otherwise
-  revisit — but it means a resumed run is rarely free, and those two are the most
-  expensive calls in it. The pre-run call count tells you before you pay.
-- **Changing `--strong-model`, `--fast-model`, `--effort`, `--max-tokens`, or a prompt
-  file is refused.** The stored reviews were produced under different settings, and
-  presenting them as the output of the new ones would be a lie. Use a different
-  `--output` or delete the directory. Changing only `--final-model` is allowed because it
-  does not change the stored reviewer findings; it regenerates `final_report.md`.
-- **Changing `--split` is allowed.** It changes which chunks exist, not how any one of
-  them is reviewed. A section that comes out the same at both levels keeps its reviews,
-  and so do the whole-paper passes. Only the newly cut chunks are reviewed, and the reviews
-  they replace are deleted.
+The first snapshot lives in `review/` beside the manuscript. Source, split,
+prompt or settings changes select a run in `review/revisions/`. Scout prints
+the selected directory. A local pass can carry forward when its unit, context,
+locators, prompt and execution settings match and the reviewer recorded its
+checks as self-contained. Other dependencies require the original source-file
+inventory. Whole-paper review and synthesis run again on a changed manuscript.
 
-Before it starts, the run prints how many calls it will make and how many it is reusing,
-so you see the cost implication before confirming.
+## Review files and migration
 
-## Output
-
-Everything lands in the output directory (default `<input_dir>/review/`):
-
-| File | Contents |
+| Earlier Math Scout output | Shared review artifact |
 |---|---|
-| `final_report.md` | The final referee report — start here |
-| `chunks/NNN_<section>.tex` | The exact LaTeX each reviewer saw, including the whole-paper chunk |
-| `reviews/NNN_<section>_<reviewer>.json` | Raw JSON from each reviewer per chunk |
-| `all_issues.json` | Every issue behind the current report, as a JSON array |
-| `issues.jsonl` | Append-only log of every issue ever produced here, one per line |
-| `response_metadata.jsonl` | Append-only debugging log of generation attempts and native response metadata |
-| `state.json` | Resume bookkeeping — which reviews are complete, and under what settings |
+| `chunks/` | Immutable `manifest.json`, `full-source.tex`, `sections/` and `context.json` |
+| `reviews/` | `passes/<pass_id>.json` with evidence, settings and raw findings |
+| `all_issues.json` | `findings.json` with raw issues and coverage for each lane |
+| `final_report.md` | `report.md` and `reconciliation.json` with per-finding dispositions |
 
-`all_issues.json` is the authoritative set for the current report. `issues.jsonl` is a
-log: if you edit the paper and re-run, it keeps the superseded findings too.
+The new reader accepts runs produced by the independently installed referee skill.
+Validate a completed prepared run offline with the installed Python interpreter.
 
-`response_metadata.jsonl` records section reviewers, whole-paper reviewers, and final
-synthesis, including truncation retries at their actual effort. Each entry identifies
-the reviewer, section and chunk hash, requested model and settings, timestamp, and elapsed
-time. Its `response` object preserves the provider's native response fields, including
-the response and request IDs, status or stop reason, complete nested usage (such as
-OpenAI reasoning-token counts and Anthropic cache details), and additional fields
-returned by the SDK. Fields keep the API's names, and a field the API did not return is
-absent rather than `null`. These fields are not normalized across providers;
-unavailable counts are not inferred. Generated content and parsed findings are excluded
-from this metadata object.
+```bash
+python -m math_scout.referee_core.review_artifacts review
+```
 
-Failed attempts include an error type and any available final-response metadata; after
-a transport or SDK parsing failure, `response` is `null`. An attempt interrupted with
-Ctrl-C is recorded with `error_type` `KeyboardInterrupt`. Retries hidden inside the SDK
-are not separate entries. Resume appends new attempts without duplicating reused reviews
-or backfilling metadata for older runs. The log is for debugging, not resume bookkeeping
-or the source of findings: if an entry cannot be written, the run prints a warning and
-keeps the review it describes.
+A legacy directory stays intact. The CLI prints a command with your original
+options and a fresh output path. Historical `issues.jsonl` and `state.json`
+remain evidence from the earlier pipeline. Historical reviews may lack the
+inputs or reconciliation needed to credit them as new passes.
 
-The numbered prefix is the chunk's position in the document, so both directories sort in
-reading order. A re-run keeps that true: reviews it reuses are renamed into their new
-positions, and files left over from a previous structure are deleted rather than left
-sitting next to the current ones. Everything you see under `chunks/` and `reviews/`
-belongs to the run that produced the report beside it.
-
-If any reviewer call fails, the run says so, the final report is told to state its own
-coverage gaps, and the exit code is `1`. A failing run never silently presents partial
-findings as complete.
+Provider response metadata and retry settings live in `response_metadata.jsonl`.
+The `attempts/` directory preserves provider returns, including invalid synthesis
+and truncations. Repeated synthesis preserves the preceding report, reconciliation
+and coverage under `history/`. Prior leads supplied with `--prior-leads` are
+recorded verbatim in `prior-leads.md` and kept out of blind lane inputs.
 
 ## Known limitations
 
-- **Sequential.** Reviewers run one at a time, because each pass is shown the issues found
-  so far. A ten-section paper is over thirty serial API calls, so expect it to be slow.
-- **`\section` only.** Documents structured with `\chapter`, or with no sectioning at all,
-  produce nothing to review and exit with an error.
-- **Three of the five reviewers see one section at a time**, plus a shared global context
-  (title, abstract, preamble, first 15 theorems/definitions). An error that only shows up
-  when two distant sections are read together will be caught only if it falls in the
-  notation or overclaiming lanes, which are the two that read the whole paper.
-- **No access to the literature.** Nothing here can read a reference, so the report never
-  says a result is already known. Novelty is assessed only against what the paper itself
-  claims and cites; genuine prior-art judgement remains entirely yours.
-- **`\input` is confined to the document's own directory.** A reference pointing outside
-  it — an absolute path, or `../` climbing out — is refused with a warning rather than
-  inlined, since running this on a paper from someone else would otherwise let the file
-  read anything you can read and send it to the API.
-- **Prompt caching is not measured.** Anthropic receives ephemeral cache controls on the
-  stable system blocks. OpenAI GPT-5.6 and later models receive explicit breakpoints on
-  equivalent developer `input_text` blocks, explicit-only cache mode, and a deterministic
-  paper-specific `prompt_cache_key`. The providers have different eligibility, lifetime,
-  and cache-write pricing rules, so `--dry-run` reports exact token counts without
-  claiming a cache saving. Inspect returned usage before quoting one.
+The LaTeX reader expands literal includes within the main file’s directory.
+Macro-generated structure, external graphics, bibliography files and external
+theorems can require manual checking. The native referee skill supports
+manual coverage of PDF and pasted manuscripts and can request specialist
+checks from the host. API reviewers receive only the evidence in their request.
 
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Bug reports and papers that break the chunker are
-especially welcome — [open an issue](https://github.com/nidrissi/math-scout/issues).
+especially welcome — [open an issue](https://github.com/nidrissi/mathbox/issues).
 
 ## License
 

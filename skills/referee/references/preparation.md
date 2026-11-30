@@ -74,3 +74,10 @@ or justify rechecking changed contracts/methods. If per-file history is absent,
 a global contract change requires rerunning local passes. A changed preparation
 script or entry point affects every local pass. `candidate_unchanged` never means
 reviewed or correct. Preserve provenance and hashes; do not hide staleness or build a review database.
+
+The provider runner stores revised snapshots under `review/revisions/`. Its
+dry-run uses the same review plan. It reuses a local pass across a source
+change only when the prior reviewer documented self-contained checks, its
+actual inputs, locators, protocol, lane and execution settings match, and its
+raw return is available. A pass with other dependencies requires an unchanged
+source inventory. A prepared snapshot can be inspected in either installation.

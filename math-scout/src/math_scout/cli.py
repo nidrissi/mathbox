@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import builtins
 import sys
 
 from rich import print
@@ -25,6 +26,7 @@ from .reviewer import (
     run_pipeline,
     validate_settings,
 )
+from .workflow import legacy_guard
 
 EXIT_OK = 0
 EXIT_INCOMPLETE = 1
@@ -158,12 +160,23 @@ def build_parser() -> argparse.ArgumentParser:
             f"less surrounding text in each (default: {SplitLevel.SECTION})"
         ),
     )
+    parser.add_argument(
+        "--prior-leads",
+        metavar="FILE",
+        help="Preserve a supplied lead verbatim for final reconciliation.",
+    )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+
+    try:
+        legacy_guard(args.input, args.output, sys.argv[1:] if argv is None else argv)
+    except ConfigurationError as exc:
+        builtins.print(exc, file=sys.stderr)
+        return EXIT_CONFIG
 
     try:
         strong_model, fast_model, final_model = resolve_model_selection(
@@ -208,6 +221,7 @@ def main(argv: list[str] | None = None) -> int:
                 max_tokens=args.max_tokens,
                 effort=args.effort,
                 split=args.split,
+                prior_leads=args.prior_leads,
             )
             return EXIT_OK
 
@@ -220,6 +234,7 @@ def main(argv: list[str] | None = None) -> int:
             effort=args.effort,
             assume_yes=args.yes,
             split=args.split,
+            prior_leads=args.prior_leads,
         )
     except ConfigurationError as exc:
         print(f"[red]{escape(str(exc))}[/red]")
@@ -234,8 +249,8 @@ def main(argv: list[str] | None = None) -> int:
         return EXIT_CONFIG
     if result.failures:
         print(
-            f"[yellow]Finished with {len(result.failures)} failed reviewer call(s). "
-            "Re-run the same command to retry only the missing ones.[/yellow]"
+            f"[yellow]Finished with {len(result.failures)} incomplete review or synthesis call(s). "
+            "Re-run the same command to retry and reconcile the available evidence.[/yellow]"
         )
         return EXIT_INCOMPLETE
     return EXIT_OK

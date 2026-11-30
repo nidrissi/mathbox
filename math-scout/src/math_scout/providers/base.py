@@ -169,9 +169,16 @@ class Pricing:
 class ProviderError(Exception):
     """Base class for errors normalized across native provider SDKs."""
 
-    def __init__(self, message: str, *, response_metadata: dict[str, Any] | None = None):
+    def __init__(
+        self,
+        message: str,
+        *,
+        response_metadata: dict[str, Any] | None = None,
+        raw_text: str | None = None,
+    ):
         super().__init__(message)
         self.response_metadata = response_metadata
+        self.raw_text = raw_text
 
 
 class ProviderAuthenticationError(ProviderError):

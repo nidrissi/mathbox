@@ -6,8 +6,8 @@ bug reports — especially papers whose structure breaks the chunker.
 ## Setup
 
 ```bash
-git clone https://github.com/nidrissi/math-scout
-cd math-scout
+git clone https://github.com/nidrissi/mathbox
+cd mathbox/math-scout
 uv sync
 ```
 
@@ -32,7 +32,7 @@ fake; adapter tests use fake native clients and bind calls to installed SDK sign
 
 ## Changing prompts
 
-Prompt edits in `src/math_scout/prompts/` are the highest-leverage and least testable
+Prompt edits in `../skills/referee/references/` are the highest-leverage and least testable
 part of this project. There is no automated check that a prompt change is an improvement,
 so please run the pipeline on a real paper before and after and say what changed in the
 PR — which issues appeared, which disappeared, and whether the new ones are real.
@@ -49,3 +49,21 @@ anything else — those turn directly into test cases.
 
 Please don't paste unpublished mathematics into a public issue. A reduced fixture with the
 real content stripped out is enough.
+
+## Packaging and releases
+
+From `math-scout/`, run `uv build` to create the source distribution and build
+its wheel. The build hook bundles the shared skill resources from the checkout.
+The installed wheel carries everything needed to read a review offline.
+
+Scout has its own version in `pyproject.toml` and `src/math_scout/__init__.py`.
+Tag a Python release `math-scout-vX.Y.Z` and publish the matching GitHub release.
+Mathbox uses `vX.Y.Z` for its plugin. The Scout release workflow checks the
+Python version against its tag before building.
+
+Before the first monorepo publication, a project owner must register the
+GitHub trusted publisher for `math-scout` on both TestPyPI and PyPI. Set the
+owner to `nidrissi`, repository to `mathbox`, workflow filename to
+`math-scout-release.yml`, and environment to `testpypi` or `pypi`,
+respectively. Configure the matching GitHub environments and their approval
+rules. Verify the new publisher before retiring the old repository binding.

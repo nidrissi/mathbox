@@ -553,7 +553,8 @@ def extract(tex: str, spans: list, split_level: str = "section"):
 def contract_paths() -> list[Path]:
     """Canonical ordered inventory shared by aggregate and per-file revisions."""
     skill = Path(__file__).resolve().parent.parent
-    files = [skill / "SKILL.md", Path(__file__).resolve(), *sorted((skill / "references").rglob("*.md"))]
+    files = [skill / "SKILL.md", Path(__file__).resolve(), skill / "scripts/review_artifacts.py",
+             *sorted((skill / "references").rglob("*.md"))]
     return [path for path in files if path.is_file()]
 
 

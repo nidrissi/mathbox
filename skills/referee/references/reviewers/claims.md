@@ -35,4 +35,4 @@ do not search every bibliography entry. A failed search cannot prove novelty.
 Assess significance specifically or leave it unassessed: "seems incremental"
 is not evidence. Exposition is separate from misleading framing.
 
-Do not run specialist skills unless the coordinator explicitly assigns them.
+For a promise about all compact manifolds, check whether the theorem assumes orientability. If the paper cites the case $p=2$ and claims general $p$, identify the step that needs a new argument for $p \ne 2$.
