@@ -51,7 +51,4 @@ jobs:
         run: uv build
 
       - name: Exercise the installed wheel outside the checkout
-        run: |
-          uv pip install --python .venv/bin/python --no-deps --reinstall dist/*.whl
-          cd "$RUNNER_TEMP"
-          "$GITHUB_WORKSPACE/math-scout/.venv/bin/python" -m pytest "$GITHUB_WORKSPACE/math-scout/tests/test_workflow.py"
+        run: bash ../scripts/test_scout_wheel.sh

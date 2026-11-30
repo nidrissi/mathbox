@@ -56,14 +56,21 @@ From `math-scout/`, run `uv build` to create the source distribution and build
 its wheel. The build hook bundles the shared skill resources from the checkout.
 The installed wheel carries everything needed to read a review offline.
 
-Scout has its own version in `pyproject.toml` and `src/math_scout/__init__.py`.
-Tag a Python release `math-scout-vX.Y.Z` and publish the matching GitHub release.
-Mathbox uses `vX.Y.Z` for its plugin. The Scout release workflow checks the
-Python version against its tag before building.
+Prepare a release in a PR. Update `pyproject.toml` and `src/math_scout/__init__.py`
+to the new version, then run `uv lock`. Move the Unreleased notes into a
+`## [X.Y.Z] — YYYY-MM-DD` section in `CHANGELOG.md` and update its comparison
+links. Preview the title and notes with Python 3.11 or later by running
+`python3 ../scripts/release_notes.py math-scout math-scout-vX.Y.Z /tmp/notes.md`.
 
-Before the first monorepo publication, a project owner must register the
-GitHub trusted publisher for `math-scout` on both TestPyPI and PyPI. Set the
-owner to `nidrissi`, repository to `mathbox`, workflow filename to
-`math-scout-release.yml`, and environment to `testpypi` or `pypi`,
-respectively. Configure the matching GitHub environments and their approval
-rules. Verify the new publisher before retiring the old repository binding.
+After both products’ CI checks pass and the PR merges, push `math-scout-vX.Y.Z`
+at the merged commit. The workflow validates the tag and changelog, builds
+the sdist and its wheel, and exercises the installed wheel outside the checkout.
+It publishes those files to TestPyPI, then PyPI. After PyPI succeeds, it
+publishes the GitHub release titled `Math Scout X.Y.Z` with the Scout changelog
+notes. GitHub’s Latest badge stays with the stable Mathbox plugin release.
+
+The `math-scout` Trusted Publisher on each index must name GitHub owner
+`nidrissi`, repository `mathbox`, and workflow `math-scout-release.yml`.
+Use the `testpypi` environment on TestPyPI and `pypi` on PyPI. The matching
+GitHub environments accept `math-scout-v*` tags. Verify both publisher
+bindings in the project-owner dashboards when changing these settings.
