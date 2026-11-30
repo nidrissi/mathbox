@@ -12,7 +12,7 @@ manifests have their own schema versions, independent of the plugin version.
 
 ### Changed
 
-- The independently installable referee skill and Math Scout CLI now share manuscript snapshots, review prompts and validated findings, dispositions and reports. Math Scout is available in the monorepo with independent Python releases.
+- The independently installable referee skill and Math Scout CLI now share manuscript snapshots, review prompts and validated findings, dispositions and reports. Math Scout is available in the monorepo with independent Python releases. [#24](https://github.com/nidrissi/mathbox/pull/24)
 
 ## [4.5.0] — 2026-11-24 — Antigravity plugin support
 
