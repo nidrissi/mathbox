@@ -7,6 +7,13 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-12-01
+
+This is the first Math Scout release from the Mathbox repository. To review a
+paper again after upgrading from 0.6.1 or earlier, choose a fresh `--output`
+directory. Scout preserves your earlier review and prints a command with a
+fresh path if you try to resume it.
+
 ### Changed
 
 - Scout now shares the Mathbox referee snapshot, five lane prompts and review directory format. Reports include structured reconciliation and coverage, and preserve CommonMark code examples, including fences in lists. Whole-paper passes use a quote or source line to resolve missing unit IDs and record verified preamble locations with `unit_id: null`, and `ExpositionReferee` records disabled requested reasoning. Revisions preserve earlier evidence and dry runs predict reuse. Legacy directories receive a fresh-output command that keeps `--dry-run`. Output under a linked parent directory, such as macOS `/tmp`, is accepted, while empty or non-regular `--output` and `--prior-leads` paths are refused. An invalid finding in a provider return is withheld and noted while the pass keeps its other findings. Retries reuse a stored whole-paper pass when its section findings are unchanged. Review files follow the user's umask. [#24](https://github.com/nidrissi/mathbox/pull/24)
@@ -440,7 +447,9 @@ First public release. Everything before this lived only in the author's working 
 - The unused `RapidFuzz` dependency, and `.github/requirements.txt` in favour of
   `pyproject.toml`.
 
-[Unreleased]: https://github.com/nidrissi/mathbox/compare/731809b...HEAD
+[Unreleased]: https://github.com/nidrissi/mathbox/compare/math-scout-v0.7.0...HEAD
+[0.7.0]: https://github.com/nidrissi/mathbox/compare/1c9adbe126e4583e395a6e4c246b7a0e8e8d3995...math-scout-v0.7.0
+[0.6.1]: https://github.com/nidrissi/math-scout/releases/tag/v0.6.1
 [0.6.0]: https://github.com/nidrissi/math-scout/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/nidrissi/math-scout/compare/v0.4.0a1...v0.5.0
 [0.5.0a1]: https://pypi.org/project/math-scout/0.5.0a1/
