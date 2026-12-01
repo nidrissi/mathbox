@@ -1,14 +1,17 @@
 # Mathbox
 
-`mathbox` is a plugin for Claude Code, Codex, and Antigravity with eleven Agent
-Skills for sustained, auditable mathematical research, plus optional
-standard-library Python tools.
+Mathbox includes two independently installable tools for mathematical
+research and manuscript review.
 
-Each skill handles one job: research, verification, computation, literature
-work, manuscript refereeing and integration, or proofreading. Each job has
-its own evidence standard and stopping condition. The canonical distribution
-is the plugin, but every skill can also be installed on its own as a standalone
-Agent Skill.
+- **Mathbox plugin** provides eleven Agent Skills for Claude Code, Codex, and
+  Antigravity. The skills cover research, verification, computation, literature
+  work, manuscript refereeing and integration, and proofreading. Each skill has
+  its own evidence standard and stopping condition and can be installed on its
+  own. [Skill list](#skills)
+- **Math Scout CLI (`math-scout`)** reviews LaTeX manuscripts through Anthropic,
+  OpenAI, or both and produces a first-pass referee report. It shares manuscript
+  preparation, five review lanes, and a review directory format with the
+  Mathbox `referee` skill. [Quick start](#math-scout) · [CLI guide](math-scout/README.md)
 
 These are research workflows and safeguards, not a computer algebra system or
 a replacement for mathematical review.
@@ -21,12 +24,20 @@ a replacement for mathematical review.
 [Support](https://github.com/nidrissi/mathbox/issues) ·
 [Privacy policy](PRIVACY.md) · [Terms of use (MIT License)](LICENSE)
 
-The [Math Scout CLI](math-scout/README.md) runs the same manuscript preparation,
-five review lanes and reconciliation through configured API providers. The
-native referee skill and the CLI can read each other’s review directories.
-Install either independently. Python releases use `math-scout-vX.Y.Z` tags.
-
 ## Installation
+
+### Math Scout
+
+Use `uvx` to estimate the cost of reviewing a paper. Math Scout requires
+Python 3.11 or newer and credentials for the providers you select.
+[Credential setup](math-scout/README.md#credentials)
+
+```bash
+uvx math-scout paper.tex --dry-run
+```
+
+Remove `--dry-run` to run the review. [Math Scout on PyPI](https://pypi.org/project/math-scout/) ·
+[Usage and options](math-scout/README.md#usage)
 
 ### Claude Code
 
@@ -300,7 +311,7 @@ changelog comparison links. After the required checks pass and the PR merges,
 push `vX.Y.Z` at the merged commit. The tag runs the package checks and
 publishes that section as GitHub’s Latest release. To preview the title and
 notes locally, run `python3 scripts/release_notes.py mathbox vX.Y.Z /tmp/notes.md`
-with the prepared version. Scout has its own version and release process. Both
+with the prepared version. Scout releases use `math-scout-vX.Y.Z` tags. Both
 tags can point to the same commit. [Scout release instructions](math-scout/CONTRIBUTING.md#packaging-and-releases)
 
 Upstream references:
