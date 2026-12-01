@@ -3,6 +3,7 @@
 import argparse
 from collections import Counter
 import hashlib
+from itertools import islice
 import json
 import re
 import stat
@@ -15,8 +16,14 @@ else:
     import prepare_manuscript as prep
 
 LANES = {"correctness", "adversarial", "exposition", "notation", "claims"}
+WHOLE_PAPER_LANES = {"notation", "claims"}
 STATUSES = {"complete", "partial", "not_reviewed", "reused"}
 SAFE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")
+NEWLINE = re.compile(r"\r\n?|\n")
+
+
+def valid_confidence(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and 0 <= value <= 1
 
 
 def require(condition, message):
@@ -68,6 +75,11 @@ def run_directory(run):
 
 
 def read_snapshot(run):
+    manifest, _, _ = _read_snapshot(run)
+    return manifest
+
+
+def _read_snapshot(run):
     run = run_directory(run)
     m = read_json(run / "manifest.json")
     tex = read_text(run / "full-source.tex")
@@ -146,13 +158,14 @@ def read_snapshot(run):
             and unit["location"] == prep.locate(m["source_map"], tex, start),
             f"Unit snapshot mismatch: {relative}",
         )
-    return m
+    return m, tex, context
 
 
 def indexed(records, field):
     require(isinstance(records, list), f"Expected an array indexed by {field}")
     result = {}
     for record in records:
+        require(isinstance(record, dict), f"Expected an object indexed by {field}")
         key = record[field]
         require(
             isinstance(key, str) and SAFE_ID.fullmatch(key) and key not in result,
@@ -180,6 +193,14 @@ def check_assignment(record):
     )
 
 
+def valid_check(check):
+    if isinstance(check, str):
+        return bool(check.strip())
+    return isinstance(check, dict) and all(
+        isinstance(check.get(key), str) and check[key].strip() for key in ("location", "analysis")
+    )
+
+
 def validate_pass(raw, coverage, units):
     status = coverage["status"]
     # Reused historical artifacts need not be rewritten; absent fields stay unknown.
@@ -202,26 +223,80 @@ def validate_pass(raw, coverage, units):
     notes = coverage.get("notes", []) if reused else coverage["notes"]
     blind = coverage.get("blind") if reused else coverage["blind"]
     require(
-        isinstance(context, list) and isinstance(notes, list),
+        isinstance(context, list)
+        and isinstance(notes, list)
+        and all(isinstance(n, str) for n in notes),
         f"Missing evidence inventory: {pid}",
     )
     require(blind is None or isinstance(blind, bool), f"Invalid blindness: {pid}")
     if status in {"complete", "reused"}:
-        require(coverage["unit_ids"] and raw.get("checks"), f"Missing reviewed units/checks: {pid}")
+        checks = raw.get("checks")
+        require(
+            coverage["unit_ids"]
+            and isinstance(checks, list)
+            and checks
+            and all(valid_check(check) for check in checks),
+            f"Missing reviewed units/checks: {pid}",
+        )
     if status in {"partial", "not_reviewed"} or blind is False:
-        require(notes, f"Missing coverage limitation or exposure note: {pid}")
+        require(
+            notes and all(isinstance(n, str) and n.strip() for n in notes),
+            f"Missing coverage limitation or exposure note: {pid}",
+        )
     for issue in indexed(raw["issues"], "id").values():
         validate_issue(issue, pid, lanes, coverage["unit_ids"])
 
 
+def source_line_ranges(tex, spans, path, line):
+    """Find every expansion of an original source line, including repeated inputs."""
+    for span in spans:
+        if span["path"] != path or span["source_line"] > line:
+            continue
+        start, stop = span["expanded_start"], span["expanded_end"]
+        breaks = NEWLINE.finditer(tex, start, stop)
+        skip = line - span["source_line"]
+        if skip:
+            previous = next(islice(breaks, skip - 1, skip), None)
+            if previous is None:
+                continue
+            start = previous.end()
+        if start < stop:
+            following = next(breaks, None)
+            yield start, following.end() if following else stop
+
+
+def locate_finding_unit(issue, tex, units, spans, preamble_end):
+    """Resolve missing attribution from the original source. None denotes the preamble."""
+    paths = sorted({s["path"] for s in spans if s["path"]}, key=len, reverse=True)
+    pattern = "|".join(re.escape(path) for path in paths)
+    locator = re.search(r"(?<![\w./-])(" + pattern + r"):(\d+)\b", issue["location"])
+    quote = issue["quote"]
+    has_quote = bool(quote.strip())
+    require(has_quote or locator, f"Missing quote or source line for {issue['id']}")
+    lines = list(source_line_ranges(tex, spans, locator[1], int(locator[2]))) if locator else []
+
+    regions = [(None, 0, preamble_end)]
+    regions.extend((u["id"], u["expanded_start"], u["expanded_end"]) for u in units)
+    matches = [
+        uid for uid, start, stop in regions
+        if start < stop and (not has_quote or tex.find(quote, start, stop) >= 0)
+        and (locator is None or any(left < stop and start < right for left, right in lines))
+    ]
+    require(len(matches) == 1, f"Cannot locate {issue['id']} in one unit or the preamble")
+    return matches[0]
+
+
 def validate_issue(issue, pid, lanes, unit_ids):
+    unit_ok = issue["unit_id"] in unit_ids or (
+        issue["unit_id"] is None and issue["lane"] in WHOLE_PAPER_LANES
+    )
     require(
-        issue["reviewer"] == pid and issue["lane"] in lanes and issue["unit_id"] in unit_ids,
+        issue["reviewer"] == pid and issue["lane"] in lanes and unit_ok,
         f"Misattributed finding: {issue['id']}",
     )
     require(
         issue["severity"] in {"critical", "major", "moderate", "minor"}
-        and 0 <= issue["confidence"] <= 1,
+        and valid_confidence(issue["confidence"]),
         f"Invalid grading: {issue['id']}",
     )
     # The protocol permits an empty quote when no exact text applies.
@@ -278,7 +353,7 @@ def validate_reconciliation(rec, findings):
         require(
             concern["lane"] in LANES | {"final-referee"}
             and concern["severity"] in {"critical", "major", "moderate", "minor"}
-            and 0 <= concern["confidence"] <= 1,
+            and valid_confidence(concern["confidence"]),
             f"Invalid concern grade: {cid}",
         )
         require(
@@ -303,16 +378,50 @@ def validate_reconciliation(rec, findings):
         )
 
 
+def check_embedded_coverage(raw, row, coordinator):
+    """Compare the returned coverage with the coordinator's account of the same work."""
+    message = f"Coverage disagrees with raw pass: {row['pass_id']}"
+    reused = row["status"] == "reused"
+    original = raw["coverage"]
+    expected = dict(original)
+    if reused:
+        require(original["status"] in {"complete", "reused"}, message)
+        expected["status"] = "reused"
+        # Older schema-1 passes may omit fields that the new row records as unknown.
+        for field, unknown in (("blind", None), ("context", [])):
+            if field not in expected and row.get(field) == unknown and field in row:
+                expected[field] = unknown
+        if "model_assignment" not in original and "model_assignment" in row:
+            reported = row["model_assignment"]
+            require(reported == raw.get("model_assignment", dict.fromkeys(reported)), message)
+            expected["model_assignment"] = reported
+    if reused or coordinator:
+        original_notes = original.get("notes", [])
+        notes = row.get("notes", [])
+        require(isinstance(original_notes, list) and all(n in notes for n in original_notes), message)
+        if "notes" in row:
+            expected["notes"] = notes
+        if coordinator and not reused and original.get("model_assignment") != row["model_assignment"]:
+            # Only actual settings can differ between pass and launch evidence.
+            check_assignment(original)
+            require(any(n.strip() and n not in original_notes for n in notes), message)
+            expected["model_assignment"] = dict(original["model_assignment"])
+            for field in ("actual_model", "actual_reasoning"):
+                expected["model_assignment"][field] = row["model_assignment"][field]
+    require(expected == row, message)
+
+
 def read_review(run):
     run = run_directory(run)
-    manifest = read_snapshot(run)
+    manifest, tex, context = _read_snapshot(run)
     findings = read_json(run / "findings.json")
     check_identity(findings, manifest)
     coverage = indexed(findings["coverage"], "pass_id")
-    if findings.get("method") == "deterministic assembly":
-        require(findings.get("executor"), "Missing assembly runner")
-    else:
+    coordinator = findings.get("method") != "deterministic assembly"
+    if coordinator:
         check_assignment(findings)
+    else:
+        require(findings.get("executor"), "Missing assembly runner")
     units = {u["id"] for u in manifest["units"]}
     all_issues = []
     accounted = {lane: set() for lane in LANES}
@@ -323,11 +432,19 @@ def read_review(run):
             raw = {"pass_id": pid, "issues": []}
         else:
             raw = read_json(path)
-        if isinstance(raw.get("coverage"), dict):
-            require(raw["coverage"] == row, f"Coverage disagrees with raw pass: {pid}")
-        if "snapshot" in raw and row["status"] != "reused":
-            check_identity(raw["snapshot"], manifest)
         validate_pass(raw, row, units)
+        if isinstance(raw.get("coverage"), dict):
+            check_embedded_coverage(raw, row, coordinator)
+        if row["status"] == "reused" and WHOLE_PAPER_LANES.intersection(row["lanes"]):
+            check_identity(raw.get("snapshot", raw), manifest)
+        elif "snapshot" in raw and row["status"] != "reused":
+            check_identity(raw["snapshot"], manifest)
+        for issue in raw["issues"]:
+            if issue["unit_id"] is None:
+                uid = locate_finding_unit(
+                    issue, tex, manifest["units"], manifest["source_map"], len(context["preamble"])
+                )
+                require(uid is None, f"Body finding requires its prepared unit: {issue['id']}")
         all_issues.extend(raw["issues"])
         for lane in row["lanes"]:
             accounted[lane].update(row["unit_ids"])

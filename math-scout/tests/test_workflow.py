@@ -14,7 +14,7 @@ from math_scout import cli
 from math_scout.providers import ConfigurationError, GenerationResult, ProviderRequestError
 from math_scout.referee_core import ROOT
 from math_scout.referee_core import review_artifacts as reader
-from math_scout.reviewer import Review, Synthesis, load_prompts, run_dry_run, run_pipeline
+from math_scout.reviewer import Issue, Review, Synthesis, load_prompts, run_dry_run, run_pipeline
 from math_scout.workflow import FINAL_SECTIONS
 
 
@@ -91,7 +91,8 @@ class Stub:
             assert req.output_schema is Synthesis
             entries = []
             concerns = []
-            for issue in payload["findings"]["issues"]:
+            for idx, issue in enumerate(payload["findings"]["issues"], 1):
+                cid = f"C{idx}"
                 entries.append(
                     dict(
                         finding_id=issue["id"],
@@ -99,12 +100,12 @@ class Stub:
                         reason=issue["analysis"],
                         checked_locations=["claim.tex:2"],
                         specialist_artifacts=[],
-                        final_concern_id="C1",
+                        final_concern_id=cid,
                     )
                 )
                 concerns.append(
                     dict(
-                        id="C1",
+                        id=cid,
                         title=issue["title"],
                         lane=issue["lane"],
                         severity="major",
@@ -533,12 +534,24 @@ def test_reader_accepts_reused_historical_pass(paper):
     row = findings["coverage"][0]
     path = root / "passes" / (row["pass_id"] + ".json")
     raw = reader.read_json(path)
+    # First check an unmodified Math Scout pass (retaining embedded coverage and snapshot).
+    findings["coverage"][0] = dict(
+        row, status="reused", notes=[*row["notes"], "Reused verbatim from Scout."]
+    )
+    (root / "findings.json").write_text(json.dumps(findings, ensure_ascii=False, sort_keys=True))
+    rec = reader.read_json(root / "reconciliation.json")
+    rec["findings_sha256"] = reader.prep.digest(
+        json.dumps(findings, ensure_ascii=False, sort_keys=True)
+    )
+    (root / "reconciliation.json").write_text(json.dumps(rec))
+    reader.read_review(root)
+
+    # Also check a minimal historical pass without additive schema-1 fields.
     historical = {"pass_id": raw["pass_id"], "issues": raw["issues"], "checks": raw["checks"]}
     path.write_text(json.dumps(historical))
     reused = {k: v for k, v in row.items() if k not in {"blind", "context", "model_assignment"}}
     findings["coverage"][0] = dict(reused, status="reused", notes=["Copied from an older run."])
     (root / "findings.json").write_text(json.dumps(findings, ensure_ascii=False, sort_keys=True))
-    rec = reader.read_json(root / "reconciliation.json")
     rec["findings_sha256"] = reader.prep.digest(
         json.dumps(findings, ensure_ascii=False, sort_keys=True)
     )
@@ -563,3 +576,107 @@ def test_single_file_spans_report_unit_lines(tmp_path):
             assert span["source_start"] == unit["expanded_start"]
             lines[unit["title"]] = span["source_line"]
     assert lines == {"Front matter": 1, "First": 4, "Second": 7}
+
+
+def test_whole_paper_preamble_findings_and_disabled_reasoning(tmp_path):
+    paper = tmp_path / "titled.tex"
+    paper.write_text(
+        "\\documentclass{article}\n"
+        "\\title{All Integers Converge}\n"
+        "\\newcommand{\\bad}{x}\n"
+        "\\begin{document}\n"
+        "\\section{Setup}\nLet $n > 0$.\n"
+        "\\section{Proof}\nSuppose $n > 0$.\n"
+        "\\end{document}\n"
+    )
+
+    class PreambleStub(Stub):
+        def generate(self, req):
+            result = super().generate(req)
+            if req.output_schema is Review and req.blocks[2].text.startswith("# Claim"):
+                issues = [
+                    Issue(
+                        unit_id=None,
+                        title="Title omits positivity restriction",
+                        severity="major",
+                        type="overclaiming",
+                        location="titled.tex:2",
+                        quote="\\title{All Integers Converge}",
+                        analysis="The title claims all integers while Setup restricts to n > 0.",
+                        suggested_fix="Restrict the title to positive integers.",
+                        confidence=0.9,
+                    ),
+                    Issue(
+                        unit_id="preamble",
+                        title="Secondary preamble promise",
+                        severity="minor",
+                        type="overclaiming",
+                        location="titled.tex:3",
+                        quote="\\newcommand{\\bad}{x}",
+                        analysis="Macro note in preamble.",
+                        suggested_fix="Document macro domain.",
+                        confidence=0.7,
+                    ),
+                ]
+                body = issues[0].model_copy(
+                    update={"unit_id": "", "location": "Proof", "quote": "Suppose $n > 0$."}
+                )
+                by_line = issues[0].model_copy(
+                    update={"unit_id": None, "location": "titled.tex:6", "quote": ""}
+                )
+                issues.extend([body, by_line])
+                parsed = result.parsed.model_copy(update={"issues": issues})
+                return replace(result, parsed=parsed, text=parsed.model_dump_json())
+            return result
+
+    result = run_pipeline(PreambleStub(), paper, assume_yes=True)
+    assert result.report_path and not result.failures
+    manifest, findings, _, _ = reader.read_review(result.output_dir)
+    claim_issues = [i for i in findings["issues"] if i["lane"] == "claims"]
+    units = {u["title"]: u["id"] for u in manifest["units"]}
+    assert [i["unit_id"] for i in claim_issues] == [None, None, units["Proof"], units["Setup"]]
+    for row in findings["coverage"]:
+        expected = "disabled" if row["lanes"] == ["exposition"] else "high"
+        assert row["model_assignment"]["requested_reasoning"] == expected
+
+
+def test_report_with_fenced_code_comments_and_trailing_heading_spaces(paper):
+    examples = (
+        "\n\n**Model ID:** guessed\n\n"
+        "```python\n# Check n = 0 boundary\n**Model ID:** quoted\n```\n\n"
+        "- ```tex\n  # Sample comment\n  ```\n\n"
+        "```x``` denotes the variable.\n"
+    )
+
+    class FencedReport(Stub):
+        def generate(self, req):
+            result = super().generate(req)
+            if req.output_schema is Synthesis:
+                sections = []
+                for title in FINAL_SECTIONS:
+                    extra = examples if title == "Summary" else ""
+                    sections.append(f"# {title}   \n\nChecked.{extra}")
+                parsed = result.parsed.model_copy(update={"report": "\n\n".join(sections)})
+                return replace(result, parsed=parsed, text=parsed.model_dump_json())
+            return result
+
+    result = run_pipeline(FencedReport(), paper, assume_yes=True)
+    assert result.report_path and not result.failures
+    _, _, _, report = reader.read_review(result.output_dir)
+    assert examples.split("guessed\n\n")[1] in report
+    assert "guessed" not in report and report.count("**Model ID:** stub-final") == 1
+
+
+def test_empty_and_non_regular_cli_paths_rejected(paper, tmp_path):
+    import os
+
+    assert cli.main([str(paper), "--output", "", "--dry-run"]) == cli.EXIT_CONFIG
+    with pytest.raises(ConfigurationError, match="must not be empty"):
+        run_dry_run(Stub(), paper, prior_leads="")
+    with pytest.raises(ConfigurationError, match="Unexpected file type"):
+        run_dry_run(Stub(), paper, prior_leads=tmp_path)
+    if hasattr(os, "mkfifo"):
+        fifo = tmp_path / "leads.fifo"
+        os.mkfifo(fifo)
+        with pytest.raises(ConfigurationError, match="Unexpected file type"):
+            run_dry_run(Stub(), paper, prior_leads=fifo)

@@ -7,6 +7,7 @@ import os
 import re
 import shlex
 import shutil
+import stat
 from collections import Counter, defaultdict
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
@@ -14,6 +15,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 from uuid import uuid4
 
+from markdown_it import MarkdownIt
 from rich import print
 from rich.markup import escape
 
@@ -44,7 +46,8 @@ from .reviewer import (
 LEGACY = {"chunks", "reviews", "state.json", "issues.jsonl", "all_issues.json", "final_report.md"}
 LANE_BRIEF = (
     "Use the structured return channel. The runner supplies finding IDs, lane, reviewer and "
-    "model metadata. Copy the relevant unit_id from the scope inventory. State actual checks, "
+    "model metadata. Copy the relevant unit_id from the scope inventory, or use null for a "
+    "whole-paper finding in the preamble outside all units. State actual checks, "
     "any missing dependencies and unreviewed portions. Mark self_contained only if every check "
     "and the unit's conclusions depend entirely on the supplied text and indexed context. "
     "Name the checked dependencies in checks. No external tools are available."
@@ -128,7 +131,13 @@ def raise_oserror(exc):
 
 
 def legacy_guard(tex_path, output, argv=None):
-    base = Path(os.path.abspath(output)) if output else Path(tex_path).absolute().parent / "review"
+    if output is not None and not str(output).strip():
+        raise ConfigurationError("--output must not be empty.")
+    base = (
+        Path(os.path.abspath(output))
+        if output is not None
+        else Path(tex_path).absolute().parent / "review"
+    )
     if base.is_dir() and (
         any((base / name).exists() for name in LEGACY)
         or ((base / RESPONSE_METADATA_FILE).exists() and not (base / "manifest.json").exists())
@@ -203,6 +212,7 @@ class Task:
     scope: str
     paper: bool
     spans: list
+    preamble_end: int
 
 
 def clip_spans(source_map, tex, start, stop):
@@ -226,7 +236,7 @@ def clip_spans(source_map, tex, start, stop):
     return spans
 
 
-def tasks_for(manifest, tex, prompts):
+def tasks_for(manifest, tex, prompts, preamble_end):
     units = manifest["units"]
     for reviewer in prompts.reviewers.values():
         lane = Path(REVIEWER_SPECS[reviewer.name].prompt).stem
@@ -252,6 +262,7 @@ def tasks_for(manifest, tex, prompts):
                 paper,
                 # Whole-paper targets include the preamble, so they get every span.
                 clip_spans(manifest["source_map"], tex, start, stop),
+                preamble_end,
             )
 
 
@@ -337,7 +348,7 @@ def assignment(request, actual=None, response=None):
     return {
         "assignment_source": "Math Scout resolved CLI settings",
         "requested_model": request.model.qualified,
-        "requested_reasoning": request.effort,
+        "requested_reasoning": request.effort if request.reasoning else "disabled",
         "actual_model": metadata.get("model"),
         "actual_reasoning": reasoning.get("effort") if isinstance(reasoning, dict) else None,
         "fallback_reason": f"Truncation retry at {actual.effort}"
@@ -366,17 +377,28 @@ def make_coverage(task, request, leads, model, status, notes):
 def collect(issues, task):
     """Assign stable IDs; return kept issues and notes on repaired or withheld ones.
 
-    A single-unit scope fixes a mis-copied unit_id. An issue that still fails
-    validation is withheld (its receipt keeps it) instead of discarding the pass.
+    A single-unit scope fixes a mis-copied unit_id. Whole-paper scopes accept null
+    for preamble findings outside all units. An issue that still fails validation
+    is withheld (its receipt keeps it) instead of discarding the pass.
     """
     kept, repaired, withheld = [], [], []
     unit_ids = [u["id"] for u in task.units]
     for i, issue in enumerate(issues, 1):
         issue = dict(issue, id=f"{task.pid}-F{i:03d}", lane=task.lane, reviewer=task.pid)
-        if len(unit_ids) == 1 and issue.get("unit_id") != unit_ids[0]:
+        uid = issue.get("unit_id")
+        if not task.paper and len(unit_ids) == 1 and uid != unit_ids[0]:
             issue["unit_id"] = unit_ids[0]
             repaired.append(f"Set unit_id of {issue['id']} from the single-unit scope.")
         try:
+            if task.paper and (
+                uid is None or isinstance(uid, str) and uid.strip().lower() in ("", "preamble")
+            ):
+                located = artifacts.locate_finding_unit(
+                    issue, task.target, task.units, task.spans, task.preamble_end
+                )
+                if uid != located:
+                    issue["unit_id"] = located
+                    repaired.append(f"Set unit_id of {issue['id']} from its source evidence.")
             artifacts.validate_issue(issue, task.pid, [task.lane], unit_ids)
         except (ValueError, KeyError, TypeError) as exc:
             withheld.append(f"Withheld invalid returned issue {issue['id']}: {exc}")
@@ -385,12 +407,14 @@ def collect(issues, task):
     return kept, repaired, withheld
 
 
-def prior_pass(candidate, task, key, current, source_hash, request):
+def prior_pass(candidate, task, key, current, manifest, request):
     path = candidate / "passes" / (task.pid + ".json")
     if not path.exists():
         return None
     raw = artifacts.read_json(path)
     if raw.get("reuse_key") != key:
+        return None
+    if task.paper and raw.get("snapshot") != artifacts.identities(manifest):
         return None
     if raw["coverage"]["status"] not in {"complete", "reused"}:
         return None
@@ -407,9 +431,9 @@ def prior_pass(candidate, task, key, current, source_hash, request):
     parsed = receipt["parsed"]
     if not (receipt["completed"] and parsed and parsed["status"] == "complete"):
         return None
-    if (
-        not parsed["self_contained"] or not parsed["checks"] or parsed["limitations"]
-    ) and source_hash != raw["snapshot"]["source_files_sha256"]:
+    if (not parsed["self_contained"] or not parsed["checks"] or parsed["limitations"]) and manifest[
+        "source_files_sha256"
+    ] != raw["snapshot"]["source_files_sha256"]:
         return None
     if parsed["checks"] != raw.get("checks") or raw["issues"] != collect(parsed["issues"], task)[0]:
         raise ValueError(f"Stored pass differs from the provider return: {path}")
@@ -492,9 +516,7 @@ def reuse(candidates, task, key, target, manifest, request):
         if candidate != target and not task.paper and task.units[0]["identity_sha256"] in ambiguous:
             continue
         try:
-            raw = prior_pass(
-                candidate, task, key, candidate == target, manifest["source_files_sha256"], request
-            )
+            raw = prior_pass(candidate, task, key, candidate == target, manifest, request)
         except (ValueError, KeyError, TypeError, AttributeError) as exc:
             # Keep the original in history and retry an unreadable pass.
             print(f"Cannot reuse {escape(task.pid)}: {escape(str(exc))}")
@@ -508,6 +530,52 @@ def reuse_key(request, common, task, manifest):
     return fingerprint(
         [request_key(request), common, manifest["source_files_sha256"] if task.paper else None]
     )
+
+
+def read_prior_leads(path):
+    if path is None:
+        return {}
+    if not str(path).strip():
+        raise ValueError("--prior-leads must not be empty.")
+    resolved = Path(path).resolve()
+    if any(part.casefold().rstrip(". ") == ".mathbox" for part in resolved.parts):
+        raise ValueError(f"Refusing prior leads path {path}")
+    fd = os.open(resolved, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0))
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise ValueError(f"Unexpected file type: {path}")
+        with os.fdopen(fd, "rb") as handle:
+            fd = None
+            return {"L001": handle.read().decode("utf-8")}
+    finally:
+        if fd is not None:
+            os.close(fd)
+
+
+def format_report(report, actual_model):
+    lines = report.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    tokens = MarkdownIt("commonmark").parse(report)
+    headings = []
+    author_lines = set()
+    for index, token in enumerate(tokens):
+        if token.level != 0 or token.map is None:
+            continue
+        if token.type == "heading_open" and token.tag == "h1":
+            headings.append((tokens[index + 1].content, token.map[1]))
+        elif token.type == "paragraph_open":
+            start, end = token.map
+            author_lines.update(
+                i for i in range(start, end) if lines[i].startswith("**Model ID:**")
+            )
+    if [title for title, _ in headings] != FINAL_SECTIONS:
+        raise ValueError("Final report does not contain the ordered report sections")
+    output = []
+    for i, line in enumerate(lines):
+        if i not in author_lines:
+            output.append(line)
+        if i + 1 == headings[0][1]:
+            output.extend(["", "**Model ID:** " + (actual_model or "unknown")])
+    return "\n".join(output).removesuffix("\n") + "\n"
 
 
 def run(
@@ -530,13 +598,13 @@ def run(
         for u in manifest["units"]
     ):
         raise ValueError("No reviewable manuscript units")
-    leads = {"L001": Path(prior_leads).read_bytes().decode()} if prior_leads else {}
+    leads = read_prior_leads(prior_leads)
     limits = {
         "max_tokens": max_tokens,
         "effort": effort,
         "cache": "math-scout:" + manifest["source_sha256"][:32],
     }
-    tasks = list(tasks_for(manifest, tex, prompts))
+    tasks = list(tasks_for(manifest, tex, prompts, len(json.loads(context)["preamble"])))
     contracts = manifest["contract_files"]
     # Every local request contains the actual unit, source locators and context.
     common = [
@@ -827,16 +895,7 @@ def execute(
         response, actual, receipt = call(req, "final-referee")
         model = assignment(req, actual, response)
         data = response.parsed.model_dump(mode="json")
-        report = data.pop("report")
-        headings = [line for line in report.splitlines() if line.startswith("# ")]
-        if headings != ["# " + section for section in FINAL_SECTIONS]:
-            raise ValueError("Final report does not contain the ordered report sections")
-        lines = [line for line in report.splitlines() if not line.startswith("**Model ID:**")]
-        summary = lines.index("# Summary")
-        lines[summary + 1 : summary + 1] = [
-            "",
-            "**Model ID:** " + (model["actual_model"] or "unknown"),
-        ]
+        formatted = format_report(data.pop("report"), model["actual_model"])
         rec = {
             **artifacts.identities(manifest),
             **data,
@@ -847,7 +906,7 @@ def execute(
             "findings_sha256": fingerprint(findings),
         }
         artifacts.validate_reconciliation(rec, findings)
-        save(target / "report.md", "\n".join(lines) + "\n")
+        save(target / "report.md", formatted)
         save(target / "reconciliation.json", rec)
         artifacts.read_review(target)
         result.report_path = target / "report.md"

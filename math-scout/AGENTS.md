@@ -33,4 +33,4 @@ See [README.md](README.md) for output, migration and resume behavior and
 
 ## Dependencies
 
-`anthropic`, `openai`, `pydantic`, `rich`; `httpx2`, `pytest`, and `ruff` for development. All are declared in `pyproject.toml` and locked in `uv.lock` — install with `uv sync`.
+Scout uses `anthropic`, `markdown-it-py`, `openai`, `pydantic`, and `rich`. Development also uses `httpx2`, `pytest`, and `ruff`. All are declared in `pyproject.toml` and locked in `uv.lock`. Install them with `uv sync`.

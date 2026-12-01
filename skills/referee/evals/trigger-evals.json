@@ -100,6 +100,10 @@
     "should_trigger": true
   },
   {
+    "query": "Referee this revised manuscript across all five lanes, using the earlier section reviews where their evidence still applies.",
+    "should_trigger": true
+  },
+  {
     "query": "Package the math-scout CLI and check the wheel contents.",
     "should_trigger": false
   }

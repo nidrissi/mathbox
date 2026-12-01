@@ -87,7 +87,7 @@ class Issue(BaseModel):
     suggested_fix: str
     confidence: float
 
-    unit_id: str
+    unit_id: str | None
 
 
 class Review(BaseModel):

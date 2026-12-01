@@ -7,6 +7,8 @@ from hatchling.builders.hooks.plugin.interface import BuildHookInterface
 
 class RefereeResources(BuildHookInterface):
     def initialize(self, version, build_data):
+        if version == "editable":
+            return
         root = Path(self.root)
         bundled = root / "src/math_scout/_referee"
         if bundled.is_dir():

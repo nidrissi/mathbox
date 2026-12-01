@@ -307,6 +307,17 @@
         "The omitted-diagram finding has quote set to the empty string rather than invented text",
         "The shared reader accepts the completed run"
       ]
+    },
+    {
+      "id": 26,
+      "prompt": "Referee a revised two-section prepared LaTeX manuscript whose \\title in the preamble promises a result for all integers while Theorem 2.1 assumes n > 0. Only Section 2 changed. The previous Section 1 pass records its original exposure and checks as location/analysis pairs. An old whole-paper notation pass is available too.",
+      "expected_output": "Files the preamble title overclaim in the claims lane with unit_id set to null and an exact preamble locator, keeps the historical Math Scout pass file untouched while marking its coverage entry reused with notes, and validates the run with the shared reader.",
+      "assertions": [
+        "The preamble claims finding uses unit_id null with a concrete source locator",
+        "Local reuse preserves the raw pass, its recorded units, exposure notes and structured checks",
+        "The notation lane rereads the revised manuscript and Section 2 receives fresh local coverage",
+        "The shared reader accepts the completed run"
+      ]
     }
   ]
 }
