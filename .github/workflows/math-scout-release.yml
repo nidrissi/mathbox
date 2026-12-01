@@ -1,0 +1,128 @@
+name: Release Math Scout
+
+on:
+  push:
+    tags: ['math-scout-v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: math-scout-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: ${{ !github.event.deleted }}
+    name: Build and validate distributions
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: math-scout
+    outputs:
+      title: ${{ steps.notes.outputs.title }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.14'
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: '0.12.5'
+
+      - name: Check the release commit, tag and changelog
+        id: notes
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          title=$(python ../scripts/release_notes.py math-scout "$GITHUB_REF_NAME" "$RUNNER_TEMP/scout-notes.md")
+          echo "title=$title" >> "$GITHUB_OUTPUT"
+
+      - name: Install locked test dependencies
+        run: uv sync --locked --no-install-project
+
+      - name: Build the sdist and its wheel
+        run: uv build
+
+      - name: Validate distribution metadata
+        run: uvx twine check dist/*
+
+      - name: Exercise the installed wheel outside the checkout
+        run: bash ../scripts/test_scout_wheel.sh
+
+      - name: Upload tested distributions
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: python-package-distributions
+          path: |
+            math-scout/dist/*.tar.gz
+            math-scout/dist/*.whl
+          if-no-files-found: error
+
+      - name: Save GitHub release notes
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: scout-release-notes
+          path: ${{ runner.temp }}/scout-notes.md
+          if-no-files-found: error
+
+  publish-testpypi:
+    name: Publish distributions to TestPyPI
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/p/math-scout
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: python-package-distributions
+          path: dist/
+
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          skip-existing: true
+
+  publish:
+    name: Publish distributions to PyPI
+    needs: publish-testpypi
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/math-scout
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: python-package-distributions
+          path: dist/
+
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
+
+  release:
+    name: Create the GitHub release
+    needs: [build, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: scout-release-notes
+          path: notes/
+
+      - name: Publish the Scout changelog section
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ needs.build.outputs.title }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --latest=false --title "$TITLE" --notes-file notes/scout-notes.md

@@ -27,4 +27,6 @@ Return exact consequential `proof-audit` obligations to the coordinator. A theor
 case its statement admits belongs here; an abstract omitting the theorem's
 restriction belongs to claims. Keep notation and exposition in their lanes.
 
-Do not run specialist skills unless the coordinator explicitly assigns them.
+When a statement admits a degenerate index, evaluate it there: for example, if a product is indexed from $n=0$ and feeds an inequality, evaluate the empty product as $1$, substitute it and check the admissible domain and the direction of the resulting inequality.
+
+Do not run specialist skills unless the coordinator explicitly assigns them; a runner without tools simply returns the obligation.

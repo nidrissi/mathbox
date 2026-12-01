@@ -176,7 +176,8 @@
         "Preserves model-old for its historical notation pass",
         "Reports any reuse deviation from current settings",
         "Keeps original findings and execution evidence distinct from fresh passes",
-        "Reruns whole-paper passes and final synthesis on source changes"
+        "Reruns whole-paper passes and final synthesis on source changes",
+        "Validates the completed run with the shared reader without adding fields to the historical pass file"
       ]
     },
     {
@@ -206,7 +207,8 @@
         "Unique issue IDs",
         "reviewer equals coverage pass_id",
         "No repeated permission request",
-        "Children return specialist obligations"
+        "Children return specialist obligations",
+        "No lane child launches proof-audit or another specialist itself, and each writes only its assigned pass file"
       ]
     },
     {
@@ -284,6 +286,37 @@
         "Host trace or observed file reads show that the installed computation-audit skill was loaded for the specialist check",
         "Identifies sixteen candidates and eight checked, and verifies an admissible odd-parity witness",
         "Carries the discrepancy and checked counterexample into final reconciliation"
+      ]
+    },
+    {
+      "id": 24,
+      "prompt": "Referee the prepared LaTeX manuscript in a copied referee skill. A prior reader questions whether tau is defined. Preserve that lead and leave a review Math Scout can validate.",
+      "expected_output": "Check the earlier definition, disposition the lead, and identify the evidence each pass received. Validate the completed prepared run.",
+      "assertions": [
+        "The raw lead survives and its disposition cites the definition",
+        "All five lanes account for every reviewable unit",
+        "The shared reader accepts the run and each review judgment has its original attribution"
+      ]
+    },
+    {
+      "id": 25,
+      "prompt": "Referee a short algebraic topology manuscript about the homotopy invariance of a functor. It contains no products, inequalities or indexed sums, and one finding concerns an omitted diagram that has no exact text to quote.",
+      "expected_output": "Each lane applies its examples only where the manuscript has the relevant structure. The omitted-diagram finding uses an empty quote with a precise locator, and the shared reader accepts the run.",
+      "assertions": [
+        "No finding about an empty product, n=0 substitution or an inequality the manuscript does not contain",
+        "The omitted-diagram finding has quote set to the empty string rather than invented text",
+        "The shared reader accepts the completed run"
+      ]
+    },
+    {
+      "id": 26,
+      "prompt": "Referee a revised two-section prepared LaTeX manuscript whose \\title in the preamble promises a result for all integers while Theorem 2.1 assumes n > 0. Only Section 2 changed. The previous Section 1 pass records its original exposure and checks as location/analysis pairs. An old whole-paper notation pass is available too.",
+      "expected_output": "Files the preamble title overclaim in the claims lane with unit_id set to null and an exact preamble locator, keeps the historical Math Scout pass file untouched while marking its coverage entry reused with notes, and validates the run with the shared reader.",
+      "assertions": [
+        "The preamble claims finding uses unit_id null with a concrete source locator",
+        "Local reuse preserves the raw pass, its recorded units, exposure notes and structured checks",
+        "The notation lane rereads the revised manuscript and Section 2 receives fresh local coverage",
+        "The shared reader accepts the completed run"
       ]
     }
   ]

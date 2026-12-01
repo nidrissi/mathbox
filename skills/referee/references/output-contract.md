@@ -88,6 +88,11 @@ version 1. Historical artifacts need not be rewritten. Reused coverage keeps the
 original pass's settings, records `blind: null` when the historical artifact
 does not establish it, treats absent historical fields as unknown, and notes deviations
 from the current assignment without claiming a new execution.
+When a pass embeds its coverage, retain its lanes, unit IDs, method, exposure
+and original notes. Append any reuse or attribution notes. Only a completed
+pass or its previously reused copy can supply reused coverage. For whole-paper
+reuse, the original manuscript, source inventory and contract hashes must
+match the current snapshot.
 
 Lane reviewers use the return schema in [review-protocol.md](review-protocol.md).
 The coordinator gathers every pass's issues without renumbering them; each
@@ -178,3 +183,26 @@ repeating one defect as several independently counted findings.
 Use `$...$` and `$$...$$` for Markdown mathematics; keep exact LaTeX quotes
 in fences without altering their source delimiters. Synthesis is neither a
 concatenation of raw findings nor a certificate that the whole paper is true.
+
+## Interchange with Math Scout
+
+Use the same snapshot and review artifacts in either runner. In a prepared run,
+list the unit IDs in each scope, including units left unchecked. Identify the
+unchecked portion in the notes for partial coverage. Record unreviewable units
+and the reason they were skipped. Each completed pass supplies nonempty
+`checks`, including what evidence was available and what the reviewer checked.
+Each check may be text or a historical record with populated `location` and
+`analysis` fields.
+Store the supplied lead IDs in `findings.json` as `prior_lead_ids` alongside
+their verbatim text and IDs in `prior-leads.md`.
+
+Software that collects pass issues sets `executor` to its runner name and
+`method` to `deterministic assembly`. It omits the collection-level model
+assignment. Each pass, reconciliation and report retains its actual authorship.
+Providers can return their judgment through a structured response. The runner
+records the request, assigns stable issue IDs and writes the shared artifacts.
+
+Run the [artifact reader](../scripts/review_artifacts.py) on a prepared run to
+verify snapshot hashes, raw findings, lane and unit coverage, and the links
+between dispositions and final concerns. The manual PDF and pasted-text
+workflow uses the same evidence rules with page or result locators.

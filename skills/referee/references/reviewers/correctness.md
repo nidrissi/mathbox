@@ -31,4 +31,6 @@ than presuming its absence from the paper. State serious concrete `proof-audit` 
 concrete boundary probes, exposition and abstract-versus-theorem calibration
 belong to their lanes unless inseparable from the logical defect.
 
-Do not run specialist skills unless the coordinator explicitly assigns them.
+Recompute quantities that later steps rely on, such as an exponent deciding convergence, a constant that is later optimized or a case count quoted by a main theorem, when the unit contains them. When a map is defined on equivalence classes, check independence of the representative.
+
+Do not run specialist skills unless the coordinator explicitly assigns them; a runner without tools simply returns the obligation.

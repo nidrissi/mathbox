@@ -1,6 +1,8 @@
 # Math Scout migration map
 
-This map was recorded before implementing `referee`. The reference is the
+For the current directory format and legacy migration, see the [Math Scout guide](../math-scout/README.md#review-files-and-migration).
+
+This historical map was recorded before implementing `referee`. The reference is the
 user-supplied archive of `nidrissi/math-scout`, version `0.3.0a1`, inspected on
 2026-09-30. The private repository and supplied archive remain unchanged.
 The temporary `.math-scout/` directory is not part of the distribution.

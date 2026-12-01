@@ -99,7 +99,7 @@ comparison, an unchanged dashboard or an agent's confidence is not verification.
 
 ## Return format
 
-For a lane pass, return `passes/<pass_id>.json` with `pass_id`, `issues` and `checks` (actual
+For a lane pass, write only your assigned `passes/<pass_id>.json`, or return the same content through a runner's structured channel (Math Scout then records the file), with `pass_id`, `issues` and `checks` (actual
 commands/derivations, inputs, reviewed units/context and partial/unreviewed scopes).
 Include `model_assignment` as specified for pass files in
 [output-contract.md](output-contract.md): copy the request fields from your
@@ -128,7 +128,10 @@ Each issue requires:
 
 The sample is illustrative, not evidence of a check. Copy `unit_id` exactly
 from the preparation manifest's `units[].id`, never from a unit's content
-`sha256`, or use `null` with a manual locator when no prepared units exist.
+`sha256`, or use `null` with a manual locator when no prepared units exist or a
+whole-paper finding lies in the preamble outside all prepared units.
+For a prepared preamble finding, give an exact quote or an original
+`path:line` locator that places it there. Use both when the quote repeats.
 IDs must be unique within the run and `reviewer` equals `pass_id`. `lane` is one
 of `correctness`, `adversarial`, `exposition`, `notation`, `claims`, or
 `final-referee`; severity and confidence follow the shared protocol. `type` uses the
@@ -136,4 +139,7 @@ lane taxonomy or `other`. Record secondary quotations and locators in analysis
 for comparisons, and an actual derivation for numerical disagreements.
 Reviewer identity does not establish independence; coverage describes what
 inputs and context the executor received. Lane reviewers write only their
-assigned pass files and return specialist obligations to the coordinator.
+assigned pass files, or use the runner's structured return channel, and include
+only checks actually performed. Do not run specialist skills unless the
+coordinator explicitly assigns them; return specialist obligations to the
+coordinator.

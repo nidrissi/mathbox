@@ -21,6 +21,11 @@ a replacement for mathematical review.
 [Support](https://github.com/nidrissi/mathbox/issues) ·
 [Privacy policy](PRIVACY.md) · [Terms of use (MIT License)](LICENSE)
 
+The [Math Scout CLI](math-scout/README.md) runs the same manuscript preparation,
+five review lanes and reconciliation through configured API providers. The
+native referee skill and the CLI can read each other’s review directories.
+Install either independently. Python releases use `math-scout-vX.Y.Z` tags.
+
 ## Installation
 
 ### Claude Code
@@ -245,11 +250,12 @@ mathbox/
 ├── .antigravity-plugin/  # Antigravity plugin manifest
 ├── .claude-plugin/       # Claude plugin manifest (explicit skill list) and marketplace
 ├── .codex-plugin/        # Codex package and presentation metadata
-├── .github/workflows/    # CI: scripts/check.py on Python 3.10 and 3.13
+├── .github/workflows/    # CI and tag-based releases for both products
 ├── assets/mathbox.{svg,png}  # plugin icon (SVG for Codex/Antigravity, PNG for Claude)
 ├── docs/                 # changelog, design notes and validation reports
 ├── evals/                # evaluation protocol, synthetic fixtures and recorded trials
-├── scripts/check.py      # package and regression gate
+├── math-scout/           # Python CLI, provider adapters and offline tests
+├── scripts/check.py      # Mathbox package and regression gate
 ├── skills/<skill-name>/
 │   ├── SKILL.md          # canonical workflow contract
 │   ├── agents/openai.yaml  # OpenAI presentation and invocation policy
@@ -284,6 +290,18 @@ behavioral evals and routing evals together. When a skill is added, renamed or
 removed, update this README in the same change. Record user-visible changes
 under **Unreleased** in the [changelog](docs/CHANGELOG.md). The full
 contributor and validation rules are in [`AGENTS.md`](AGENTS.md).
+
+Both CI suites run on every pull request and every push to `main`, including
+changes to the referee resources that Scout bundles in its wheel.
+
+To release Mathbox, update the plugin manifests and Claude marketplace version
+in a PR. Move the Unreleased notes to a dated, themed section and update the
+changelog comparison links. After the required checks pass and the PR merges,
+push `vX.Y.Z` at the merged commit. The tag runs the package checks and
+publishes that section as GitHub’s Latest release. To preview the title and
+notes locally, run `python3 scripts/release_notes.py mathbox vX.Y.Z /tmp/notes.md`
+with the prepared version. Scout has its own version and release process. Both
+tags can point to the same commit. [Scout release instructions](math-scout/CONTRIBUTING.md#packaging-and-releases)
 
 Upstream references:
 [Agent Skills specification](https://agentskills.io/specification) ·

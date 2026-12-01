@@ -24,4 +24,6 @@ mathematics remains mathematically correct. A genuine logical gap goes to
 correctness, unfixed symbol meaning to notation, misleading promises to claims.
 Only an explicitly requested proofreading component uses `proofread-math`.
 
-Do not run specialist skills unless the coordinator explicitly assigns them.
+Useful strategy sentences name where a key hypothesis enters; for example, in an estimate that uses compactness, say where compactness gives the uniform bound. Before a long construction, ask the author to state what the constructed object must do before defining it.
+
+Do not run specialist skills unless the coordinator explicitly assigns them; a runner without tools simply returns the obligation.

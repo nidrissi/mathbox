@@ -94,5 +94,17 @@
   {
     "query": "Do a final pass over the whole paper for typos, LaTeX errors and broken references.",
     "should_trigger": false
+  },
+  {
+    "query": "Referee this whole manuscript using the native workflow and leave a run Math Scout can read.",
+    "should_trigger": true
+  },
+  {
+    "query": "Referee this revised manuscript across all five lanes, using the earlier section reviews where their evidence still applies.",
+    "should_trigger": true
+  },
+  {
+    "query": "Package the math-scout CLI and check the wheel contents.",
+    "should_trigger": false
   }
 ]
