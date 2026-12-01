@@ -63,8 +63,11 @@ links. Preview the title and notes with Python 3.11 or later by running
 `python3 ../scripts/release_notes.py math-scout math-scout-vX.Y.Z /tmp/notes.md`.
 
 After both products’ CI checks pass and the PR merges, push `math-scout-vX.Y.Z`
-at the merged commit. The workflow validates the tag and changelog, builds
-the sdist and its wheel, and exercises the installed wheel outside the checkout.
+at the merged commit. The release tag is protected against updates and deletion.
+The workflow reruns both products’ CI matrices on that commit, validates the tag
+and changelog, and builds the sdist and its wheel. In a fresh environment outside
+the checkout, it installs the wheel with its runtime dependencies and checks
+`math-scout --version` before installing pytest and running the workflow tests.
 It publishes those files to TestPyPI, then PyPI. After PyPI succeeds, it
 publishes the GitHub release titled `Math Scout X.Y.Z` with the Scout changelog
 notes. GitHub’s Latest badge stays with the stable Mathbox plugin release.

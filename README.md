@@ -303,13 +303,17 @@ under **Unreleased** in the [changelog](docs/CHANGELOG.md). The full
 contributor and validation rules are in [`AGENTS.md`](AGENTS.md).
 
 Both CI suites run on every pull request and every push to `main`, including
-changes to the referee resources that Scout bundles in its wheel.
+changes to the referee resources that Scout bundles in its wheel. A pull request
+must pass against the current base before merging. CI checks the changed lines
+for whitespace errors and validates the plugin with Claude and Antigravity.
 
 To release Mathbox, update the plugin manifests and Claude marketplace version
 in a PR. Move the Unreleased notes to a dated, themed section and update the
 changelog comparison links. After the required checks pass and the PR merges,
-push `vX.Y.Z` at the merged commit. The tag runs the package checks and
-publishes that section as GitHub’s Latest release. To preview the title and
+push `vX.Y.Z` at the merged commit. Both products’ full CI matrices run again
+on the tagged commit before publication. GitHub protects both products’ release
+tags against updates and deletion. The Mathbox workflow publishes the changelog
+section as GitHub’s Latest release. To preview the title and
 notes locally, run `python3 scripts/release_notes.py mathbox vX.Y.Z /tmp/notes.md`
 with the prepared version. Scout releases use `math-scout-vX.Y.Z` tags. Both
 tags can point to the same commit. [Scout release instructions](math-scout/CONTRIBUTING.md#packaging-and-releases)

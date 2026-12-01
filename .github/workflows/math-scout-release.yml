@@ -12,8 +12,16 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  mathbox-checks:
     if: ${{ !github.event.deleted }}
+    uses: ./.github/workflows/check.yml
+
+  scout-checks:
+    if: ${{ !github.event.deleted }}
+    uses: ./.github/workflows/math-scout-ci.yml
+
+  build:
+    needs: [mathbox-checks, scout-checks]
     name: Build and validate distributions
     runs-on: ubuntu-latest
     defaults:

@@ -7,6 +7,13 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Changed
+
+- Releases rerun the Mathbox and Scout test matrices on the protected tag.
+  Packaging checks now run the installed `math-scout --version` command with
+  only the wheel’s runtime dependencies before testing the review workflow.
+  [#34](https://github.com/nidrissi/mathbox/pull/34)
+
 ## [0.7.0] — 2026-12-01
 
 This is the first Math Scout release from the Mathbox repository. To review a
