@@ -10,8 +10,11 @@ manifests have their own schema versions, independent of the plugin version.
 
 ## [Unreleased]
 
+## [4.6.0] — 2026-12-01 — Shared referee reviews with Math Scout
+
 ### Changed
 
+- The independently installable referee skill and Math Scout CLI now share manuscript snapshots, review prompts and validated findings, dispositions and reports. Math Scout is available in the monorepo with independent Python releases. The shared reader accepts findings with no applicable quotation, whole-paper preamble findings with `unit_id: null`, and historical checks with location and analysis. Reused passes keep their recorded scope and exposure. Coordinators can document differences in actual model settings. Whole-paper reuse requires matching manuscript, source inventory and contract hashes. Lane reviewers still leave specialist checks to the coordinator, and lane examples apply only where a manuscript has the relevant structure. [#24](https://github.com/nidrissi/mathbox/pull/24)
 - Both release workflows require both products’ CI matrices to pass on the
   tagged commit. Release tags are protected against updates and deletion,
   and pull requests must pass checks against the current base before merging.
@@ -21,7 +24,6 @@ manifests have their own schema versions, independent of the plugin version.
   environment with only its runtime dependencies. [#34](https://github.com/nidrissi/mathbox/pull/34)
 - The repository README introduces Math Scout alongside the Mathbox plugin and
   includes a CLI quick start and a link to PyPI.
-- The independently installable referee skill and Math Scout CLI now share manuscript snapshots, review prompts and validated findings, dispositions and reports. Math Scout is available in the monorepo with independent Python releases. The shared reader accepts findings with no applicable quotation, whole-paper preamble findings with `unit_id: null`, and historical checks with location and analysis. Reused passes keep their recorded scope and exposure. Coordinators can document differences in actual model settings. Whole-paper reuse requires matching manuscript, source inventory and contract hashes. Lane reviewers still leave specialist checks to the coordinator, and lane examples apply only where a manuscript has the relevant structure. [#24](https://github.com/nidrissi/mathbox/pull/24)
 - Both products’ CI checks are required on pull requests to `main`. Mathbox
   tags publish the matching changelog section as GitHub’s Latest release.
   Scout tags publish the tested Python distributions and a separate GitHub
@@ -556,7 +558,8 @@ This history predates versioned releases; the project was first called
 - August 2026: packaged as a plugin, renamed `mathbox`, and prepared for
   release as 2.0.0.
 
-[Unreleased]: https://github.com/nidrissi/mathbox/compare/v4.5.0...HEAD
+[Unreleased]: https://github.com/nidrissi/mathbox/compare/v4.6.0...HEAD
+[4.6.0]: https://github.com/nidrissi/mathbox/compare/v4.5.0...v4.6.0
 [4.5.0]: https://github.com/nidrissi/mathbox/compare/v4.4.0...v4.5.0
 [4.4.0]: https://github.com/nidrissi/mathbox/compare/v4.3.0...v4.4.0
 [4.3.0]: https://github.com/nidrissi/mathbox/compare/v4.2.0...v4.3.0
