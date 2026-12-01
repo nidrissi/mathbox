@@ -13,27 +13,16 @@ base_python=$project/.venv/bin/python
 tmpdir=$(mktemp -d "${RUNNER_TEMP:-/tmp}/scout-wheel.XXXXXX")
 trap 'rm -rf "$tmpdir"' EXIT
 "$base_python" -m venv --without-pip "$tmpdir/venv"
-"$base_python" - "$tmpdir/venv/bin/python" <<'PY'
-from pathlib import Path
-import subprocess
-import sys
-import sysconfig
-
-base_purelib = Path(sysconfig.get_path("purelib")).resolve()
-target_purelib = Path(
-    subprocess.check_output(
-        [sys.argv[1], "-c", "import sysconfig; print(sysconfig.get_path('purelib'))"],
-        text=True,
-    ).strip()
-)
-(target_purelib / "_base_deps.pth").write_text(f"{base_purelib}\n", encoding="utf-8")
-PY
+constraints=$tmpdir/constraints.txt
+uv export --locked --format requirements-txt --no-emit-project --no-hashes --output-file "$constraints" >/dev/null
 python=$tmpdir/venv/bin/python
-uv pip install --python "$python" --no-deps "$wheel"
 cd "$tmpdir"
+unset PYTHONPATH PYTHONHOME
+uv pip install --python "$python" --constraint "$constraints" "$wheel"
 "$python" -I -c '
 from importlib.metadata import version
 from pathlib import Path
+import subprocess
 import sys
 import math_scout
 from math_scout.referee_core import ROOT
@@ -41,5 +30,9 @@ pkg = Path(math_scout.__file__).resolve()
 assert pkg.is_relative_to(Path(sys.prefix).resolve()), f"imported outside wheel venv: {pkg}"
 assert math_scout.__version__ == version("math-scout"), "wheel version mismatch"
 assert ROOT == Path(math_scout.__file__).parent / "_referee", "wheel lacks referee resources"
+cli = Path(sys.executable).with_name("math-scout")
+output = subprocess.check_output([cli, "--version"], text=True).strip()
+assert output == f"math-scout {math_scout.__version__}", f"unexpected CLI version: {output}"
 '
+uv pip install --python "$python" --constraint "$constraints" pytest
 "$python" -I -m pytest "$project/tests/test_workflow.py"

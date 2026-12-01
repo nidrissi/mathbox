@@ -12,8 +12,16 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
+  mathbox-checks:
     if: ${{ !github.event.deleted }}
+    uses: ./.github/workflows/check.yml
+
+  scout-checks:
+    if: ${{ !github.event.deleted }}
+    uses: ./.github/workflows/math-scout-ci.yml
+
+  release:
+    needs: [mathbox-checks, scout-checks]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -27,11 +35,8 @@ jobs:
         with:
           python-version: '3.13'
 
-      - name: Check the release commit and plugin package
-        run: |
-          git merge-base --is-ancestor HEAD origin/main
-          python scripts/check.py
-          git diff --check
+      - name: Check the release commit is on main
+        run: git merge-base --is-ancestor HEAD origin/main
 
       - name: Publish the changelog section
         env:
