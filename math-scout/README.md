@@ -68,8 +68,8 @@ uv sync
 uv run math-scout paper.tex --dry-run
 ```
 
-The shared review format is available from the monorepo checkout until the
-next Python release is published. Wheels built from this checkout include the shared resources.
+Math Scout 0.7.0 introduced the shared Mathbox review format. Its wheel
+includes the shared referee resources.
 
 ## Credentials
 
