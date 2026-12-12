@@ -7,6 +7,9 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+The [upgrade guide](https://github.com/nidrissi/mathbox/blob/516997531b5ca55ff215cec46f87231ce5f5339f/docs/upgrade.md)
+covers the CLI and review format changes in [#43](https://github.com/nidrissi/mathbox/pull/43).
+
 ### Added
 
 - `plan` previews source files, recipient models, skipped units, pending calls

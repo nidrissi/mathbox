@@ -10,7 +10,8 @@ manifests have their own schema versions, independent of the plugin version.
 
 ## [Unreleased]
 
-See the [upgrade guide](upgrade.md) for compatibility and migration.
+See the [upgrade guide](upgrade.md) for the compatibility and migration
+steps in [#43](https://github.com/nidrissi/mathbox/pull/43).
 
 ### Added
 
