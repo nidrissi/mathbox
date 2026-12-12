@@ -49,6 +49,9 @@ steps in [#43](https://github.com/nidrissi/mathbox/pull/43).
 
 ### Fixed
 
+- Scout updates the publication pointer when returning a verified cached
+  report and preserves revision directories that lost their metadata.
+  [#43](https://github.com/nidrissi/mathbox/pull/43)
 - A computation review can no longer look like an independent pass on a
   different proof in the brief view. Revisions retain outstanding program
   work and flag outdated route targets. Large journals avoid repeated graph

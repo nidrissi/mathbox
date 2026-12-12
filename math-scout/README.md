@@ -220,6 +220,10 @@ Use `--refresh-synthesis` to request another report. The last verified
 complete report remains accessible if the refresh fails or is interrupted.
 A partial report explicitly marks incomplete coverage. Scout publishes
 `review/latest.json` atomically only after validating a complete report.
+When `review` returns a cached revision, it updates the pointer to that
+report, even after a manuscript revert or damage to a newer attempt.
+`plan` and `estimate` leave the pointer unchanged. New attempts always
+skip occupied revision numbers, including those missing `scout.json`.
 If a new revision finishes just before an interruption prevents publication,
 repeat `review` to restore the pointer offline. A previously published report
 for the same settings and inputs stays selected after an interrupted refresh.

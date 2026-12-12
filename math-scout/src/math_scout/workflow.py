@@ -81,6 +81,7 @@ class Plan:
     limits: dict
     passes: list[PlannedPass]
     synthesis_reason: str
+    publication: tuple[Path, str] | None = None
     completed: PipelineResult | None = None
     warnings: list[str] = field(default_factory=list)
     removed: list[str] = field(default_factory=list)
@@ -376,10 +377,9 @@ def prepare_plan(
             FINAL_SECTIONS,
         ]
     )
-    paths = runs.history(base)
     plan = Plan(
         base,
-        runs.next_run(base, paths, key),
+        runs.next_run(base, key),
         key,
         snapshot,
         compact,
@@ -389,13 +389,16 @@ def prepare_plan(
         limits,
         passes,
         "Explicit synthesis refresh." if refresh_synthesis else "No matching complete report.",
+        publication=runs.publication(base),
     )
+    paths = runs.history(base)
     # A process killed between finalization and publication may leave a fully
     # written refresh. The existing publication remains authoritative for its key.
-    if not refresh_synthesis and (base / "latest.json").exists():
+    if not refresh_synthesis and plan.publication:
+        published, published_key = plan.publication
         try:
-            published = runs.selected_run(base)
-            if artifacts.read_json(published / "scout.json")["run_key"] == key:
+            runs.validate_revision(published, published_key)
+            if published_key == key:
                 paths.remove(published)
                 paths.insert(0, published)
         except EVIDENCE_ERRORS:
@@ -712,14 +715,24 @@ class Execution:
 
 
 def existing_review(plan):
-    """Only a review command may publish a verified attempt after interruption."""
-    if runs.unpublished(plan.base, plan.target):
-        with runs.exclusive(plan.base):
-            if runs.unpublished(plan.base, plan.target):
-                if complete_result(plan, plan.target) is None:
-                    raise ConfigurationError("Saved review is no longer complete.")
-                runs.publish(plan.base, plan.target, plan.key)
-                print(f"Restored latest report · {plan.completed.report_path}")
+    """Make verify follow the cached revision returned by review, regardless of age."""
+    if plan.target.parent != plan.base / "revisions" or not runs.REVISION.fullmatch(
+        plan.target.name
+    ):
+        return plan.completed
+    selected = (plan.target, plan.key)
+    if runs.publication(plan.base) == selected:
+        return plan.completed
+    with runs.exclusive(plan.base):
+        current = runs.publication(plan.base)
+        if current == selected:
+            return plan.completed
+        if current != plan.publication:
+            raise ConfigurationError("Another review changed the plan. Run again to check reuse.")
+        if complete_result(plan, plan.target) is None:
+            raise ConfigurationError("Saved review is no longer complete.")
+        runs.publish(plan.base, plan.target, plan.key)
+        print(f"Restored latest report · {plan.completed.report_path}")
     return plan.completed
 
 
@@ -729,7 +742,10 @@ def review(plan, providers):
     runs.safe_tree(plan.base)
     plan.base.mkdir(exist_ok=True, parents=True)
     with runs.exclusive(plan.base):
-        if runs.next_run(plan.base, runs.history(plan.base), plan.key) != plan.target:
+        if (
+            runs.next_run(plan.base, plan.key) != plan.target
+            or runs.publication(plan.base) != plan.publication
+        ):
             raise ConfigurationError("Another review changed the plan. Run again to check reuse.")
         runs.install_snapshot(plan.target, plan.snapshot, plan.key)
         execution = Execution(plan, providers)

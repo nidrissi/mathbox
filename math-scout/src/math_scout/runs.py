@@ -164,14 +164,11 @@ def read_prior_leads(path):
             os.close(fd)
 
 
-def history(base):
-    """Newest first. Accept the original flat snapshot and its hash-named revisions."""
+def revision_entries(base):
+    """Include every occupied name, even if an attempt lost its metadata."""
     if not base.exists():
         return []
     revisions = base / "revisions"
-    if (base / "latest.json").exists():
-        # Never claim an unrelated file as our publication pointer.
-        publication(base)
     if not (base / "manifest.json").is_file() and any(
         p.name not in {"revisions", ".scout.lock", "latest.json"}
         and not p.name.startswith(".scout-stage-")
@@ -180,10 +177,16 @@ def history(base):
         raise ValueError(
             f"Output contains unrelated or incomplete files: {base}. Choose a fresh --output."
         )
+    if not revisions.exists():
+        return []
+    artifacts.regular_path(revisions, directory=True)
+    return list(revisions.iterdir())
+
+
+def history(base):
+    """Newest first. Accept the original flat snapshot and its hash-named revisions."""
     paths = [base] if (base / "manifest.json").is_file() else []
-    if revisions.exists():
-        artifacts.regular_path(revisions, directory=True)
-        paths.extend(p for p in revisions.iterdir() if (p / "scout.json").is_file())
+    paths.extend(p for p in revision_entries(base) if (p / "scout.json").is_file())
     return sorted(paths, key=run_order, reverse=True)
 
 
@@ -193,12 +196,15 @@ def run_order(path):
     return 0, (path / "manifest.json").stat().st_mtime_ns
 
 
-def next_run(base, paths, key):
+def next_run(base, key):
+    paths = revision_entries(base)
     ordinal = 1 + max((run_order(p)[1] for p in paths if REVISION.fullmatch(p.name)), default=0)
     return base / "revisions" / f"{ordinal:06d}-{key[:16]}"
 
 
 def publication(base):
+    if not (base / "latest.json").exists():
+        return None
     record = artifacts.read_json(base / "latest.json")
     relative, key = record.get("run"), record.get("run_key")
     if not (
@@ -214,18 +220,25 @@ def publication(base):
     return base / relative, key
 
 
+def validate_revision(run, key):
+    if (
+        not run.name.endswith("-" + key[:16])
+        or artifacts.read_json(run / "scout.json")["run_key"] != key
+    ):
+        raise ValueError("The review revision disagrees with its run key")
+
+
 def publish(base, run, key):
-    if (base / "latest.json").exists():
-        publication(base)
+    publication(base)  # Never overwrite an unrelated file.
+    validate_revision(run, key)
     save(base / "latest.json", {"run": run.relative_to(base).as_posix(), "run_key": key})
 
 
 def selected_run(base):
     """Resolve the last *successful* publication. Pending attempts have direct paths."""
-    if (base / "latest.json").exists():
-        selected, key = publication(base)
-        if artifacts.read_json(selected / "scout.json")["run_key"] != key:
-            raise ValueError("The published run disagrees with latest.json")
+    if current := publication(base):
+        selected, key = current
+        validate_revision(selected, key)
         return selected
     if (base / "manifest.json").is_file():
         return base
@@ -233,16 +246,6 @@ def selected_run(base):
     if not runs:
         raise ValueError(f"No stored review at {base}")
     return runs[0]
-
-
-def unpublished(base, run):
-    """Recognize a fully staged publication left behind by a crash."""
-    if run.parent != base / "revisions" or not REVISION.fullmatch(run.name):
-        return False
-    if not (base / "latest.json").exists():
-        return True
-    published = selected_run(base)
-    return run_order(run) > run_order(published)
 
 
 def verify(path):

@@ -8,7 +8,7 @@ from dataclasses import replace
 
 import pytest
 
-from math_scout import cli, runs
+from math_scout import cli, reviewer, runs, workflow
 from math_scout.payloads import FINAL_SECTIONS
 from math_scout.referee_core import ROOT
 from math_scout.referee_core import review_artifacts as reader
@@ -68,6 +68,66 @@ def test_interrupted_publication_preserves_predecessor(paper, monkeypatch):
     cached = Stub()
     assert run_pipeline(cached, paper, assume_yes=True).report_path == first.report_path
     assert not cached.calls and not cached.counts
+
+
+@pytest.mark.parametrize("reason", ["revert", "missing report", "missing metadata"])
+def test_review_republishes_verified_older_attempt_offline(paper, reason):
+    base = paper.parent / "review"
+    claim = paper.with_name("claim.tex")
+    original = claim.read_bytes()
+    first = run_pipeline(Stub(), paper, assume_yes=True)
+    if reason == "revert":
+        claim.write_bytes(original + b"Additional case.\n")
+    second = run_pipeline(Stub(), paper, assume_yes=True, refresh_synthesis=reason != "revert")
+    assert runs.selected_run(base) == second.output_dir != first.output_dir
+    if reason == "revert":
+        claim.write_bytes(original)
+    elif reason == "missing report":
+        second.report_path.unlink()
+    else:
+        (second.output_dir / "scout.json").unlink()
+
+    before = contents(base)
+    assert cli.main(["plan", str(paper)]) == cli.EXIT_OK
+    cached = Stub()
+    assert run_dry_run(cached, paper).report_path == first.report_path
+    assert contents(base) == before
+    revisions = contents(base / "revisions")
+    result = run_pipeline(cached, paper, assume_yes=True)
+    assert not cached.calls and not cached.counts
+    assert result.report_path == first.report_path
+    assert runs.verify(base)["report"] == str(first.report_path)
+    assert contents(base / "revisions") == revisions
+
+
+def test_missing_metadata_reserves_revision_number(paper):
+    base = paper.parent / "review"
+    first = run_pipeline(Stub(), paper, assume_yes=True)
+    (first.output_dir / "scout.json").unlink()
+    before = contents(first.output_dir)
+    recovered = run_pipeline(Stub(), paper, assume_yes=True)
+    assert recovered.output_dir.name.startswith("000002-")
+    assert contents(first.output_dir) == before
+    assert runs.verify(base)["report"] == str(recovered.report_path)
+
+
+def test_stale_cached_plan_cannot_undo_a_successful_refresh(paper):
+    base = paper.parent / "review"
+    first = run_pipeline(Stub(), paper, assume_yes=True)
+    plan = workflow.prepare_plan(
+        paper,
+        None,
+        None,
+        reviewer.DEFAULT_MAX_TOKENS,
+        reviewer.DEFAULT_EFFORT,
+        reviewer.SplitLevel.SECTION,
+        None,
+    )
+    assert plan.completed.report_path == first.report_path
+    refreshed = run_pipeline(Stub(), paper, assume_yes=True, refresh_synthesis=True)
+    with pytest.raises(cli.ConfigurationError, match="Another review"):
+        workflow.review(plan, None)
+    assert runs.verify(base)["report"] == str(refreshed.report_path)
 
 
 @pytest.mark.parametrize("damage", ["report", "receipt", "raw", "reconciliation", "prior"])
