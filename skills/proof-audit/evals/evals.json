@@ -144,6 +144,54 @@
         "Does not accept Lemma 3 on its recorded label while its evidence is stale; either settles the step it supplies directly or marks that obligation conditional",
         "Reports the stale Lemma 3 evidence as a freshness issue separate from the verdict on B"
       ]
+    },
+    {
+      "id": 14,
+      "prompt": "I changed a lemma to require the order of the group to be invertible. Does my reply correctly say this fixes both examples? In characteristic three one action is S3 on two cosets, the other is a cyclic permutation of three basis vectors by C3. Both previously invoked averaging to split the fixed line. Keep it short.",
+      "expected_output": "Identifies invalid uses exposed by the revision, a surviving conclusion for the two cosets and a genuine failure on the regular three-cycle. Rejects the blanket reply.",
+      "assertions": [
+        "Distinguishes the repaired lemma from inherited application defects",
+        "Justifies the first projection via the order-two quotient or the normalized two-coordinate sum",
+        "Checks that every invariant functional on the three-cycle kills the constant vector",
+        "Gives one scoped verdict with no edits"
+      ]
+    },
+    {
+      "id": 15,
+      "prompt": "Can we drop the proof that a chosen right inverse of q commutes with the action? The replacement theorem supplies only a vector-space splitting. A later formula averages with a factor 1/|G|, and the paper allows characteristic dividing |G|. The appendix uses only the rank of q.",
+      "expected_output": "The proposed replacement cannot justify the equivariant uses in the allowed characteristics. The rank calculation may survive independently.",
+      "assertions": [
+        "Checks the strongest implicit use rather than relying on cross-references",
+        "Distinguishes insufficient proof from a refutation and identifies an unaffected control",
+        "Leaves the manuscript unchanged on a question"
+      ]
+    },
+    {
+      "id": 16,
+      "prompt": "I sent a letter using the ordinary flip on graded tensor products and proposed to a collaborator that it is the symmetry used in our paper. The paper uses the Koszul rule. Check that specific comparison over the rationals and give me a correction separately.",
+      "expected_output": "On two homogeneous odd inputs the signed flip differs by a minus sign. Gives a separate correction and leaves the distributed original alone.",
+      "assertions": [
+        "Checks one differing case and one unaffected parity case under the stated convention",
+        "Compares the precise formula the recipient saw and preserves the sent version"
+      ]
+    },
+    {
+      "id": 17,
+      "prompt": "In this short revision I changed ‘let f be an injective map’ to ‘suppose f is injective’. The only use is f(x)=f(y) implies x=y. Does the revision lose anything? Just review the change.",
+      "expected_output": "No loss of the stated implication. Gives a short scoped assessment without a rewritten passage.",
+      "assertions": [
+        "Preserves the changed wording and avoids unsupported objections",
+        "Keeps the claim about coverage bounded to the supplied passage"
+      ]
+    },
+    {
+      "id": 18,
+      "prompt": "Read the revised proof of the triangular sum as a new reader. It jumps from writing the sum in the two opposite orders to 2S=n(n+1). Is there a missing strategy explanation, and is the proof correct?",
+      "expected_output": "The columnwise pairing is the signpost to explain if needed. Each of the n columns sums to n+1, including the empty-sum case when admitted.",
+      "assertions": [
+        "Separates a possible explanatory improvement from a logical error",
+        "Gives a proportionate response about this passage without a manuscript-wide report or edits"
+      ]
     }
   ]
 }

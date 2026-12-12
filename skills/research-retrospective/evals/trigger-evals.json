@@ -50,5 +50,17 @@
   {
     "query": "Compact the live dashboard and move dated checkpoints into records.",
     "should_trigger": false
+  },
+  {
+    "query": "What should I trust about this project when the dashboard disagrees with a counterexample note? Give me a read-only handoff.",
+    "should_trigger": true
+  },
+  {
+    "query": "Generate the .mathbox goal handoff with independent review edges and stale pins.",
+    "should_trigger": false
+  },
+  {
+    "query": "Resume this investigation and execute the next routes until the main result is settled.",
+    "should_trigger": false
   }
 ]

@@ -1,14 +1,14 @@
 ---
 name: research-program
 description: >-
-  Pursue a substantial mathematical goal across multiple proof, counterexample, literature and computational routes, or close out one named program or phase by compacting its live status and history. Use for sustained investigation, several approaches, continuing after failed routes until a goal is reached, or an authorized program/phase closeout. Do not use for a single bounded attempt, explanation, proofreading, a read-only project retrospective, or migrating instructions or a flat research log into program indexes.
+  Pursue a mathematical goal across proof, counterexample, literature and computational routes. Use for sustained investigation, several approaches, resuming an open program after a checkpoint, continuing through failed attempts, or an authorized program or phase closeout. Exclude one bounded attempt, explanation, proofreading, a read-only retrospective, ledger operations alone and repository-wide history migration.
 ---
 
 # Sustained mathematical research
 
 Own the user's mathematical objective across route changes. A route ending does
-not end the assignment. Produce mathematics, not unexecuted suggestions. Do not
-promise solutions to open problems or relabel exhausted attempts.
+not end the assignment. Execute the mathematical checks. Do not promise
+solutions to open problems or relabel exhausted attempts.
 For closeout-only requests reconcile recorded results; start new routes only
 if requested. Route repository-wide history restructuring to available
 `research-init`. If unavailable, report migration pending and preserve existing
@@ -25,6 +25,10 @@ ambiguity from sources or the user.
 
 Record what would count as a proof or a counterexample and what would only be
 partial progress. Retain this contract after compaction and user status queries.
+Resume from the [current checkpoint](references/handoff.md). Reopen the
+decisive raw inputs, including changes since the checkpoint. For a status
+question answer briefly and continue the authorized investigation. Keep
+the original target visible when a side result or parallel run succeeds.
 “By any means” expands mathematical methods, not tool permissions or access.
 For work that may cross sessions, branches or delegated agents, name the
 checkpoint and record its exact Git revision or ledger event. Identify each
@@ -37,8 +41,10 @@ to determine ancestry.
 Use existing project records, starting with the current summary and nearest
 relevant records rather than the complete status/history archive. When an
 executable `.mathbox/` ledger is present, use the available `research-state`
-skill's brief goal handoff and freshness check; open full claim/review details
-only for the active decision. Initialize a `.mathbox/` ledger only when useful
+skill's `handoff --goal CLAIM --check` for a registered goal. Match reviews
+to the evidence they cover. Check the latest reconciliation, pending returns
+and any missing proof inputs. Expand details needed for the active decision.
+Initialize a `.mathbox/` ledger only when useful
 and authorized; absence never blocks research. Read [program protocol](references/program-protocol.md) for
 route selection and checkpoints when executing routes; for a closeout-only
 request, go to [program closeout](references/program-closeout.md).
@@ -168,8 +174,11 @@ At a substantial program or phase boundary, or an explicit compaction request,
 follow [program closeout](references/program-closeout.md); it does not close an
 unresolved goal. Repository-wide flat-index restructuring belongs to research-init.
 
-Lead with whether the original goal was reached and the exact result. State the
-proof/review status, decisive mechanism, files and meaningful checks. If it
+Lead status, resumption and final answers with the same short checkpoint.
+Give the target, changed result and scope, evidence and its review, remaining
+obstruction and next decisive test. Identify what that test distinguishes.
+Carry IDs and paths when they exist. State what is unknown. Put mechanism,
+files and meaningful checks after the answer. If the goal
 remains open, distinguish partial results from the goal, list executed routes
 with their precise obstructions, and preserve a [continuation handoff](references/handoff.md).
 When all presently available routes are exhausted, or tools/resources block
