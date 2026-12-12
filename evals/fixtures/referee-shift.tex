@@ -1,0 +1,69 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb,amsthm}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}[lemma]{Proposition}
+\newtheorem{theorem}[lemma]{Theorem}
+\DeclareMathOperator{\im}{im}
+\begin{document}
+\title{The difference operator on a cycle}
+\author{}
+\maketitle
+\begin{abstract}
+We give coordinates for discrete integration on a cycle.
+The construction is compatible with every symmetry of the cycle
+and has a stability bound independent of its length.
+\end{abstract}
+
+\section{Normalization}
+Throughout $n\geq 3$ and $V=\mathbb R^n$. Index the standard basis by
+$\mathbb Z/n\mathbb Z$. Set $Te_j=e_{j+1}$, $Re_j=e_{-j}$
+and $D=I-T$. Write $c=\sum_j e_j$, $a(x)=\sum_j x_j$ and
+$U=\ker a$. All norms are Euclidean.
+\begin{lemma}\label{lem:inverse}
+The restriction $D:U\to U$ is invertible.
+\end{lemma}
+\begin{proof}
+The operator has image in $U$. Its kernel on $V$ consists of
+constant vectors. Since $a(c)=n$, the restriction is injective
+and the dimensions agree.
+\end{proof}
+We denote the inverse by $J$.
+
+\section{Coordinates}
+Set $b_j=e_j-e_{j+1}$ for $0\leq j\leq n-2$.
+\begin{proposition}\label{prop:coordinates}
+The $b_j$ form an orthonormal basis of $U$. In these coordinates
+$Jb_j=e_j-c/n$.
+\end{proposition}
+\begin{proof}
+Lifting a putative dependence to the $e_j$ gives a constant vector
+with last coordinate zero. The $n-1$ differences therefore form a basis.
+Translation preserves the Euclidean metric, giving orthonormality.
+The formula follows by applying $D$ and using Lemma~\ref{lem:inverse}.
+\end{proof}
+
+\section{Symmetry and size}
+\begin{theorem}\label{thm:integration}
+The primitive $J$ commutes with $T$ and $R$ on $U$.
+Moreover $\|Jy\|\leq 2\|y\|$ for all $y\in U$.
+\end{theorem}
+\begin{proof}
+A rotation or reflection permutes the neighboring pairs of the cycle
+and hence commutes with the difference operator. By uniqueness,
+integration has the same symmetries.
+By Proposition~\ref{prop:coordinates}, each basis vector has image of
+norm $\sqrt{1-1/n}<1$. Applying Cauchy--Schwarz to the sum of the
+images of the coordinates gives the stated bound.
+\end{proof}
+
+\section{Exterior powers}
+We record the orientation for use in change of variables.
+\begin{proposition}\label{prop:orientation}
+The top exterior power of $T|_U$ is the identity.
+\end{proposition}
+\begin{proof}
+Write $V=\mathbb R c\oplus U$. On $V$ the determinant of $T$ is
+$(-1)^{n-1}$, since it is an $n$-cycle. Removing the fixed line
+contributes a further factor $(-1)^{n-1}$.
+\end{proof}
+\end{document}

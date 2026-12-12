@@ -1,0 +1,73 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb,amsthm}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}[lemma]{Proposition}
+\newtheorem{theorem}[lemma]{Theorem}
+\begin{document}
+\title{The difference operator on a cycle}
+\author{}
+\maketitle
+\begin{abstract}
+We give coordinates for discrete integration on a cycle.
+We determine the effect of reversing the cycle and the exact dependence
+of the Euclidean stability constant on the length.
+\end{abstract}
+
+\section{Normalization}
+Throughout $n\geq 3$ and $V=\mathbb R^n$. Index the standard basis by
+$\mathbb Z/n\mathbb Z$. Set $Te_j=e_{j+1}$, $Re_j=e_{-j}$
+and $D=I-T$. Write $c=\sum_j e_j$, $a(x)=\sum_j x_j$ and
+$U=\ker a$. All norms are Euclidean.
+\begin{lemma}\label{lem:inverse}
+The restriction $D:U\to U$ is invertible.
+\end{lemma}
+\begin{proof}
+The operator has image in $U$. Its kernel on $V$ consists of
+constant vectors. Since $a(c)=n$, the restriction is injective
+and the dimensions agree.
+\end{proof}
+We denote the inverse by $J$.
+
+\section{Coordinates}
+Set $b_j=e_j-e_{j+1}$ for $0\leq j\leq n-2$.
+\begin{proposition}\label{prop:coordinates}
+The $b_j$ form a basis of $U$, and $Jb_j=e_j-c/n$.
+\end{proposition}
+\begin{proof}
+A dependence would give a vector $\sum_{j=0}^{n-2}\alpha_j e_j$ in
+the kernel of $D$. It is constant with last coordinate zero, so
+all its coefficients vanish. The $n-1$ differences therefore form a basis.
+The formula follows by applying $D$ to the zero-mean vector on the right
+and using Lemma~\ref{lem:inverse}.
+\end{proof}
+
+\section{Symmetry and size}
+\begin{theorem}\label{thm:integration}
+On $U$ one has $JT=TJ$ and $RJR=I-J$.
+Moreover $\|J\|=1/(2\sin(\pi/n))$.
+\end{theorem}
+\begin{proof}
+Both permutations preserve $U$. Rotations commute with $D$, hence with
+its inverse there. Reflection gives $RTR=T^{-1}$ and therefore
+$RDR=-T^{-1}D$. Invert on $U$ to get $RJR=-JT=I-J$.
+
+For the norm, the operator $D^*D=2I-T-T^{-1}$ has the orthogonal complex
+Fourier basis $f_k(j)=\exp(2\pi i kj/n)$, $0\leq k<n$. Indeed the geometric
+sum gives orthogonality and substitution gives eigenvalues
+$4\sin^2(\pi k/n)$. The zero-mean restriction discards $k=0$.
+Thus $\|Dx\|^2\geq 4\sin^2(\pi/n)\|x\|^2$ for $x\in U$,
+with equality on the nonzero real part of $f_1$.
+Applying this sharp estimate to $x=Jy$ proves the formula.
+\end{proof}
+
+\section{Exterior powers}
+We record the orientation for use in change of variables.
+\begin{proposition}\label{prop:orientation}
+The top exterior power of $T|_U$ is multiplication by $(-1)^{n-1}$.
+\end{proposition}
+\begin{proof}
+Write $V=\mathbb R c\oplus U$. On $V$ the determinant of $T$ is
+$(-1)^{n-1}$, since it is an $n$-cycle. The action on the constant
+line is the identity.
+\end{proof}
+\end{document}
