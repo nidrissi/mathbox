@@ -20,6 +20,11 @@ Without `--check` a successful handoff exits 0 even with issues. Exit 2
 indicates an error. A clean integrity check can coexist with a refutation,
 a disputed claim or a failed review.
 
+For a relocated statement, the brief, `--compact` and `--full` handoffs
+give the effective path with the original locator. The full JSON preserves
+the recorded statement path and lists the relocation separately. Read the
+archive when a released original path now contains different text.
+
 The compact response bounds sample counts, keeps the requested contract
 verbatim and clips supporting prose with an ellipsis. Inspect omitted counts
 and expand before relying on an absence. Use complete review objects in the

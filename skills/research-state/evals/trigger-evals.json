@@ -112,6 +112,10 @@
     "should_trigger": true
   },
   {
+    "query": "Show the full .mathbox handoff for A and identify the pinned statement after the original path was released.",
+    "should_trigger": true
+  },
+  {
     "query": "Check whether the .mathbox ledger can link this completed computation to an output hard-linked to the input.",
     "should_trigger": true
   },

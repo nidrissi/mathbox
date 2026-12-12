@@ -57,6 +57,9 @@ steps in [#43](https://github.com/nidrissi/mathbox/pull/43).
   work and flag outdated route targets. Large journals avoid repeated graph
   scans on first registration. Interrupted deferred writes keep artifacts
   for a published prefix and protect active pinned paths.
+- Full handoffs now direct readers to the registered statement archive even
+  when the original path has been released and reused.
+  [#43](https://github.com/nidrissi/mathbox/pull/43)
 - Manuscript preparation includes otherwise omitted front and lead-in
   listings and keeps quoted end markers from cutting off later sections.
   Reuse checks preserve the actual source locations and original coverage.

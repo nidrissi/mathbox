@@ -56,6 +56,12 @@ def locations(projection):
             if r["active_pin"]}
 
 
+def statement_location(claim, archives):
+    statement = claim["statement_artifact"]
+    path = archives.get((claim["event_id"], "statement_artifact"), statement["path"])
+    return {"path": path, "locator": statement["locator"]}
+
+
 def evidence_detail(eid, e, reviews, archives, *, full=False):
     """Preserve the edge to a review, even when its report has gone stale."""
     def describe(text):
@@ -123,9 +129,7 @@ def claim_detail(key, claim, archives, focus):
         for field in ("revision", "event_id", "statement", "hypotheses", "regime", "level"):
             result[field] = claim[field]
         if "statement_artifact" in claim:
-            statement = claim["statement_artifact"]
-            path = archives.get((claim["event_id"], "statement_artifact"), statement["path"])
-            result["statement_artifact"] = {"path": path, "locator": statement["locator"]}
+            result["statement_artifact"] = statement_location(claim, archives)
         result["dependencies"] = claim["dependencies"]
     evidence = claim.get("evidence", {})
     challenges = {r["evidence"] for r in claim["reviews"].values()

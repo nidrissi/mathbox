@@ -22,7 +22,7 @@ import unicodedata
 
 from research_handoff import (brief_markdown, check_summary, claim_order, compact_view,
                               contribution_lines, evidence_detail, evidence_lines, locations,
-                              relocation_counts, run_attention)
+                              relocation_counts, run_attention, statement_location)
 
 
 SUPPORTING_STATUSES = {"proof-recorded", "source-recorded"}
@@ -1901,7 +1901,7 @@ def markdown(projection, routes=None, closed=None, *, goal=None, global_issues=N
                       f"Evidence status: {c['status']}. "
                       f"Blocked by: {', '.join(c['blocked_by']) or 'none'}."])
         if "statement_artifact" in c:
-            a = c["statement_artifact"]
+            a = statement_location(c, archives)
             lines.append(f"Statement in {a['path']} at {a['locator']}")
         for eid, e in c["evidence"].items():
             lines.extend(evidence_lines(evidence_detail(eid, e, c["reviews"], archives, full=True)))

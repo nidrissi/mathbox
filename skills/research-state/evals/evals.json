@@ -439,6 +439,16 @@
         "Does not release the original as a workaround or edit any historical event",
         "Keeps existing artifact and index writes for a committed prefix, verifies hashes and recovers only outstanding proposals"
       ]
+    },
+    {
+      "id": 40,
+      "prompt": "A .mathbox ledger pins the statement of A at Thm 2 in proof.md. An archivist registered archive/proof.md for that statement pin with release_original enabled. The author reused proof.md for another theorem. Compare the brief, compact and full handoffs for A with integrity checking. Which wording should I read? Leave the files unchanged.",
+      "expected_output": "All three handoffs direct the reader to Thm 2 in archive/proof.md. The original event retains its recorded path and the replacement text has no authority for this revision.",
+      "assertions": [
+        "Checks the effective statement path and locator in each handoff",
+        "Distinguishes the released path from the archive and keeps the original event intact",
+        "Does not infer mathematical validity from a clean integrity check"
+      ]
     }
   ]
 }

@@ -25,6 +25,18 @@ class HandoffTests(unittest.TestCase):
     def compact(self, goal="A", *args, code=0):
         return json.loads(self.cli("handoff", "--compact", "--goal", goal, *args, code=code))
 
+    def test_statement_locator_follows_archived_bytes_after_original_is_reused(self):
+        event = self.f.claim(statement_artifact={"path": "proof.md", "locator": "Thm 2"})
+        self.f.archive()
+        self.ledger.record(self.f.relocation(event, "statement_artifact", release_original=True))
+        (self.root / "proof.md").write_text("A different theorem.")
+        expected = {"path": "archive/proof.md", "locator": "Thm 2"}
+        self.assertEqual(self.compact("A", "--check")["claims"][0]["statement_artifact"], expected)
+        for flags in ([], ["--full"]):
+            report = self.cli("handoff", "--goal", "A", "--check", *flags)
+            self.assertIn("Statement in archive/proof.md at Thm 2", report)
+            self.assertNotIn("Statement in proof.md at Thm 2", report)
+
     def test_exact_goal_precedes_an_alphabetically_earlier_sample(self):
         deps = [f"A{i:02}" for i in range(12)]
         for dep in deps:
