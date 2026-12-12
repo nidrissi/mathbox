@@ -55,26 +55,47 @@ def file_hash(path):
     return digest.hexdigest()
 
 
-def safe_project_path(root, name):
+def safe_project_path(root, name, *, allow_symlinks=False):
     """Resolve a relative artifact path without allowing it to escape root."""
-    source = Path(name)
-    resolved_root = root.resolve()
-    if source.is_absolute() or ".." in source.parts:
+    if not safe_relative_name(name):
         return None
-    candidate = (resolved_root / source).resolve()
+    try:
+        resolved_root = root.resolve()
+        candidate = resolved_root
+        for part in Path(name).parts:
+            candidate /= part
+            if not allow_symlinks and candidate.is_symlink():
+                return None
+        candidate = candidate.resolve()
+    except (OSError, RuntimeError):
+        return None
     return candidate if candidate.is_relative_to(resolved_root) else None
 
 
 def safe_relative_name(name):
-    if not isinstance(name, str) or not name.strip():
+    if not isinstance(name, str) or not name.strip() or "\0" in name:
         return False
     path = Path(name)
-    return not path.is_absolute() and ".." not in path.parts
+    return bool(path.parts) and not path.anchor and ".." not in path.parts
+
+
+def checked_manifest_path(root, name):
+    """Check each supplied component before resolution, including links out of the project."""
+    project = Path(root).absolute()
+    path = project / name
+    # A directly supplied external copy can still describe project artifacts.
+    # Within the project trust the specified root, just as for artifact checks.
+    current = project if path.is_relative_to(project) else Path(path.anchor)
+    for part in path.relative_to(current).parts:
+        current /= part
+        if current.is_symlink():
+            raise ValueError(f"symlinked manifest path: {path}")
+    return path.resolve()
 
 
 def resolve_output_path(schema_version, root, manifest_path, name):
     """Resolve an output, with an ambiguity-safe v1 manifest-relative fallback."""
-    project_candidate = safe_project_path(root, name)
+    project_candidate = safe_project_path(root, name, allow_symlinks=schema_version == 1)
     if project_candidate is None:
         return None, "escape"
     if schema_version != 1 or manifest_path is None:
@@ -83,7 +104,7 @@ def resolve_output_path(schema_version, root, manifest_path, name):
     resolved_root = root.resolve()
     if not manifest_directory.is_relative_to(resolved_root):
         return project_candidate, "project"
-    local_candidate = safe_project_path(manifest_directory, name)
+    local_candidate = safe_project_path(manifest_directory, name, allow_symlinks=True)
     if local_candidate is None or not local_candidate.is_relative_to(resolved_root):
         return project_candidate, "project"
     if local_candidate == project_candidate:
@@ -119,6 +140,84 @@ def legacy_limits(obj, root=None, manifest_path=None):
                     break
         return limits
     return []
+
+
+def validate_path_roles(obj, root, manifest_path):
+    """Compare v2 paths using the same lexical normalization as the runner and ledger."""
+    errors = []
+
+    def paths(values, label):
+        if not isinstance(values, list) or not all(safe_relative_name(name) for name in values):
+            errors.append(f"{label} must be an array of project-relative paths")
+            return set()
+        names = set()
+        for value in values:
+            path = Path(value)
+            if path in names:
+                errors.append(f"{label} paths must be unique after normalization: {path}")
+            names.add(path)
+        return names
+
+    def artifacts(entries, label):
+        return paths([entry.get("path") for entry in entries if isinstance(entry, dict)], label)
+
+    outputs = artifacts(obj["outputs"], "output")
+    results = artifacts([entry for entry in obj["outputs"]
+                         if isinstance(entry, dict) and entry.get("kind") == "result"], "result")
+    inputs = obj.get("input_artifacts")
+    pinned = artifacts(inputs, "input artifact") if isinstance(inputs, list) else set()
+    if "execution_artifacts" in obj and paths(obj["execution_artifacts"], "execution_artifacts") != pinned:
+        errors.append("execution_artifacts must match pinned input_artifacts")
+
+    run = obj["run"]
+    declared = paths(obj.get("declared_results", []), "declared_results")
+    if results - declared:
+        errors.append("result outputs require matching declared_results")
+    if run.get("status") == "completed" and declared - results:
+        errors.append("completed run must hash every declared result")
+    if "missing_results" in run or "invalid_results" in run:
+        missing = paths(run.get("missing_results"), "run.missing_results")
+        invalid = paths(run.get("invalid_results"), "run.invalid_results")
+        if missing & invalid or (missing | invalid) != declared - results:
+            errors.append("missing/invalid result records must account for each unhashed declared result once")
+    if run.get("status") == "result-missing" and not run.get("missing_results"):
+        errors.append("result-missing status needs at least one missing result")
+    if run.get("status") == "result-invalid" and not run.get("invalid_results"):
+        errors.append("result-invalid status needs at least one invalid result")
+
+    for path in sorted(pinned & (outputs | declared)):
+        errors.append(f"input artifacts cannot also be outputs or declared results: {path}")
+    for path in sorted(declared & (outputs - results)):
+        errors.append(f"declared results cannot also be logs or unclassified outputs: {path}")
+    files = outputs | declared | pinned
+    if manifest_path is not None and root is not None:
+        project = Path(root).resolve()
+        try:
+            manifest = checked_manifest_path(root, manifest_path)
+        except ValueError as exc:
+            return errors + [str(exc)]
+        if manifest.is_relative_to(project):
+            name = manifest.relative_to(project)
+            if name in files:
+                errors.append("manifest path cannot also be an artifact")
+            files.add(name)
+    for name in sorted(files):
+        if any(parent in files for parent in name.parents):
+            errors.append(f"artifact cannot be below another file: {name}")
+
+    directory = obj.get("output_directory")
+    if directory is not None:
+        if not safe_relative_name(directory):
+            errors.append("output_directory must be a nonempty project-relative directory")
+        else:
+            directory = Path(directory)
+            for name in sorted(outputs | declared):
+                if directory not in name.parents:
+                    errors.append(f"output must be below output_directory: {name}")
+            for name in sorted(pinned):
+                if name.is_relative_to(directory):
+                    errors.append(f"input artifact cannot be inside output_directory: {name}")
+    return errors
 
 
 def validate(obj, template=False, root=None, manifest_path=None):
@@ -205,13 +304,13 @@ def validate(obj, template=False, root=None, manifest_path=None):
         if schema_version == 2:
             check(safe_relative_name(path), f"outputs[{i}].path must be project-relative")
         if schema_version == 2 and "kind" in output:
-            check(output.get("kind") in {"log", "result"}, f"outputs[{i}].kind must be log or result")
+            check(output.get("kind") in ("log", "result"), f"outputs[{i}].kind must be log or result")
         valid_hash = isinstance(checksum, str) and bool(re.fullmatch(r"[0-9a-f]{64}", checksum))
         check(valid_hash, f"outputs[{i}].sha256 must be SHA-256")
         if root is not None and nonempty(path) and valid_hash:
             source, mode = resolve_output_path(schema_version, Path(root), manifest_path, path)
             if mode == "escape":
-                errors.append(f"output escapes project: {path}")
+                errors.append(f"unsafe or symlinked output path: {path}")
             elif mode == "ambiguous":
                 errors.append(f"ambiguous legacy output path exists relative to both project and manifest: {path}")
             elif source is None or not source.is_file():
@@ -219,23 +318,13 @@ def validate(obj, template=False, root=None, manifest_path=None):
             elif file_hash(source) != checksum:
                 errors.append(f"output changed: {path}")
     if schema_version == 2:
-        v2_output_paths = [
-            output.get("path") for output in obj.get("outputs", [])
-            if isinstance(output, dict) and isinstance(output.get("path"), str)
-        ]
-        check(len(v2_output_paths) == len(set(v2_output_paths)), "v2 output paths must be unique")
-        check(run.get("status") in RUN_STATUSES_V2, "invalid run.status")
+        errors.extend(validate_path_roles(obj, root, manifest_path))
+        check(isinstance(run.get("status"), str) and run["status"] in RUN_STATUSES_V2, "invalid run.status")
         if run.get("status") == "completed":
             check(run.get("exit_status") == 0, "completed run must have zero exit status")
-        if run.get("status") in {"inputs-changed", "result-missing", "result-invalid"}:
+        if run.get("status") in ("inputs-changed", "result-missing", "result-invalid"):
             check(run.get("exit_status") == 0, f"{run.get('status')} run must have zero process exit status")
         check(isinstance(obj.get("input_artifacts"), list) and bool(obj["input_artifacts"]), "v2 needs input_artifacts")
-        v2_input_paths = [
-            artifact.get("path")
-            for artifact in obj.get("input_artifacts", [])
-            if isinstance(artifact, dict) and isinstance(artifact.get("path"), str)
-        ]
-        check(len(v2_input_paths) == len(set(v2_input_paths)), "v2 input artifact paths must be unique")
         for artifact in obj.get("input_artifacts", []) if isinstance(obj.get("input_artifacts"), list) else []:
             if not isinstance(artifact, dict):
                 errors.append("input artifact must be an object")
@@ -249,105 +338,13 @@ def validate(obj, template=False, root=None, manifest_path=None):
             if run.get("status") == "completed":
                 check(before == after and after is not None, "completed run cannot have changed input hashes")
             if root is not None and nonempty(path):
-                source = Path(path)
-                if source.is_absolute() or ".." in source.parts or not (root / source).resolve().is_relative_to(root.resolve()):
-                    errors.append(f"input escapes project: {path}")
-                elif not (root / source).is_file():
-                    # An absent input cannot corroborate the record, whatever was hashed.
+                source = safe_project_path(Path(root), path)
+                if source is None:
+                    errors.append(f"unsafe or symlinked input path: {path}")
+                elif not source.is_file():
                     errors.append(f"pinned input is missing: {path}")
                 else:
-                    check(file_hash(root / source) == after, f"input changed since the run: {path}")
-        execution_artifacts = obj.get("execution_artifacts")
-        if execution_artifacts is not None:
-            check(
-                isinstance(execution_artifacts, list)
-                and all(safe_relative_name(path) for path in execution_artifacts)
-                and len(execution_artifacts) == len(set(execution_artifacts)),
-                "execution_artifacts must be a duplicate-free array of paths",
-            )
-            if isinstance(execution_artifacts, list):
-                pinned = [
-                    artifact.get("path")
-                    for artifact in obj.get("input_artifacts", [])
-                    if isinstance(artifact, dict) and isinstance(artifact.get("path"), str)
-                ]
-                check(set(execution_artifacts) == set(pinned),
-                      "execution_artifacts must match pinned input_artifacts")
-        declared_results = obj.get("declared_results")
-        output_paths = {
-            output.get("path")
-            for output in obj.get("outputs", [])
-            if isinstance(output, dict) and isinstance(output.get("path"), str)
-        }
-        result_output_paths = {
-            output.get("path")
-            for output in obj.get("outputs", [])
-            if isinstance(output, dict) and output.get("kind") == "result"
-            and isinstance(output.get("path"), str)
-        }
-        pinned_set = {
-            artifact.get("path")
-            for artifact in obj.get("input_artifacts", [])
-            if isinstance(artifact, dict) and isinstance(artifact.get("path"), str)
-        }
-        has_result_outputs = any(
-            isinstance(output, dict) and output.get("kind") == "result"
-            for output in obj.get("outputs", [])
-        )
-        if declared_results is None:
-            check(not has_result_outputs, "result outputs require declared_results")
-        if declared_results is not None:
-            check(
-                isinstance(declared_results, list)
-                and all(safe_relative_name(path) for path in declared_results)
-                and len(declared_results) == len(set(declared_results)),
-                "declared_results must be a duplicate-free array of paths",
-            )
-            if isinstance(declared_results, list):
-                declared_set = set(declared_results)
-                check(declared_set.isdisjoint(pinned_set),
-                      "declared_results cannot overlap input_artifacts")
-                check(result_output_paths.issubset(declared_set),
-                      "result outputs must have been declared before execution")
-                if run.get("status") == "completed":
-                    check(declared_set.issubset(result_output_paths),
-                          "completed run must hash every declared result")
-                missing = run.get("missing_results")
-                invalid = run.get("invalid_results")
-                if missing is not None or invalid is not None:
-                    check(isinstance(missing, list) and all(nonempty(path) for path in missing),
-                          "run.missing_results must be an array of paths")
-                    check(isinstance(invalid, list) and all(nonempty(path) for path in invalid),
-                          "run.invalid_results must be an array of paths")
-                    if (isinstance(missing, list) and isinstance(invalid, list)
-                            and all(isinstance(path, str) for path in missing + invalid)):
-                        check(set(missing).isdisjoint(invalid),
-                              "missing_results and invalid_results must be disjoint")
-                        check(set(missing) | set(invalid) == declared_set - result_output_paths,
-                              "missing/invalid result records must account for every unhashed declared result")
-                if run.get("status") == "result-missing":
-                    check(isinstance(missing, list) and bool(missing),
-                          "result-missing status needs at least one missing result")
-                if run.get("status") == "result-invalid":
-                    check(isinstance(invalid, list) and bool(invalid),
-                          "result-invalid status needs at least one invalid result")
-        output_directory = obj.get("output_directory")
-        if output_directory is not None:
-            valid_output_directory = safe_relative_name(output_directory) and Path(output_directory) != Path(".")
-            check(valid_output_directory, "output_directory must be a nonempty project-relative directory")
-            if valid_output_directory:
-                directory = Path(output_directory)
-                for path in output_paths:
-                    if isinstance(path, str):
-                        check(Path(path) != directory and Path(path).is_relative_to(directory),
-                              f"output must be below output_directory: {path}")
-                for path in declared_results if isinstance(declared_results, list) else []:
-                    check(Path(path) != directory and Path(path).is_relative_to(directory),
-                          f"declared result must be below output_directory: {path}")
-                for path in pinned_set:
-                    if isinstance(path, str):
-                        check(not Path(path).is_relative_to(directory),
-                              f"input artifact cannot be inside output_directory: {path}")
+                    check(file_hash(source) == after, f"input changed since the run: {path}")
         limits = run.get("resource_limits")
         if limits is not None:
             check(isinstance(limits, dict), "run.resource_limits must be an object")
@@ -372,8 +369,11 @@ def main(argv=None):
     args = parser.parse_args(argv)
     obj = None
     try:
-        obj = json.loads(args.manifest.read_text(encoding="utf-8"))
-        errors = validate(obj, args.template, args.root, args.manifest)
+        manifest_path = args.manifest.absolute()
+        if args.root is not None and not args.template:
+            checked_manifest_path(args.root, manifest_path)
+        obj = json.loads(manifest_path.read_text(encoding="utf-8"))
+        errors = validate(obj, args.template, args.root, manifest_path)
     except (OSError, ValueError, TypeError) as exc:
         errors = [str(exc)]
     if errors:

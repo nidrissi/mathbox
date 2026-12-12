@@ -80,6 +80,10 @@
     "should_trigger": true
   },
   {
+    "query": "Plan a research repository retrofit around our existing cache named :papers/local/ and its tracked ignore policy.",
+    "should_trigger": true
+  },
+  {
     "query": "Check whether Git ignores the PDFs under papers/local/ and show the rule source.",
     "should_trigger": false
   }

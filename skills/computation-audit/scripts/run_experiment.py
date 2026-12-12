@@ -17,6 +17,7 @@ import platform
 import signal
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 
@@ -25,7 +26,7 @@ try:
 except ImportError:  # pragma: no cover - the guarded paths are POSIX-only
     resource = None
 
-from validate_manifest import validate
+from validate_manifest import safe_project_path, validate
 
 
 THREAD_LIMIT_VARIABLES = (
@@ -48,15 +49,41 @@ def sha(path):
 
 
 def relative_path(root, name):
-    path = Path(name)
-    if path.is_absolute() or ".." in path.parts or not (root / path).resolve().is_relative_to(root):
-        raise ValueError(f"path must stay inside project: {name}")
-    current = root
-    for part in path.parts:
-        current /= part
-        if current.is_symlink():
-            raise ValueError(f"symlink not supported: {name}")
-    return current
+    path = safe_project_path(root, name)
+    if path is None:
+        raise ValueError(f"path must stay inside project without symlinks: {name}")
+    return path
+
+
+def publish_manifest(manifest, destination, root):
+    """Reserve a private staging file, publish atomically and check the on-disk evidence."""
+    if destination.exists() or destination.is_symlink():
+        raise ValueError(f"refusing to overwrite an existing manifest: {destination}")
+    errors = validate(manifest, root=root, manifest_path=destination)
+    if errors:
+        raise ValueError("recorded run failed manifest validation: " + "; ".join(errors))
+    data = (json.dumps(manifest, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=destination.parent, prefix=".manifest.",
+                                         suffix=".tmp", delete=False) as stage:
+            temporary = Path(stage.name)
+            stage.write(data)
+        # A worker may create the destination during validation. Hard-linking
+        # the complete stage atomically creates the name without replacing it.
+        try:
+            os.link(temporary, destination)
+        except FileExistsError as exc:
+            raise ValueError(f"refusing to overwrite an existing manifest: {destination}") from exc
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+    published = destination.read_bytes()
+    if published != data:
+        raise ValueError("published manifest differs from the recorded run")
+    errors = validate(json.loads(published), root=root, manifest_path=destination)
+    if errors:
+        raise ValueError("published manifest failed validation: " + "; ".join(errors))
 
 
 def positive_limit(value, name):
@@ -191,7 +218,7 @@ def execute(args):
             raise ValueError(f"declared result must be inside the fresh output directory: {name}") from exc
         if not within_output.parts:
             raise ValueError(f"declared result must be a file below the output directory: {name}")
-        if len(within_output.parts) == 1 and within_output.name in RESERVED_RUN_FILES:
+        if within_output.parts[0] in RESERVED_RUN_FILES:
             raise ValueError(f"declared result collides with a runner-owned file: {name}")
         normalized = path.relative_to(root).as_posix()
         if normalized in declared_results:
@@ -267,7 +294,7 @@ def execute(args):
 
     def drain(pipe, destination):
         try:
-            with destination.open("wb") as stream:
+            with destination.open("xb") as stream:
                 while True:
                     data = pipe.read(8192)
                     if not data:
@@ -363,10 +390,11 @@ def execute(args):
         raise ValueError("run output directory became unsafe; refusing to write a manifest") from exc
     if not safe_output.is_dir():
         raise ValueError("run output directory was removed or replaced; refusing to write a manifest")
-    manifest["outputs"] = [
-        {"path": (output / name).relative_to(root).as_posix(), "sha256": sha(output / name), "kind": "log"}
-        for name in ("stdout.txt", "stderr.txt")
-    ]
+    for log in manifest["outputs"]:
+        path = relative_path(root, log["path"])
+        if not path.is_file():
+            raise ValueError(f"runner log is missing or not a regular file: {path}")
+        log["sha256"] = sha(path)
     missing_results, invalid_results = [], []
     for normalized in declared_results:
         try:
@@ -404,12 +432,7 @@ def execute(args):
     ]
     manifest["result"] = f"Run {manifest['run']['status']}; mathematical assertion requires interpretation and review."
     destination = output / "manifest.json"
-    errors = validate(manifest, root=root)
-    if errors:
-        raise ValueError("recorded run failed manifest validation: " + "; ".join(errors))
-    temporary = output / ".manifest.json.tmp"
-    temporary.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    os.replace(temporary, destination)
+    publish_manifest(manifest, destination, root)
     return manifest, destination
 
 
