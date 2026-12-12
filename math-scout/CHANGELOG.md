@@ -7,12 +7,52 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+
+- `plan` previews source files, recipient models, skipped units, pending calls
+  and reuse decisions offline. `verify` checks saved records and distinguishes
+  damaged evidence, incomplete work and complete coverage. Both support `--json`.
+- `estimate --remote` counts inputs after confirmation. It separates measured
+  requests from projections and shows cache, rate threshold and retry scenarios.
+  Review compares actual downstream counts with available provider usage.
+  Unknown prices leave the total unknown.
+
 ### Changed
 
+- **Breaking change.** `--dry-run` now means offline `plan`, even with `--yes`.
+  Scripts that require token counts should use `estimate --remote --yes`.
+  A bare manuscript path still invokes `review`.
+- Matching complete reports return without any provider calls. Use
+  `--refresh-synthesis` for another report. Each attempt lives under
+  `review/revisions/`. A failed or interrupted refresh preserves the last
+  successful publication in `review/latest.json`.
+- Reviews share the referee skill’s version 2 observations, receipts, coverage
+  and report bindings. Historical records remain readable as leads. Unchecked
+  scopes force partial coverage and a retry. Conditional dependencies remain
+  separate and restrict reuse after a source change.
+- The CLI lists recipients before confirmation and opens only needed clients.
+  Compact manuscript context, findings and prior leads travel in user messages.
+  Context can include any source file. Prior leads reach synthesis only,
+  alongside coverage, model assignments and digests. Provider diagnostics
+  stay local.
 - Releases rerun the Mathbox and Scout test matrices on the protected tag.
   Packaging checks now run the installed `math-scout --version` command with
   only the wheel’s runtime dependencies before testing the review workflow.
   [#34](https://github.com/nidrissi/mathbox/pull/34)
+
+### Fixed
+
+- Empty model overrides now stop before provider access, including when a
+  preset or default could otherwise select an unintended recipient. A failed
+  conditional access check names the model without exposing exception text.
+- Changing only a prior lead or synthesis model reuses verified reviews of
+  duplicate sections on the same snapshot. Untitled sections use the prepared
+  unit filename for their display scope.
+- A truncated stream or malformed response preserves available response text
+  and metadata and leaves resumable coverage. Truncation retries use a supported
+  lower effort only when it changes the actual request.
+- Original line numbers now agree with preparation for CR, LF and CRLF input.
+  Literal listings in otherwise empty lead-ins receive their own review.
 
 ## [0.7.0] — 2026-12-01
 

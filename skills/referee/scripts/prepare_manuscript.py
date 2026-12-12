@@ -27,6 +27,8 @@ Units start at sections and bibliography material. With `--split-level
 subsection`, subsections start units too; a section's text before its first
 subsection is its own lead-in unit, unreviewable when only the heading and
 labels remain. A section without subsections keeps its section-level identity.
+Nonempty listings are reviewable even when they are the only body content.
+Their source intervals stay separate from the mask used to detect commands.
 
 Missing files, cycles, unsupported dynamic filenames, invalid UTF-8, unclosed
 literal environments/arguments and exceeded limits fail with exit code 2,
@@ -41,6 +43,7 @@ choose a fresh output directory for a retry.
 from __future__ import annotations
 
 import argparse
+from bisect import bisect_left
 from collections import Counter
 import hashlib
 import json
@@ -50,12 +53,13 @@ import sys
 
 
 SCHEMA_VERSION = 1
-PREPARATION_VERSION = 1
+PREPARATION_VERSION = 2
 MAX_INPUT_DEPTH = 32
 MAX_INPUT_EXPANSIONS = 4096
 MAX_EXPANDED_CHARS = 16 * 1024 * 1024
 MAX_SOURCE_FILES = 512
-LITERAL_ENVS = {"verbatim", "Verbatim", "lstlisting", "minted", "comment"}
+LINE_LITERAL_ENVS = {"Verbatim", "minted", "comment"}
+LITERAL_ENVS = LINE_LITERAL_ENVS | {"verbatim", "lstlisting"}
 SKIP_TITLES = {"references", "bibliography", "acknowledgments", "acknowledgements"}
 SPLIT_LEVELS = ("section", "subsection")
 STATEMENT_ENVS = {"theorem", "lemma", "proposition", "corollary", "definition",
@@ -135,6 +139,16 @@ def argument(text: str, pos: int, optional: bool = False):
     return balanced(text, pos)
 
 
+def literal_terminator(env: str):
+    """Keep quoted end markers inert in line-oriented literal environments."""
+    marker = r"\\end\{" + re.escape(env) + r"\}"
+    if env.rstrip("*") in LINE_LITERAL_ENVS:
+        # A standalone line may have indentation or end at the file boundary.
+        # Python's multiline anchors alone miss bare CR and CRLF endings.
+        marker = r"(?<=[\r\n])[ \t]*" + marker + r"(?=[ \t]*(?:[\r\n]|\Z))"
+    return re.compile(marker)
+
+
 class LexicalScanner:
     """Scan only reached text, pausing at inputs so child state can flow back.
 
@@ -142,12 +156,13 @@ class LexicalScanner:
     deadline belongs only to the current file. Optional masking preserves
     offsets for extraction from the already expanded source.
     """
-    def __init__(self, tex: str, start=0, state=(0, 0), stop=None, chars=None):
+    def __init__(self, tex: str, start=0, state=(0, 0), stop=None, chars=None, literals=None):
         self.tex = tex
         self.pos = start
         self.alltt, self.depth = state
         self.stop = len(tex) if stop is None else stop
         self.chars = chars
+        self.literals = literals
         self.document_ended = False
 
     @property
@@ -159,6 +174,12 @@ class LexicalScanner:
             for pos in range(start, end):
                 if self.chars[pos] not in "\r\n":
                     self.chars[pos] = " "
+
+    def literal(self, start, inner, finish, end):
+        """Hide commands but retain nonempty, visible listings for the coverage check."""
+        self.blank(start, end)
+        if self.literals is not None and inner < finish and not self.tex[inner:finish].isspace():
+            self.literals.append((start, end))
 
     def skip_trivia(self, pos):
         """Skip whitespace and ordinary comments before a command argument."""
@@ -203,12 +224,14 @@ class LexicalScanner:
                         self.blank(end, len(tex))
                         return None
                     if command == "begin" and env.rstrip("*") in LITERAL_ENVS:
-                        closing = re.search(r"\\end\s*\{" + re.escape(env) + r"\}",
-                                            tex[group[2]:self.stop])
+                        closing = literal_terminator(env).search(tex, end, self.stop)
                         if closing is None:
                             raise PreparationError(f"Unclosed literal environment {env!r}")
-                        end = group[2] + closing.end()
-                        self.blank(pos, end)
+                        if env.rstrip("*") == "comment":
+                            self.blank(pos, closing.end())
+                        else:
+                            self.literal(pos, end, closing.start(), closing.end())
+                        end = closing.end()
                     elif env == "alltt":
                         self.alltt = self.alltt + 1 if command == "begin" else max(self.alltt - 1, 0)
             elif command == "endinput" and self.depth == 0 and pause_at_input:
@@ -233,8 +256,8 @@ class LexicalScanner:
                         close = tex.find(tex[end], end + 1, limit)
                     if close < 0:
                         raise PreparationError(f"Unclosed inline literal near character {pos}")
+                    self.literal(pos, end + 1, close, close + 1)
                     end = close + 1
-                    self.blank(pos, end)
             elif command in {"input", "include"} and pause_at_input:
                 at = self.skip_trivia(end)
                 group = balanced(tex[:self.stop], at)
@@ -254,14 +277,17 @@ class LexicalScanner:
         return None
 
 
-def mask_non_content(tex: str) -> str:
+def mask_non_content(tex: str, *, literals=None) -> str:
     """Mask comments, literals and ignored document tails, preserving offsets.
+
+    The result is for structural extraction only. Supply a list to collect
+    visible literal intervals in source order, including their delimiters.
 
     The expanded source may retain endinput markers from children; they no
     longer delimit files here. SourceLoader handles them before extraction.
     """
     chars = list(tex)
-    LexicalScanner(tex, chars=chars).scan()
+    LexicalScanner(tex, chars=chars, literals=literals).scan()
     return "".join(chars)
 
 
@@ -470,8 +496,39 @@ def environment_bounds(masked: str, name: str):
                 yield begin.start(), begin.end(), match.start(), match.end()
 
 
+def check_body_coverage(masked, literals, body_start, body_end, units):
+    """Require a single partition after any blank prefix, with every listing reviewable."""
+    if not units:
+        raise PreparationError("Missing manuscript units")
+    cursor = units[0]["expanded_start"]
+    if cursor < body_start or masked[body_start:cursor].strip():
+        raise PreparationError("Uncovered manuscript front matter")
+    for unit in units:
+        if unit["expanded_start"] != cursor or unit["expanded_end"] < cursor:
+            raise PreparationError("Gap or overlap in manuscript units")
+        cursor = unit["expanded_end"]
+    if cursor != body_end:
+        raise PreparationError("Incomplete manuscript body coverage")
+
+    index = 0
+    for start, stop in literals:
+        if stop <= body_start or start >= body_end:
+            continue
+        while index < len(units) and units[index]["expanded_end"] <= start:
+            index += 1
+        if (index == len(units) or units[index]["expanded_start"] > start
+                or units[index]["expanded_end"] < stop or not units[index]["reviewable"]):
+            raise PreparationError(f"Uncovered or split listing near character {start}")
+
+
 def extract(tex: str, spans: list, split_level: str = "section"):
-    masked = mask_non_content(tex)
+    literals = []
+    masked = mask_non_content(tex, literals=literals)
+
+    def has_listing(start, stop):
+        index = bisect_left(literals, (start,))
+        return index < len(literals) and literals[index][0] < stop
+
     begin = top_level(masked, r"\\begin\s*\{document\}")
     end = top_level(masked, r"\\end\s*\{document\}")
     body_start = begin.end() if begin else 0
@@ -524,7 +581,7 @@ def extract(tex: str, spans: list, split_level: str = "section"):
                 boundaries.append((match.start(), "Bibliography", "bibliography", None))
     if not boundaries:
         boundaries = [(body_start, "Manuscript body", "body", None)]
-    elif masked[body_start:boundaries[0][0]].strip():
+    elif masked[body_start:boundaries[0][0]].strip() or has_listing(body_start, boundaries[0][0]):
         boundaries.insert(0, (body_start, "Front matter", "front-matter", None))
     units, occurrences = [], Counter()
     width = max(3, len(str(len(boundaries))))
@@ -540,6 +597,8 @@ def extract(tex: str, spans: list, split_level: str = "section"):
         elif (kind == "section" and index < len(boundaries) and boundaries[index][2] == "subsection"
                 and not LABEL_RE.sub("", masked[heading_end:finish]).strip()):
             reason = "Section heading only; content is in its subsections"
+        if reason and has_listing(start, finish):
+            reason = None
         slug = re.sub(r"[^a-z0-9]+", "-", plain.lower()).strip("-")[:64] or "unit"
         units.append({"id": f"sha256:{identity}:{occurrences[identity]}",
                       "sha256": digest(content), "identity_sha256": identity,
@@ -547,6 +606,7 @@ def extract(tex: str, spans: list, split_level: str = "section"):
                       "skip_reason": reason, "file": f"sections/{index:0{width}d}-{slug}.tex",
                       "expanded_start": start, "expanded_end": finish,
                       "location": locate(spans, tex, start)})
+    check_body_coverage(masked, literals, body_start, body_end, units)
     return units, context
 
 
@@ -554,6 +614,7 @@ def contract_paths() -> list[Path]:
     """Canonical ordered inventory shared by aggregate and per-file revisions."""
     skill = Path(__file__).resolve().parent.parent
     files = [skill / "SKILL.md", Path(__file__).resolve(), skill / "scripts/review_artifacts.py",
+             skill / "scripts/assemble_review.py",
              *sorted((skill / "references").rglob("*.md"))]
     return [path for path in files if path.is_file()]
 

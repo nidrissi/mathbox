@@ -10,151 +10,13 @@ from pathlib import Path
 
 import pytest
 
-from math_scout import cli
-from math_scout.providers import ConfigurationError, GenerationResult, ProviderRequestError
+from math_scout import cli, runs
+from math_scout.payloads import FINAL_SECTIONS
+from math_scout.providers import ConfigurationError
 from math_scout.referee_core import ROOT
 from math_scout.referee_core import review_artifacts as reader
 from math_scout.reviewer import Issue, Review, Synthesis, load_prompts, run_dry_run, run_pipeline
-from math_scout.workflow import FINAL_SECTIONS
-
-
-@pytest.fixture
-def paper(tmp_path):
-    main = tmp_path / "paper.tex"
-    main.write_text("\\begin{document}\n\\input{setup}\n\\input{claim}\n\\end{document}\n")
-    (tmp_path / "setup.tex").write_text(
-        "\\section{Setup}\n\\subsection{Domain}\nThe integer n is positive.\n"
-    )
-    (tmp_path / "claim.tex").write_text(
-        "\\section{Application}\nBy the cited theorem, the sequence converges.\n"
-    )
-    return main
-
-
-class Stub:
-    def __init__(self, *, fail_lane=None, bad_synthesis=False, interrupt_at=None):
-        self.calls = []
-        self.counts = []
-        self.fail_lane = fail_lane
-        self.bad_synthesis = bad_synthesis
-        self.interrupt_at = interrupt_at
-        self.partial = False
-        self.truncate_once = False
-
-    def for_model(self, model):
-        return self
-
-    def count_tokens(self, request):
-        self.counts.append(request)
-        return 100
-
-    def retry_effort(self, request):
-        return "medium" if request.effort == "high" else None
-
-    def generate(self, req):
-        self.calls.append(req)
-        if len(self.calls) == self.interrupt_at:
-            raise KeyboardInterrupt
-        if self.truncate_once:
-            self.truncate_once = False
-            return GenerationResult(text='{"issues":[', truncated=True, completed=False)
-        payload = json.loads(req.blocks[-2].text)
-        prompt = req.blocks[2].text
-        if req.output_schema is Review:
-            if self.fail_lane and self.fail_lane in prompt.splitlines()[0]:
-                raise ProviderRequestError("stub failure")
-            unit = payload["units"][0]
-            issues = []
-            if prompt.startswith("# Correctness") and unit["title"] == "Application":
-                issues.append(
-                    {
-                        "unit_id": unit["id"],
-                        "title": "Applicability of the cited theorem",
-                        "severity": "major",
-                        "type": "citation-drift",
-                        "location": "claim.tex:2",
-                        "quote": "By the cited theorem, the sequence converges.",
-                        "analysis": "The hypothesis in the cited source is unavailable.",
-                        "suggested_fix": "Check the cited theorem's convergence hypothesis.",
-                        "confidence": 0.6,
-                    }
-                )
-            partial = self.partial and prompt.startswith("# Exposition")
-            parsed = Review(
-                issues=issues,
-                checks=["Read the supplied unit and its context."],
-                status="partial" if partial else "complete",
-                limitations=["Last paragraph not reviewed."] if partial else [],
-                self_contained=not issues,
-            )
-        else:
-            assert req.output_schema is Synthesis
-            entries = []
-            concerns = []
-            for idx, issue in enumerate(payload["findings"]["issues"], 1):
-                cid = f"C{idx}"
-                entries.append(
-                    dict(
-                        finding_id=issue["id"],
-                        disposition="conditional",
-                        reason=issue["analysis"],
-                        checked_locations=["claim.tex:2"],
-                        specialist_artifacts=[],
-                        final_concern_id=cid,
-                    )
-                )
-                concerns.append(
-                    dict(
-                        id=cid,
-                        title=issue["title"],
-                        lane=issue["lane"],
-                        severity="major",
-                        confidence=0.6,
-                        evidence_status="conditional",
-                        location=issue["location"],
-                        quote=issue["quote"],
-                        analysis=issue["analysis"],
-                        suggested_fix=issue["suggested_fix"],
-                        finding_ids=[issue["id"]],
-                        provenance={
-                            "executor": "stub-final",
-                            "method": "reread",
-                            "checked_artifacts": ["full-source.tex"],
-                        },
-                    )
-                )
-            for lead in payload["prior_leads"]:
-                entries.append(
-                    dict(
-                        finding_id=lead,
-                        disposition="dismissed",
-                        reason="Setup fixes the positive domain.",
-                        checked_locations=["setup.tex:3"],
-                        specialist_artifacts=[],
-                        final_concern_id=None,
-                    )
-                )
-            parsed = Synthesis(
-                entries=[] if self.bad_synthesis else entries,
-                concerns=concerns,
-                report="\n\n".join("# " + title + "\n\nChecked." for title in FINAL_SECTIONS),
-            )
-        return GenerationResult(
-            parsed=parsed,
-            text=parsed.model_dump_json(),
-            response_metadata={
-                "model": "stub-final" if req.output_schema is Synthesis else "stub-lane",
-                "reasoning": {"effort": req.effort},
-            },
-        )
-
-
-def contents(path):
-    return {
-        p.relative_to(path): (p.read_bytes(), p.stat().st_mtime_ns)
-        for p in path.rglob("*")
-        if p.is_file()
-    }
+from scout_fixture import Stub, contents
 
 
 def test_standalone_and_cli_interchange(paper, tmp_path, monkeypatch):
@@ -179,7 +41,7 @@ def test_standalone_and_cli_interchange(paper, tmp_path, monkeypatch):
     monkeypatch.setattr(cli.ProviderRegistry, "from_models", lambda models: provider)
     monkeypatch.setattr(cli, "check_access", lambda *args: None)
     assert cli.main([str(paper), "--yes", "--split", "subsection", "--prior-leads", str(lead)]) == 1
-    output = tmp_path / "review"
+    output = runs.selected_run(tmp_path / "review")
     m, findings, rec, report = reader.read_review(output)
     assert m == reader.read_snapshot(native)
     for name in ["full-source.tex", "context.json", *[u["file"] for u in m["units"]]]:
@@ -203,7 +65,8 @@ def test_standalone_and_cli_interchange(paper, tmp_path, monkeypatch):
     # Read the review against an independently created native snapshot.
     for name in ("findings.json", "reconciliation.json", "report.md", "prior-leads.md"):
         shutil.copyfile(output / name, native / name)
-    shutil.copytree(output / "passes", native / "passes")
+    for name in ("passes", "receipts", "attempts"):
+        shutil.copytree(output / name, native / name)
     assert reader.read_review(native) == reader.read_review(output)
 
 
@@ -211,25 +74,31 @@ def test_interruption_failed_synthesis_and_retry(paper):
     provider = Stub(interrupt_at=2)
     with pytest.raises(KeyboardInterrupt):
         run_pipeline(provider, paper, assume_yes=True)
-    root = paper.parent / "review"
+    base = paper.parent / "review"
+    root = runs.selected_run(base)
     assert len(list((root / "passes").iterdir())) == 1
     provider = Stub(bad_synthesis=True)
     failed = run_pipeline(provider, paper, assume_yes=True)
-    assert failed.failures and not (root / "report.md").exists()
-    receipts = contents(root / "attempts")
+    assert failed.failures and not (failed.output_dir / "report.md").exists()
+    assert failed.output_dir != root
+    assert len(provider.calls) == 8
+    assert runs.verify(base)["status"] == "incomplete"
+    receipts = contents(failed.output_dir / "attempts")
     assert (
         json.loads((root / "response_metadata.jsonl").read_text().splitlines()[1])["error_type"]
         == "KeyboardInterrupt"
     )
     retry = Stub()
-    before = contents(root)
+    before = contents(base)
     run_dry_run(retry, paper)
-    assert contents(root) == before
+    assert contents(base) == before
     assert [r.output_schema for r in retry.counts] == [Synthesis]
-    assert run_pipeline(retry, paper, assume_yes=True).report_path
+    completed = run_pipeline(retry, paper, assume_yes=True)
+    assert completed.report_path
     assert [r.output_schema for r in retry.calls] == [Synthesis]
-    assert contents(root / "attempts").items() >= receipts.items()
-    assert reader.read_review(root)[2]["entries"]
+    assert retry.counts == retry.calls * 2
+    assert contents(failed.output_dir / "attempts") == receipts
+    assert reader.read_review(completed.output_dir)[2]["entries"]
 
 
 def test_changed_source_contract_and_settings(paper):
@@ -240,9 +109,12 @@ def test_changed_source_contract_and_settings(paper):
     stub = Stub()
     run_dry_run(stub, paper)
     assert contents(root) == old
+    assert len(stub.counts) == 6
+    stub.counts.clear()
     result = run_pipeline(stub, paper, assume_yes=True)
-    assert result.output_dir.parent == root / "revisions"
-    assert len(stub.counts) == len(stub.calls) == 6
+    assert result.output_dir.parent == root.parent
+    assert len(stub.calls) == 6
+    assert stub.counts == stub.calls[-3:]
     _, findings, _, _ = reader.read_review(result.output_dir)
     assert sum(row["status"] == "reused" for row in findings["coverage"]) == 3
     for p in (result.output_dir / "passes").glob("*.json"):
@@ -256,10 +128,13 @@ def test_changed_source_contract_and_settings(paper):
     changed = replace(prompts, reviewers=reviewers)
     stub = Stub()
     run_dry_run(stub, paper, prompts=changed)
+    projected = list(stub.counts)
+    stub.counts.clear()
     revised = run_pipeline(stub, paper, assume_yes=True, prompts=changed)
     assert revised.output_dir != result.output_dir
     # Unchanged section findings let both whole-paper passes carry forward after the dry run.
-    assert len(stub.counts) == len(stub.calls) + 2
+    assert len(projected) == len(stub.calls) + 2
+    assert stub.counts == stub.calls[-1:]
     assert not any(call.blocks[2].text.startswith(("# Notation", "# Claim")) for call in stub.calls)
     assert any(call.blocks[2].text.endswith("Check indexing.\n") for call in stub.calls)
     stub = Stub()
@@ -318,8 +193,8 @@ def test_symlink_confinement_in_both_plans(paper, tmp_path, mode):
     elif mode == "root":
         root.symlink_to(outside, target_is_directory=True)
     else:
-        run_pipeline(Stub(), paper, assume_yes=True)
-        leaf = next((root / ("passes" if mode == "pass" else "attempts")).glob("*.json"))
+        run = run_pipeline(Stub(), paper, assume_yes=True).output_dir
+        leaf = next((run / ("passes" if mode == "pass" else "attempts")).glob("*.json"))
         leaf.unlink()
         leaf.symlink_to(secret)
     for runner, kwargs in [(run_pipeline, {"assume_yes": True}), (run_dry_run, {})]:
@@ -370,9 +245,11 @@ def test_corrupt_pass_is_archived_and_retried(paper):
     stub = Stub()
     run_dry_run(stub, paper)
     assert contents(root) == before
-    assert run_pipeline(stub, paper, assume_yes=True).report_path
-    assert (len(stub.counts), len(stub.calls)) == (4, 2)
-    assert any(p.read_text() == "incomplete JSON" for p in (root / "history").rglob(path.name))
+    assert len(stub.counts) == 4
+    recovered = run_pipeline(stub, paper, assume_yes=True)
+    assert recovered.report_path and recovered.output_dir != root
+    assert len(stub.calls) == 2
+    assert contents(root) == before and path.read_text() == "incomplete JSON"
 
 
 def test_transient_failure_and_retry_synthesis(paper, monkeypatch):
@@ -431,8 +308,9 @@ def test_linked_parent_directory_is_accepted(paper, tmp_path):
     link = tmp_path / "link"
     link.symlink_to(real, target_is_directory=True)
     result = run_pipeline(Stub(), paper, link / "review", assume_yes=True)
-    assert result.report_path and result.output_dir == real / "review"
-    reader.read_review(link / "review")
+    assert result.report_path and result.output_dir.parent == real / "review" / "revisions"
+    reader.read_review(link / result.output_dir.relative_to(real))
+    assert runs.verify(link / "review")["status"] == "complete"
 
 
 def test_recoverable_issue_defects_keep_the_pass(paper):
@@ -467,7 +345,9 @@ def test_partial_return_without_limitations_is_kept(paper):
         def generate(self, req):
             result = super().generate(req)
             if req.output_schema is Review and req.blocks[2].text.startswith("# Exposition"):
-                parsed = result.parsed.model_copy(update={"status": "partial", "limitations": []})
+                parsed = result.parsed.model_copy(
+                    update={"status": "partial", "unchecked_scopes": []}
+                )
                 result = replace(result, parsed=parsed, text=parsed.model_dump_json())
             return result
 
@@ -531,6 +411,12 @@ def test_saved_artifacts_follow_umask(paper):
 def test_reader_accepts_reused_historical_pass(paper):
     root = run_pipeline(Stub(), paper, assume_yes=True).output_dir
     findings = reader.read_json(root / "findings.json")
+    # Keep a version 1 inventory. Historical observations lacked sealed coverage.
+    findings["schema_version"] = 1
+    findings["coverage"] = [
+        reader.read_json(root / "passes" / (row["pass_id"] + ".json"))["coverage"]
+        for row in findings["coverage"]
+    ]
     row = findings["coverage"][0]
     path = root / "passes" / (row["pass_id"] + ".json")
     raw = reader.read_json(path)
@@ -540,6 +426,7 @@ def test_reader_accepts_reused_historical_pass(paper):
     )
     (root / "findings.json").write_text(json.dumps(findings, ensure_ascii=False, sort_keys=True))
     rec = reader.read_json(root / "reconciliation.json")
+    rec["schema_version"] = 1
     rec["findings_sha256"] = reader.prep.digest(
         json.dumps(findings, ensure_ascii=False, sort_keys=True)
     )
@@ -559,11 +446,13 @@ def test_reader_accepts_reused_historical_pass(paper):
     reader.read_review(root)
 
 
-def test_single_file_spans_report_unit_lines(tmp_path):
+@pytest.mark.parametrize("newline", ["\n", "\r", "\r\n"])
+def test_single_file_spans_report_unit_lines(tmp_path, newline):
     paper = tmp_path / "single.tex"
     paper.write_text(
         "\\begin{document}\nIntro.\n\n\\section{First}\nText.\n\n\\section{Second}\nMore.\n"
-        "\\end{document}\n"
+        "\\end{document}\n",
+        newline=newline,
     )
     stub = Stub()
     run_dry_run(stub, paper)
@@ -680,3 +569,32 @@ def test_empty_and_non_regular_cli_paths_rejected(paper, tmp_path):
         os.mkfifo(fifo)
         with pytest.raises(ConfigurationError, match="Unexpected file type"):
             run_dry_run(Stub(), paper, prior_leads=fifo)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"location": "setup.tex:2"},
+        {"location": "claim.tex:300"},
+        {"quote": "This quotation is absent."},
+    ],
+)
+def test_conflicting_local_evidence_is_withheld_before_assembly(paper, change):
+    class Conflicting(Stub):
+        def generate(self, req):
+            result = super().generate(req)
+            if req.output_schema is Review and result.parsed.issues:
+                issue = result.parsed.issues[0].model_copy(update=change)
+                parsed = result.parsed.model_copy(update={"issues": [issue]})
+                return replace(result, parsed=parsed, text=parsed.model_dump_json())
+            return result
+
+    result = run_pipeline(Conflicting(), paper, assume_yes=True)
+    assert result.report_path and len(result.failures) == 1
+    _, findings, _, report = reader.read_review(result.output_dir)
+    assert "Incomplete coverage" in report and not findings["issues"]
+    rows = [r for r in findings["coverage"] if r["status"] == "partial"]
+    assert len(rows) == 1 and rows[0]["lanes"] == ["correctness"]
+    raw = reader.read_json(result.output_dir / "passes" / (rows[0]["pass_id"] + ".json"))
+    original = reader.read_json(result.output_dir / raw["receipt"])["parsed"]["issues"][0]
+    assert change.items() <= original.items()

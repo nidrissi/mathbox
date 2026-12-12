@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import patch
 
 import prepare_manuscript as prep
+import review_artifacts as reader
 
 
 def paper(body, preamble=""):
@@ -32,6 +33,7 @@ class PreparationTests(unittest.TestCase):
         text = paper("\\section{Main}\nbody\n")
         old, previous = self.snapshot("old", text)
         contracts = old["contract_files"]
+        self.assertIn("scripts/assemble_review.py", contracts)
         self.assertIn("references/reviewers/correctness.md", contracts)
         self.assertTrue(all(not Path(name).is_absolute() for name in contracts))
         changed = dict(contracts)
@@ -97,14 +99,125 @@ class PreparationTests(unittest.TestCase):
         manifest, _, _ = self.prepare(text)
         self.assertEqual([u["title"] for u in manifest["units"]], ["Real"])
 
-    def test_literal_environment_variants(self):
+    def test_visible_literal_environments_form_front_matter_without_fake_commands(self):
         for env in sorted(prep.LITERAL_ENVS):
             for star in ("", "*"):
                 with self.subTest(env=env + star):
-                    text = paper(f"\\section{{Real}}\n\\begin{{{env}{star}}}\n"
-                                 f"\\section{{Fake}}\n\\end{{{env}{star}}}\n")
-                    manifest, _, _ = self.prepare(text)
-                    self.assertEqual([u["title"] for u in manifest["units"]], ["Real"])
+                    text = paper(f"\\begin{{{env}{star}}}\n"
+                                 "\\section{Fake}\\title{Fake}\\input{missing}\\end{document}\n"
+                                 f"\\end{{{env}{star}}}\n\\section{{Real}}\nProof.\n")
+                    manifest, tex, context = self.prepare(text)
+                    expected = ["Real"] if env == "comment" else ["Front matter", "Real"]
+                    self.assertEqual([u["title"] for u in manifest["units"]], expected)
+                    self.assertTrue(all(u["reviewable"] for u in manifest["units"]))
+                    self.assertIsNone(json.loads(context)["title"])
+                    self.assertEqual(tex, text)
+
+    def test_line_literals_ignore_embedded_end_markers_before_real_structure(self):
+        for env in ("minted", "Verbatim", "comment", "Verbatim*"):
+            options = "[linenos]{python}" if env == "minted" else ""
+            close = f"\\end{{{env}}}"
+            indent = "" if env == "comment" else "\t  "
+            listing = (f"\\begin{{{env}}}{options}\n"
+                       f'print(r"{close}")\n'
+                       'print(r"\\end{document}")\n'
+                       f"# Sample terminator: {close}\n"
+                       'print(r"\\input{missing}")\n'
+                       'sample = r"""\n'
+                       f'{close} is part of this line"""\n'
+                       'print(r"\\section{Fake}")\n'
+                       f"{indent}{close}  \n")
+            for newline in ("\n", "\r", "\r\n"):
+                with self.subTest(env=env, newline=newline):
+                    source = paper(listing + "\\section{Real} Proof.\n").replace("\n", newline)
+                    manifest, tex, _ = self.prepare(source)
+                    self.assertEqual(tex, source)
+                    expected = ["Real"] if env == "comment" else ["Front matter", "Real"]
+                    self.assertEqual([u["title"] for u in manifest["units"]], expected)
+                    self.assertEqual(manifest["units"][-1]["location"],
+                                     {"path": "paper.tex", "line": 2 + listing.count("\n")})
+
+    def test_quoted_end_marker_cannot_close_a_truncated_line_literal(self):
+        for env in ("minted", "Verbatim", "comment"):
+            options = "{python}" if env == "minted" else ""
+            source = paper(f'\\begin{{{env}}}{options}\nprint(r"\\end{{{env}}}")\n')
+            with self.subTest(env=env), self.assertRaisesRegex(prep.PreparationError,
+                                                               "Unclosed literal"):
+                self.prepare(source)
+
+    def test_delimiter_based_literals_can_end_on_the_same_line_as_their_contents(self):
+        for env in ("verbatim", "verbatim*", "lstlisting"):
+            with self.subTest(env=env):
+                source = paper(f"\\begin{{{env}}}\ncode\\end{{{env}}}\\section{{Real}} Proof.\n")
+                manifest, tex, _ = self.prepare(source)
+                self.assertEqual(tex, source)
+                self.assertEqual([u["title"] for u in manifest["units"]], ["Front matter", "Real"])
+
+    def test_listing_only_front_and_lead_in_resolve_to_distinct_original_sources(self):
+        preamble = "\\begin{verbatim}\n\\begin{document}\\section{Fake}\n\\end{verbatim}\n"
+        check = "checked = [v for v in vectors if sum(v) % 2 == 0]"
+        self.put("vectors.tex", "\\begin{minted}{python}\r\n" + check + "\r\n\\end{minted}")
+        source = paper("\\input{vectors}\\section{Enumeration}\\label{s:enum}\n"
+                       "\\begin{lstlisting}[language=Python]\r"
+                       "assert len(checked) == 16\r\\end{lstlisting}\n"
+                       "\\subsection{Argument}\nThe check is exhaustive.\n", preamble)
+        manifest, tex, context = self.prepare(source, split_level="subsection")
+        out = self.root / "review"
+        prep.write_snapshot(out, manifest, tex, context)
+        self.assertEqual(reader.read_snapshot(out), manifest)
+        self.assertEqual(json.loads(context)["preamble"], preamble)
+        units = manifest["units"]
+        self.assertEqual([u["kind"] for u in units], ["front-matter", "section", "subsection"])
+        self.assertTrue(all(u["reviewable"] and u["skip_reason"] is None for u in units))
+        parts = [(out / u["file"]).read_bytes().decode() for u in units]
+        body = tex[len(preamble + "\\begin{document}"):tex.rindex("\\end{document}")]
+        self.assertEqual("".join(parts), body)
+        for quote, location, expected in [
+                (r"\section{Fake}", "paper.tex:2", None),
+                (check, "vectors.tex:2", units[0]["id"]),
+                ("assert len(checked) == 16", "paper.tex:7", units[1]["id"])]:
+            issue = {"id": "test", "location": location, "quote": quote}
+            actual = reader.locate_finding_unit(issue, tex, units, manifest["source_map"], len(preamble))
+            self.assertEqual(actual, expected)
+
+    def test_inline_listings_are_reviewable_even_when_the_payload_looks_like_a_comment(self):
+        for listing in (r"\verb|% method|", r"\verb*!\subsection{Hidden}!",
+                        r"\lstinline[language=TeX]{\input{fake}}", r"\lstinline%\section{Fake}%"):
+            with self.subTest(listing=listing):
+                source = paper(listing + "\n\\section{S}\n" + listing + "\n\\subsection{T}\n")
+                manifest, _, _ = self.prepare(source, split_level="subsection")
+                self.assertEqual([(u["title"], u["reviewable"]) for u in manifest["units"]],
+                                 [("Front matter", True), ("S", True), ("T", True)])
+
+    def test_comments_and_empty_literals_keep_a_heading_only_lead_in_skipped(self):
+        empty = ("% \\verb|comment| \\section{Fake}\n"
+                 "\\begin{comment}\n\\input{fake}\\begin{verbatim}\n\\end{comment}\n"
+                 "\\begin{verbatim}\n \t\n\\end{verbatim}\n\\verb||\\lstinline{ }\n")
+        text = paper(empty + "\\section{Main}\\label{s:main}\n" + empty + "\\subsection{A}\n")
+        manifest, _, _ = self.prepare(text, split_level="subsection")
+        self.assertEqual([(u["title"], u["reviewable"]) for u in manifest["units"]],
+                         [("Main", False), ("A", True)])
+        self.assertIn("heading only", manifest["units"][0]["skip_reason"])
+
+    def test_visible_listings_override_nonmathematical_title_heuristics(self):
+        text = paper("\\section{Acknowledgments}\n\\verb|assert x|\n"
+                     "\\bibliography{refs}\n\\begin{verbatim}\n% evidence\n\\end{verbatim}\n")
+        manifest, _, _ = self.prepare(text)
+        self.assertEqual([(u["kind"], u["reviewable"]) for u in manifest["units"]],
+                         [("section", True), ("bibliography", True)])
+
+    def test_coverage_audit_rejects_lost_split_or_skipped_listings_and_broken_partitions(self):
+        tex = r"\verb|evidence|\section{Main}Text"
+        (front, main), _ = prep.extract(tex, [])
+        literals = []
+        masked = prep.mask_non_content(tex, literals=literals)
+        boundary = main["expanded_start"]
+        for units in ([], [main], [front], [front, dict(main, expanded_start=boundary + 1)],
+                      [front, dict(main, expanded_start=boundary - 1)],
+                      [dict(front, expanded_end=4), dict(main, expanded_start=4)],
+                      [dict(front, reviewable=False), main]):
+            with self.subTest(units=units), self.assertRaises(prep.PreparationError):
+                prep.check_body_coverage(masked, literals, 0, len(tex), units)
 
     def test_nested_titles_short_titles_and_stars(self):
         title = r"The {nested {case}} of $\mathbb{Z}$"
@@ -569,6 +682,18 @@ class PreparationTests(unittest.TestCase):
         _, previous = self.snapshot("old", text)
         manifest, _, _ = self.prepare(text, previous)
         self.assertFalse(manifest["comparison"]["whole_paper_invalidated"])
+
+    def test_preparation_revision_invalidates_whole_paper_but_preserves_unit_identities(self):
+        text = paper("\\section{Main}\nbody\n")
+        with patch.object(prep, "PREPARATION_VERSION", 1):
+            old, previous = self.snapshot("old", text)
+        current, _, _ = self.prepare(text, previous)
+        self.assertEqual(current["schema_version"], old["schema_version"])
+        self.assertEqual(current["preparation_version"], 2)
+        self.assertEqual(current["units"], old["units"])
+        self.assertTrue(current["comparison"]["contract_changed"])
+        self.assertTrue(current["comparison"]["whole_paper_invalidated"])
+        self.assertEqual(json.loads(previous.read_text()), old)
 
     def test_contract_change_and_untrusted_previous_metadata(self):
         text = paper("\\section{Main}\nbody\n")

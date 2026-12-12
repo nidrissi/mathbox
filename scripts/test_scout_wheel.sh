@@ -34,5 +34,5 @@ cli = Path(sys.executable).with_name("math-scout")
 output = subprocess.check_output([cli, "--version"], text=True).strip()
 assert output == f"math-scout {math_scout.__version__}", f"unexpected CLI version: {output}"
 '
-uv pip install --python "$python" --constraint "$constraints" pytest
-"$python" -I -m pytest "$project/tests/test_workflow.py"
+uv pip install --python "$python" --constraint "$constraints" pytest httpx2
+"$python" -I -m pytest "$project/tests"

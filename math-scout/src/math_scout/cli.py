@@ -3,11 +3,8 @@
 from __future__ import annotations
 
 import argparse
-import builtins
+import json
 import sys
-
-from rich import print
-from rich.markup import escape
 
 from . import __version__
 from .providers import ProviderRegistry
@@ -20,13 +17,13 @@ from .reviewer import (
     MAX_OUTPUT_TOKENS,
     ConfigurationError,
     SplitLevel,
+    _confirm,
     check_access,
     load_prompts,
-    run_dry_run,
-    run_pipeline,
     validate_settings,
 )
-from .workflow import legacy_guard
+from .runs import legacy_guard, verify
+from .workflow import configuration_errors, estimate, prepare_plan, print_plan, review
 
 EXIT_OK = 0
 EXIT_INCOMPLETE = 1
@@ -56,20 +53,70 @@ def resolve_model_selection(
         if preset is not None
         else (DEFAULT_MODEL_STRONG, DEFAULT_MODEL_FAST, None)
     )
-    resolved_strong = strong_model or preset_strong
-    resolved_fast = fast_model or preset_fast
-    resolved_final = final_model or preset_final or resolved_strong
+    # An explicit empty value must reach model validation. Falling back could
+    # send manuscript text or prior leads to an unintended provider.
+    resolved_strong = preset_strong if strong_model is None else strong_model
+    resolved_fast = preset_fast if fast_model is None else fast_model
+    resolved_final = (preset_final or resolved_strong) if final_model is None else final_model
     return resolved_strong, resolved_fast, resolved_final
 
 
+COMMANDS = {
+    "plan": "Inspect scope, recipients and reuse offline.",
+    "estimate": "Send text for remote token counts with confirmation.",
+    "review": "Run the planned review with confirmation.",
+    "verify": "Check a stored review offline.",
+}
+
+
+class ScoutParser(argparse.ArgumentParser):
+    def parse_args(self, args=None, namespace=None):
+        argv = list(sys.argv[1:] if args is None else args)
+        if argv and argv[0] not in {*COMMANDS, "--version", "-h", "--help"}:
+            argv.insert(0, "review")
+        options = argv[: argv.index("--")] if "--" in argv else argv
+        if argv[:1] == ["review"] and "--dry-run" in options:
+            argv[0] = "plan"
+        return super().parse_args(argv, namespace)
+
+
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
+    parser = ScoutParser(
         prog="math-scout",
-        description=(
-            "Run multiple LLM-based reviewers on a LaTeX document, aggregating their "
-            "feedback into a final report."
-        ),
+        allow_abbrev=False,
+        description="Review a LaTeX manuscript. Start with an offline plan.",
+        epilog="A bare input runs review. --dry-run is an offline alias for plan. "
+        "For token counts use estimate --remote.",
     )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    commands = parser.add_subparsers(dest="command", required=True)
+    for name, description in COMMANDS.items():
+        cmd = commands.add_parser(
+            name, help=description, description=description, allow_abbrev=False
+        )
+        if name in {"plan", "verify"}:
+            cmd.add_argument("--json", action="store_true", help="Print machine-readable JSON.")
+        if name == "verify":
+            cmd.add_argument("input", help="Review directory or individual attempt.")
+            continue
+        if name == "estimate":
+            cmd.add_argument(
+                "--remote",
+                required=True,
+                action="store_true",
+                help="Allow token-count requests containing your manuscript.",
+            )
+        else:
+            cmd.add_argument(
+                "--dry-run",
+                action="store_true",
+                help="Inspect offline, even with --yes." if name == "review" else argparse.SUPPRESS,
+            )
+        add_review_options(cmd)
+    return parser
+
+
+def add_review_options(parser):
     parser.add_argument("input", help="Path to the input .tex file to review.")
     parser.add_argument(
         "--output",
@@ -77,12 +124,9 @@ def build_parser() -> argparse.ArgumentParser:
         help="Output directory (default: <input_dir>/review/)",
     )
     parser.add_argument(
-        "--dry-run",
+        "--refresh-synthesis",
         action="store_true",
-        help=(
-            "Count tokens and estimate input cost without sending generation requests. "
-            "Reviews already stored in the output directory are counted as reused."
-        ),
+        help="Plan a fresh report even when a verified complete one exists.",
     )
     parser.add_argument(
         "-y",
@@ -165,20 +209,79 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="FILE",
         help="Preserve a supplied lead verbatim for final reconciliation.",
     )
-    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
-    return parser
+
+
+class Clients:
+    """Open and preflight only required models. Conditional passes resolve at execution."""
+
+    def __init__(self, models):
+        self.by_provider = {}
+        self.checked = set()
+        self.require(models)
+
+    def require(self, models):
+        missing = [m for m in models if m.provider not in self.by_provider]
+        if missing:
+            registry = ProviderRegistry.from_models(missing)
+            self.by_provider.update({m.provider: registry for m in missing})
+        self.checked.update(models)
+        try:
+            check_access(self, models)
+        except ConfigurationError:
+            self.checked.difference_update(models)
+            raise
+
+    def for_model(self, model):
+        if model not in self.checked:
+            self.require([model])
+        return self.by_provider[model.provider].for_model(model)
+
+
+def inspect_run(args):
+    with configuration_errors():
+        data = verify(args.input)
+    data["notice"] = (
+        "Validation checks records and coverage. Mathematical correctness remains open."
+    )
+    if args.json:
+        print(json.dumps(data, ensure_ascii=False))
+    else:
+        summary = data["coverage"]
+        print(f"{data['status'].capitalize()} review at {data['run']}")
+        if summary["historical"]:
+            print("Historical records lack sealed coverage. Keep them as leads.")
+        print(
+            f"{len(summary['reusable'])} reusable passes, "
+            f"{len(summary['missing'])} unchecked cells."
+        )
+        if summary["incomplete"]:
+            print("Incomplete passes: " + ", ".join(summary["incomplete"]))
+        if summary["conditional"]:
+            print("Conditional dependencies: " + ", ".join(summary["conditional"]))
+        if summary["unsealed"]:
+            print("Unsealed observations: " + ", ".join(summary["unsealed"]))
+        manual = summary["unresolved_quotes"] + data["unresolved_concerns"]
+        if manual:
+            print("Source locations needing manual review: " + ", ".join(manual))
+        if data["report"]:
+            print(f"Report: {data['report']}")
+        print(data["notice"])
+    return EXIT_OK if data["status"] == "complete" else EXIT_INCOMPLETE
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-
     try:
-        legacy_guard(args.input, args.output, sys.argv[1:] if argv is None else argv)
-    except ConfigurationError as exc:
-        builtins.print(exc, file=sys.stderr)
-        return EXIT_CONFIG
+        if args.command == "verify":
+            return inspect_run(args)
+        try:
+            legacy_guard(args.input, args.output, sys.argv[1:] if argv is None else argv)
+        except ConfigurationError as exc:
+            if getattr(args, "json", False):
+                raise
+            print(exc, file=sys.stderr)
+            return EXIT_CONFIG
 
-    try:
         strong_model, fast_model, final_model = resolve_model_selection(
             preset=args.preset,
             strong_model=args.strong_model,
@@ -186,71 +289,62 @@ def main(argv: list[str] | None = None) -> int:
             final_model=args.final_model,
         )
         prompts = load_prompts(
-            strong_model=strong_model,
-            fast_model=fast_model,
-            final_model=final_model,
+            strong_model=strong_model, fast_model=fast_model, final_model=final_model
         )
         validate_settings(prompts, max_tokens=args.max_tokens, effort=args.effort)
-    except ConfigurationError as exc:
-        print(f"[red]{escape(str(exc))}[/red]")
-        return EXIT_CONFIG
-
-    models = [r.model for r in prompts.reviewers.values()]
-    models.append(prompts.final_model)
-    try:
-        providers = ProviderRegistry.from_models(models)
-    except ConfigurationError as exc:
-        print(f"[red]{escape(str(exc))}[/red]")
-        return EXIT_CONFIG
-
-    try:
-        # Free pre-flight: proves the credentials work and the model IDs are real
-        # before the run writes anything or asks the user to approve spending.
-        check_access(providers, models)
-    except ConfigurationError as exc:
-        print(f"[red]{escape(str(exc))}[/red]")
-        return EXIT_CONFIG
-
-    try:
-        if args.dry_run:
-            run_dry_run(
-                providers,
+        with configuration_errors():
+            plan = prepare_plan(
                 args.input,
                 args.output,
-                prompts=prompts,
-                max_tokens=args.max_tokens,
-                effort=args.effort,
-                split=args.split,
-                prior_leads=args.prior_leads,
+                prompts,
+                args.max_tokens,
+                args.effort,
+                args.split,
+                args.prior_leads,
+                refresh_synthesis=args.refresh_synthesis,
             )
-            return EXIT_OK
-
-        result = run_pipeline(
-            providers,
-            args.input,
-            args.output,
-            prompts=prompts,
-            max_tokens=args.max_tokens,
-            effort=args.effort,
-            assume_yes=args.yes,
-            split=args.split,
-            prior_leads=args.prior_leads,
-        )
+            if args.command == "plan" and args.json:
+                print(json.dumps(plan.describe(), ensure_ascii=False))
+                return EXIT_OK
+            if args.command == "plan":
+                print("Offline plan. No files written or transmitted.")
+            print_plan(plan)
+            if args.command == "plan":
+                return EXIT_OK
+            if plan.completed:
+                if args.command == "review":
+                    review(plan, None)
+                return EXIT_OK
+            counting = args.command == "estimate"
+            if counting:
+                print(
+                    "Token counting sends the listed evidence, including conditional projections."
+                )
+            else:
+                print("Paid review sends the listed evidence and counts dependent inputs remotely.")
+            if not _confirm(args.yes):
+                return EXIT_OK
+            clients = Clients(plan.models(include_conditional=counting))
+            if counting:
+                estimate(plan, clients)
+                return EXIT_OK
+            result = review(plan, clients)
     except ConfigurationError as exc:
-        print(f"[red]{escape(str(exc))}[/red]")
+        if getattr(args, "json", False):
+            status = "damaged" if args.command == "verify" else "error"
+            print(json.dumps({"status": status, "error": str(exc)}, ensure_ascii=False))
+        else:
+            print(f"Invalid review: {exc}" if args.command == "verify" else str(exc))
         return EXIT_CONFIG
     except KeyboardInterrupt:
-        print("\n[yellow]Interrupted. Re-run the same command to resume.[/yellow]")
+        print("\nInterrupted. Re-run the same command to resume.")
         return EXIT_INCOMPLETE
-
-    if result.aborted:
-        return EXIT_OK
     if result.fatal_error is not None:
         return EXIT_CONFIG
     if result.failures:
         print(
-            f"[yellow]Finished with {len(result.failures)} incomplete review or synthesis call(s). "
-            "Re-run the same command to retry and reconcile the available evidence.[/yellow]"
+            f"Finished with {len(result.failures)} incomplete review or synthesis call(s). "
+            "Re-run the same command to retry and reconcile the available evidence."
         )
         return EXIT_INCOMPLETE
     return EXIT_OK

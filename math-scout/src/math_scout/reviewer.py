@@ -4,22 +4,25 @@ import json
 import os
 import sys
 import time
+from collections import defaultdict
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from enum import StrEnum
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from rich import print
 from rich.markup import escape
 
 from .providers import (
     EFFORT_LEVELS,
+    PROVIDER_TYPES,
     TRANSIENT_PROVIDER_ERRORS,
     ConfigurationError,
     GenerationRequest,
     GenerationResult,
+    GenerationUsage,
     ModelRef,
     Provider,
     ProviderAuthenticationError,
@@ -32,6 +35,7 @@ from .providers import (
     ProviderRegistry,
     ProviderRequestError,
     ProviderServerError,
+    ProviderStreamError,
     ProviderTimeoutError,
     provider_type,
 )
@@ -50,10 +54,6 @@ MAX_OUTPUT_TOKENS = 64_000
 # JSON began, which bills the full budget and returns nothing. Headroom is close to free:
 # an unused budget costs nothing, an exhausted one costs everything and yields no review.
 DEFAULT_MAX_TOKENS = 32_000
-
-# A truncated call is retried once at lower effort, so one logical call bills at most two
-# attempts. The dry-run retry ceiling matches the bound in generate().
-MAX_ATTEMPTS_PER_CALL = 2
 
 DEFAULT_EFFORT = "high"
 
@@ -91,11 +91,28 @@ class Issue(BaseModel):
 
 
 class Review(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     issues: list[Issue]
     checks: list[str]
     self_contained: bool
     status: Literal["complete", "partial"]
-    limitations: list[str]
+    unchecked_scopes: list[str]
+    conditional_dependencies: list[str]
+
+    @property
+    def effective_status(self) -> Literal["complete", "partial"]:
+        """Keep the original claim in the receipt even when coverage contradicts it."""
+        return "partial" if self.unchecked_scopes else self.status
+
+    @property
+    def coverage_notes(self) -> list[str]:
+        # The shared assembler also records each gap verbatim in coverage notes.
+        notes = list(self.unchecked_scopes)
+        if self.status == "partial" and not self.unchecked_scopes:
+            notes.append("Provider marked the pass partial without naming the gap.")
+        notes.extend(f"Conditional dependency: {item}" for item in self.conditional_dependencies)
+        return notes
 
 
 class Disposition(BaseModel):
@@ -326,41 +343,36 @@ def check_access(providers: ProviderRegistry, models: list[ModelRef]) -> None:
             raise ConfigurationError(provider.credentials_help) from exc
         except ProviderAuthenticationError as exc:
             raise ConfigurationError(
-                f"{provider.credentials_help} The credential that was found was rejected: {exc}"
+                f"{provider.credentials_help} The credential that was found was rejected."
             ) from exc
         except ProviderPermissionError as exc:
             raise ConfigurationError(
                 f"These {provider.display_name} credentials are not allowed to use "
-                f"{model.qualified!r}: {exc}"
+                f"{model.qualified!r}."
             ) from exc
         except ProviderModelError as exc:
             raise ConfigurationError(
                 f"Model {model.qualified!r} is not available to this account. Check the ID "
-                f"against {provider.models_url} ({exc})"
+                f"against {provider.models_url}."
             ) from exc
         except ProviderConnectionError as exc:
-            raise ConfigurationError(
-                f"Cannot reach the {provider.display_name} API: {exc}"
-            ) from exc
+            raise ConfigurationError(f"Cannot reach the {provider.display_name} API.") from exc
         except ProviderTimeoutError as exc:
-            raise ConfigurationError(
-                f"Timed out while checking {model.qualified!r}: {exc}"
-            ) from exc
+            raise ConfigurationError(f"Timed out while checking {model.qualified!r}.") from exc
         except ProviderRateLimitError as exc:
             raise ConfigurationError(
-                f"Rate limited while checking access to {model.qualified!r}; "
-                f"try again shortly. {exc}"
+                f"Rate limited while checking access to {model.qualified!r}. Try again shortly."
             ) from exc
         except ProviderServerError as exc:
             status = exc.status_code if exc.status_code is not None else "a server error"
             raise ConfigurationError(
                 f"The {provider.display_name} API returned {status} while checking access "
-                f"to {model.qualified!r}: {exc}"
+                f"to {model.qualified!r}."
             ) from exc
         except ProviderRequestError as exc:
             raise ConfigurationError(
                 f"The {provider.display_name} API rejected the access check for "
-                f"{model.qualified!r}: {exc}"
+                f"{model.qualified!r}."
             ) from exc
 
 
@@ -392,6 +404,7 @@ def _generate_with_metadata(
     metadata_file: Path | None,
     reviewer_name: str,
     pass_id: str,
+    counted_input_tokens: int | None = None,
 ) -> GenerationResult:
     """Record each attempt before parsing/retry decisions discard response details."""
     started = time.monotonic()
@@ -404,11 +417,12 @@ def _generate_with_metadata(
         "effort": request.effort,
         "reasoning": request.reasoning,
         "max_tokens": request.output_limit,
+        "counted_input_tokens": counted_input_tokens,
     }
     try:
         response = provider.generate(request)
     except BaseException as exc:
-        # No final response is available after a transport or SDK parsing failure.
+        # A transport or parsing failure can still have partial or final metadata.
         # Record the error type, not an exception string that might contain credentials.
         # BaseException, so an interrupted attempt says so instead of logging a bare record.
         record.update(
@@ -427,7 +441,7 @@ def _generate_with_metadata(
 
 
 def _open_nofollow(path: Path, flags: int) -> int:
-    """Open a pipeline-managed file for writing, refusing a symlink at *path*.
+    """Open a pipeline-managed file, refusing a symlink at *path*.
 
     O_NOFOLLOW refuses a symlink planted after the pre-flight check, atomically. Windows
     lacks it, and is left with the pre-flight check alone.
@@ -461,23 +475,31 @@ def _confirm(assume_yes: bool) -> bool:
         return True
     if not sys.stdin.isatty():
         raise ConfigurationError(
-            "Refusing to start a paid run without confirmation: stdin is not a terminal. "
+            "Refusing to send a remote request without confirmation. Stdin is not a terminal. "
             "Pass --yes to run non-interactively."
         )
     print("Continue? (y/N)")
     return input().strip().lower() in ("y", "yes")
 
 
-def generate(provider, request, pass_id, metadata_file, save_response):
+def generate(
+    provider, request, pass_id, metadata_file, save_response, *, counted_input_tokens=None
+):
     """Keep every provider return, including a truncated attempt before retrying."""
 
     def attempt(actual):
         try:
             response = _generate_with_metadata(
-                provider, actual, metadata_file, request.output_schema.__name__, pass_id
+                provider,
+                actual,
+                metadata_file,
+                request.output_schema.__name__,
+                pass_id,
+                # The retry uses a different effort. Its payload was never measured.
+                counted_input_tokens if actual == request else None,
             )
         except ProviderError as exc:
-            if exc.raw_text is not None:
+            if exc.raw_text is not None or exc.response_metadata is not None:
                 save_response(
                     actual,
                     GenerationResult(
@@ -490,8 +512,7 @@ def generate(provider, request, pass_id, metadata_file, save_response):
 
     actual = request
     response, receipt = _call_with_retry(lambda: attempt(actual))
-    lower = provider.retry_effort(actual)
-    if response.truncated and lower is not None:
+    if response.truncated and (lower := provider.retry_effort(actual)) is not None:
         actual = replace(actual, effort=lower)
         response, receipt = _call_with_retry(lambda: attempt(actual))
     if (
@@ -503,89 +524,189 @@ def generate(provider, request, pass_id, metadata_file, save_response):
     return response, actual, receipt
 
 
-def print_costs(request_token_counts, max_tokens, prompts):
-    token_totals = {model: sum(counts) for model, counts in request_token_counts.items()}
-    call_counts = {model: len(counts) for model, counts in request_token_counts.items()}
+def _usd(value: float) -> str:
+    if 0 < value < 0.01:
+        return f"${value:.8f}".rstrip("0")
+    return f"${value:,.2f}"
 
-    def pricing_for(model: ModelRef):
-        return provider_type(model.provider).pricing(model.model)
 
-    total_input = sum(token_totals.values())
-    unpriced = sorted(model for model in token_totals if pricing_for(model) is None)
-    input_cost = sum(
-        tokens / 1e6 * pricing.input_rate(tokens)
-        for model, requests in request_token_counts.items()
-        if (pricing := pricing_for(model)) is not None
-        for tokens in requests
-    )
-    max_output_cost = sum(
-        max_tokens / 1e6 * pricing.output_rate(tokens)
-        for model, requests in request_token_counts.items()
-        if (pricing := pricing_for(model)) is not None
-        for tokens in requests
-    )
-    max_output_cost_with_retries = max_output_cost * MAX_ATTEMPTS_PER_CALL
+def _print_total(label: str, amount: float, priced: int, total: int) -> None:
+    if priced == total:
+        print(f"[bold]{label}: {_usd(amount)}[/bold]")
+    elif priced:
+        print(f"[bold]{label} unknown.[/bold] Priced subtotal for {priced}/{total}: {_usd(amount)}")
+    else:
+        print(f"[bold]{label} unknown.[/bold] No priced attempts.")
 
-    print("\n[bold]Input tokens by qualified model (no assumed cache hits):[/bold]")
-    for model, count in token_totals.items():
-        pricing = pricing_for(model)
-        if pricing is None:
-            print(f"  {model.qualified}: {count:,} tokens [yellow](pricing unknown)[/yellow]")
-            continue
-        requests = request_token_counts[model]
-        model_input_cost = sum(tokens / 1e6 * pricing.input_rate(tokens) for tokens in requests)
-        cache = ""
-        if pricing.cache_read is not None:
-            cache_read_cost = sum(
-                tokens / 1e6 * pricing.cache_read_rate(tokens) for tokens in requests
-            )
-            cache = f" (cached reads: ${pricing.cache_read}/M base = ${cache_read_cost:.2f})"
-        if pricing.cache_write is not None:
-            cache += f" (cache writes: ${pricing.cache_write}/M base)"
-        long_context = ""
-        if pricing.long_context_threshold is not None:
-            long_context = (
-                f"; requests above {pricing.long_context_threshold:,} input tokens use "
-                f"{pricing.long_context_input_multiplier:g}x input and "
-                f"{pricing.long_context_output_multiplier:g}x output rates"
-            )
+
+def print_costs(requests: list[tuple[GenerationRequest, int, bool]]) -> None:
+    """Break down measured payloads and provisional downstream requests separately."""
+    if not requests:
+        print("No pending requests.")
+        return
+    groups = defaultdict(list)
+    for request, tokens, projected in requests:
+        groups[projected, request.model].append((request, tokens))
+
+    print("\n[bold]Remote input token counts[/bold]")
+    priced = eligible = priced_retries = 0
+    inputs = outputs = cache_writes = cache_reads = retries = 0.0
+    known_reads = known_writes = True
+    for (projected, model), calls in sorted(groups.items()):
+        adapter = provider_type(model.provider)
+        rates = adapter.pricing(model.model)
+        tokens = sum(count for _, count in calls)
+        label = "Projected" if projected else "Measured"
+        count_label = "1 call" if len(calls) == 1 else f"{len(calls)} calls"
         print(
-            f"  {model.qualified}: {count:,} tokens @ ${pricing.input}/M base = "
-            f"${model_input_cost:.2f}{cache}{long_context}"
+            f"  {label} {escape(model.qualified)}: {count_label}, {tokens:,} tokens"
+            + (" [yellow](pricing unknown)[/yellow]" if rates is None else "")
         )
-    print(f"  Total input: {total_input:,} tokens")
+        if rates and rates.long_context_threshold is not None:
+            over = sum(rates.uses_long_context_pricing(count) for _, count in calls)
+            print(
+                f"    {over} above {rates.long_context_threshold:,} tokens "
+                f"({rates.long_context_input_multiplier:g}x input and cache, "
+                f"{rates.long_context_output_multiplier:g}x output)"
+            )
+        for request, count in calls:
+            retry = adapter.retry_effort(request) is not None
+            eligible += retry
+            if rates is None:
+                continue
+            priced += 1
+            base = count * rates.input_rate(count) / 1e6
+            output = request.output_limit * rates.output_rate(count) / 1e6
+            inputs += base
+            outputs += output
+            read_rate, write_rate = rates.cache_read_rate(count), rates.cache_write_rate(count)
+            if read_rate is None:
+                known_reads = False
+            else:
+                cache_reads += count * read_rate / 1e6
+            if write_rate is None:
+                known_writes = False
+            else:
+                cache_writes += count * write_rate / 1e6
+            if retry:
+                retries += base + output
+                priced_retries += 1
 
-    if unpriced:
+    print(f"Eligible for one truncation retry: {eligible}/{len(requests)}.")
+    if priced:
+        print("[bold]Standard-rate scenarios for priced calls, excluding transport retries[/bold]")
+        print(f"  Uncached input: {_usd(inputs)}")
+        print(f"  All input at cache read rates: {_usd(cache_reads) if known_reads else 'unknown'}")
         print(
-            "\n[yellow]Pricing unknown for: "
-            + ", ".join(model.qualified for model in unpriced)
-            + ". Token counts are complete, but the cost figures below exclude those "
-            "models. Check the relevant provider's current pricing page.[/yellow]"
+            f"  All input at cache write rates: {_usd(cache_writes) if known_writes else 'unknown'}"
+        )
+        print(f"  Output at requested token limits: {_usd(outputs)}")
+        if priced_retries:
+            print(
+                f"  Extra for priced retries ({priced_retries}) at the same input counts "
+                f"and output limits, uncached: {_usd(retries)}"
+            )
+    _print_total("Uncached total at output limits", inputs + outputs, priced, len(requests))
+    if eligible:
+        _print_total(
+            "Total including eligible retries",
+            inputs + outputs + retries,
+            priced + priced_retries,
+            len(requests) + eligible,
         )
 
-    label = "Estimated input cost (no cache)"
-    if unpriced:
-        label += ", priced models only"
-    print(f"[bold green]{label}: ${input_cost:.2f}[/bold green]")
-    no_thinking = sum(1 for r in prompts.reviewers.values() if not r.thinking)
-    print(
-        f"[bold green]Max output cost: ${max_output_cost:.2f}[/bold green]  "
-        f"(a ceiling nobody reaches: it assumes all {sum(call_counts.values())} calls "
-        f"emit the full {max_tokens:,} output tokens, and {no_thinking} of "
-        f"{len(prompts.reviewers)} reviewers have reasoning disabled. --max-tokens is "
-        "headroom against truncation, not expected spend)"
-    )
-    print(
-        f"[bold green]Max output cost if every retry-eligible call truncates: "
-        f"${max_output_cost_with_retries:.2f}[/bold green]  "
-        f"(the conservative application ceiling allows up to {MAX_ATTEMPTS_PER_CALL} "
-        "attempts per logical call)"
-    )
-    print(
-        f"[bold green]Max total cost: ${input_cost + max_output_cost:.2f}[/bold green] "
-        f"to [bold green]${input_cost * MAX_ATTEMPTS_PER_CALL + max_output_cost_with_retries:.2f}"
-        f"[/bold green] with retries"
-    )
+
+def _recorded_usage(
+    line: str,
+) -> tuple[GenerationUsage, float | None, int | None, float | None] | None:
+    """Keep unknown or provisional attempts out of every measured subtotal."""
+    try:
+        record = json.loads(line)
+    except ValueError:
+        return None
+    if not isinstance(record, dict) or record.get("error_type") == ProviderStreamError.__name__:
+        return None
+    metadata = record.get("response")
+    provider = record.get("provider")
+    if not isinstance(metadata, dict) or not isinstance(provider, str):
+        return None
+    adapter = PROVIDER_TYPES.get(provider)
+    if adapter is None:
+        return None
+    usage = adapter.usage(metadata)
+    if usage is None or usage.input_tokens is None or usage.output_tokens is None:
+        return None
+    # Only the confirmed model can price the return. The requested model prices
+    # the pre-call scenario, which can differ even when the token counts agree.
+    actual, requested = metadata.get("model"), record.get("model")
+    rates = adapter.pricing(actual) if isinstance(actual, str) else None
+    cost = rates.cost(usage) if rates else None
+    count, limit = record.get("counted_input_tokens"), record.get("max_tokens")
+    count = count if type(count) is int and count >= 0 else None
+    planned = adapter.pricing(requested) if isinstance(requested, str) else None
+    estimate = None
+    if planned and count is not None and type(limit) is int and limit > 0:
+        estimate = planned.cost(GenerationUsage(count, limit))
+    return usage, cost, count, estimate
+
+
+def print_usage(metadata_file: Path) -> None:
+    """Compare exact recounts with provider usage, including failed and retried attempts."""
+    attempts = known = priced = matched = compared = 0
+    inputs = outputs = reads = writes = counted = reported = 0
+    subtotal = estimated = observed = 0.0
+    assumed_cache = False
+    try:
+        fd = _open_nofollow(metadata_file, os.O_RDONLY)
+        with os.fdopen(fd, encoding="utf-8") as log:
+            for line in log:
+                attempts += 1
+                counters = _recorded_usage(line)
+                if not counters:
+                    continue
+                usage, cost, count, estimate = counters
+                known += 1
+                inputs += usage.input_tokens
+                outputs += usage.output_tokens
+                reads += usage.cached_input_tokens or 0
+                writes += usage.cache_write_input_tokens or 0
+                assumed_cache |= None in (usage.cached_input_tokens, usage.cache_write_input_tokens)
+                if count is not None:
+                    matched += 1
+                    counted += count
+                    reported += usage.input_tokens
+                if cost is not None:
+                    subtotal += cost
+                    priced += 1
+                    if estimate is not None:
+                        compared += 1
+                        estimated += estimate
+                        observed += cost
+    except (OSError, UnicodeError, OverflowError, RecursionError):
+        print("[yellow]Recorded usage unavailable. Total unknown.[/yellow]")
+        return
+    if not attempts:
+        return
+    if known:
+        print(
+            f"Recorded usage ({known}/{attempts}): {inputs:,} input "
+            f"({reads:,} cache reads, {writes:,} writes), {outputs:,} output tokens."
+        )
+    else:
+        print(f"Final usage unavailable for all attempts ({attempts}).")
+    if assumed_cache:
+        print("Unreported cache counts are assumed to be zero.")
+    if matched:
+        print(
+            f"Input recounts ({matched} matched): {counted:,} counted, "
+            f"{reported:,} recorded ({reported - counted:+,})."
+        )
+    if compared:
+        print(
+            f"Matched cost comparison ({compared}/{matched} priced): {_usd(estimated)} "
+            f"uncached at output limits, {_usd(observed)} at recorded usage."
+        )
+    _print_total("Recorded standard-rate total", subtotal, priced, attempts)
 
 
 def run_pipeline(
@@ -598,6 +719,7 @@ def run_pipeline(
     assume_yes=False,
     split=SplitLevel.SECTION,
     prior_leads=None,
+    refresh_synthesis=False,
 ):
     from .workflow import configuration_errors, run
 
@@ -613,6 +735,7 @@ def run_pipeline(
             assume_yes,
             False,
             prior_leads,
+            refresh_synthesis=refresh_synthesis,
         )
 
 
@@ -625,7 +748,9 @@ def run_dry_run(
     effort=DEFAULT_EFFORT,
     split=SplitLevel.SECTION,
     prior_leads=None,
+    refresh_synthesis=False,
 ):
+    """Request remote counts via the supplied providers. The CLI's --dry-run is offline."""
     from .workflow import configuration_errors, run
 
     with configuration_errors():
@@ -640,4 +765,5 @@ def run_dry_run(
             False,
             True,
             prior_leads,
+            refresh_synthesis=refresh_synthesis,
         )

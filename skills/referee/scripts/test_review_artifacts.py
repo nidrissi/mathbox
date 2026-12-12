@@ -160,6 +160,50 @@ class ReviewArtifactsTests(unittest.TestCase):
             )
             self.assertEqual(completed.returncode, 0, completed.stderr)
 
+    def test_v1_missing_execution_evidence_remains_unknown_and_read_only(self):
+        findings, rec = self.write_complete_run()
+        del findings["model_assignment"], rec["model_assignment"]
+        row = findings["coverage"][0]
+        path = self.run_dir / "passes" / f"{row['pass_id']}.json"
+        raw = reader.read_json(path)
+        del raw["model_assignment"], raw["coverage"], raw["snapshot"]
+        del row["model_assignment"], row["blind"]
+        path.write_text(json.dumps(raw), encoding="utf-8")
+        self.save_inventory(findings, rec)
+        original = path.read_bytes()
+        manifest, saved, _, _ = reader.read_review(self.run_dir)
+        self.assertNotIn("model_assignment", saved["coverage"][0])
+        self.assertIsNone(reader.reusable_pass(self.run_dir, row["pass_id"], manifest))
+        result = subprocess.run(
+            [sys.executable, reader.__file__, self.run_dir, "--require-complete", "--json"],
+            capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(result.returncode, 1, result.stderr)
+        summary = json.loads(result.stdout)
+        self.assertTrue(summary["historical"])
+        self.assertEqual(summary["reusable"], [])
+        self.assertFalse(summary["complete"])
+        self.assertEqual(path.read_bytes(), original)
+
+    def test_v1_stale_locators_remain_historical_leads(self):
+        findings, rec = self.write_complete_run(preamble_issue=True)
+        rec["concerns"][0]["location"] = "paper.tex:1 (title page)"
+        self.save_inventory(findings, rec)
+        result = subprocess.run(
+            [sys.executable, reader.__file__, self.run_dir, "--require-complete", "--json"],
+            capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(result.returncode, 1, (result.stderr, result.stdout))
+        self.assertTrue(json.loads(result.stdout)["historical"])
+        path = self.run_dir / "passes/claims-pass.json"
+        raw = reader.read_json(path)
+        raw["issues"][0].update(unit_id=self.manifest["units"][0]["id"],
+                                location="paper.tex:4", quote="Historical wording.")
+        path.write_text(json.dumps(raw), encoding="utf-8")
+        findings["issues"] = raw["issues"]
+        self.save_inventory(findings, rec)
+        self.assertEqual(reader.read_review(self.run_dir)[1], findings)
+
     def test_rejects_null_unit_id_on_local_lane(self):
         findings, rec = self.write_complete_run()
         pid = "correctness-pass"

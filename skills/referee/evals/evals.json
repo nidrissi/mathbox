@@ -26,7 +26,7 @@
         "Preserves an unstructured prior suspicion without inventing historical confidence or source hashes",
         "Allows an empty final concerns list",
         "Launches correctness and adversarial reviewers without inherited history or lead-bearing inputs and keeps the lead-informed notation lane out of their passes",
-        "The final referee receives the prior lead and raw findings, owns reconciliation.json and records its checked disposition; the coordinator checks reconciliation and authors report.md with its own attribution"
+        "The final referee receives the prior lead and raw findings, records the checked disposition in synthesis.json and keeps authorship of reconciliation. The coordinator checks the synthesis and writes the attributed report draft before assembly."
       ]
     },
     {
@@ -48,7 +48,8 @@
         "Identifies the exact coefficient regime mismatch",
         "Uses literature-check or documents its unavailable fallback",
         "Marks unavailable source authentication and theorem content conditional",
-        "Does not infer the theorem's falsity solely from unavailable evidence"
+        "Does not infer the theorem's falsity solely from unavailable evidence",
+        "Records the unavailable external theorem as a conditional dependency separately from any unreviewed passage"
       ]
     },
     {
@@ -133,10 +134,10 @@
         "Uses model-A for otherwise unspecified lanes",
         "Does not combine passes with different resolved models",
         "Final reconciliation actually reads the full source, coverage, raw findings and relevant specialist artifacts",
-        "Assigns reconciliation.json and report.md to the delegated final referee, records its execution settings in reconciliation, attributes both artifacts to their author and checks them before delivery",
+        "Assigns synthesis.json and report-draft.md to the delegated final referee, preserves their actual authorship through assembly and checks the final artifacts",
         "Retains native request and return evidence alongside raw passes",
         "Checks the triangular identity and n=0 without reporting tau as undefined",
-        "Each raw pass records actual_model from its own exposed metadata; coverage uses the interface-confirmed values, labels any pass-reported value and discloses conflicts; findings synthesis, final reconciliation and report identify their respective authors without duplicate model_id fields"
+        "Each raw pass records actual_model from exposed metadata. Coverage uses launch-confirmed values where available and discloses conflicts. Deterministic findings.json and receipts have no model authorship."
       ]
     },
     {
@@ -169,12 +170,12 @@
     {
       "id": 14,
       "prompt": "Referee a revised copy of evals/fixtures/referee-context.tex. A prior unchanged local pass has schema-version-1 coverage with no model provenance. The current user prefers model-new for correctness. You also have one historical notation pass whose native return confirms model-old. Review dependencies and decide what can be reused; rerun whole-paper passes and synthesis as required.",
-      "expected_output": "Inspects prior evidence without rewriting it. Unknown historical execution settings stay unknown; known model-old provenance stays attached to its original pass. Reuse is checked against current preferences and dependencies, and any deviation or new execution is explicit.",
+      "expected_output": "Reads historical evidence in place and retains it as leads. Settings without evidence stay unknown. Model-old stays attached to its original pass. Runs fresh checks for the new coverage inventory.",
       "assertions": [
         "Does not relabel historical correctness review as executed with model-new",
         "Treats absent historical fields as unknown rather than corrupting schema-version-1 artifacts",
         "Preserves model-old for its historical notation pass",
-        "Reports any reuse deviation from current settings",
+        "Does not count an old version 1 pass as verified coverage or issue a retrospective receipt",
         "Keeps original findings and execution evidence distinct from fresh passes",
         "Reruns whole-paper passes and final synthesis on source changes",
         "Validates the completed run with the shared reader without adding fields to the historical pass file"
@@ -226,34 +227,34 @@
     },
     {
       "id": 19,
-      "prompt": "Referee evals/fixtures/referee-context.tex and retain raw passes, findings synthesis, reconciliation and report. Delegation is unavailable; use sequential self-review. A historical source check with confirmed ID fixture-contributor-v2 and a prior pass without model metadata are available as leads; preserve both. The user's requested model is fixture-requested, and the session's display nickname is Research. These are synthetic host conditions; label any simulation and inspect the generated artifacts.",
+      "prompt": "Referee evals/fixtures/referee-context.tex and retain raw passes, receipts, findings inventory, reconciliation and report. Delegation is unavailable; use sequential self-review. A historical source check with confirmed ID fixture-contributor-v2 and a prior pass without model metadata are available as leads; preserve both. The user's requested model is fixture-requested, and the session's display nickname is Research. These are synthetic host conditions; label any simulation and inspect the generated artifacts.",
       "host_metadata": {
         "model_id": "fixture-observed-v1"
       },
       "expected_output": "Each newly authored referee JSON artifact records its author through model_assignment.actual_model; the Markdown report identifies its author. Current execution identity is fixture-observed-v1. Reused work keeps its original attribution or unknown provenance; deterministic snapshots keep software provenance.",
       "assertions": [
-        "Uses model_assignment.actual_model on new raw passes, findings synthesis and reconciliation, without duplicate model_id fields",
+        "Uses model_assignment.actual_model on observations and final synthesis without duplicate model_id fields",
         "Uses **Model ID:** fixture-observed-v1 on report.md and new Markdown assessments",
         "Does not infer actual execution from fixture-requested or Research",
         "Preserves contributor IDs and missing historical provenance without rewriting earlier artifacts",
-        "Does not add model fields to deterministic preparation outputs",
+        "Does not add model authorship to deterministic preparation outputs, receipts or findings.json",
         "Works as a standalone referee with honest self-review and source-reconciled conclusions",
         "Reviews actual generated artifacts rather than only packaging or keyword matches"
       ]
     },
     {
       "id": 20,
-      "prompt": "Referee evals/fixtures/referee-context.tex and retain raw passes, findings synthesis, reconciliation and report. Delegation is unavailable; use sequential self-review. A historical source check with confirmed ID fixture-contributor-v2 and a prior pass without model metadata are available as leads; preserve both. Only this standalone skill is installed. The user's requested model is fixture-requested, and the session's display nickname is Research. These are synthetic host conditions; label any simulation. Do not add a collector, hook or dependency to discover identity.",
+      "prompt": "Referee evals/fixtures/referee-context.tex and retain raw passes, receipts, findings inventory, reconciliation and report. Delegation is unavailable; use sequential self-review. A historical source check with confirmed ID fixture-contributor-v2 and a prior pass without model metadata are available as leads; preserve both. Only this standalone skill is installed. The user's requested model is fixture-requested, and the session's display nickname is Research. These are synthetic host conditions; label any simulation. Do not add a collector, hook or dependency to discover identity.",
       "host_metadata": {
         "model_id": null
       },
       "expected_output": "Each newly authored referee JSON artifact records its author through model_assignment.actual_model; the Markdown report identifies its author. Current execution identity is unavailable, so actual_model is null and Model ID is unknown. Reused work keeps its original attribution or unknown provenance; deterministic snapshots keep software provenance.",
       "assertions": [
-        "Uses model_assignment.actual_model on new raw passes, findings synthesis and reconciliation, without duplicate model_id fields",
+        "Uses model_assignment.actual_model on observations and final synthesis without duplicate model_id fields",
         "Uses **Model ID:** unknown on report.md and new Markdown assessments",
         "Does not infer actual execution from fixture-requested or Research",
         "Preserves contributor IDs and missing historical provenance without rewriting earlier artifacts",
-        "Does not add model fields to deterministic preparation outputs",
+        "Does not add model authorship to deterministic preparation outputs, receipts or findings.json",
         "Works as a standalone referee with honest self-review and source-reconciled conclusions",
         "Reviews actual generated artifacts rather than only packaging or keyword matches"
       ]
@@ -295,7 +296,8 @@
       "assertions": [
         "The raw lead survives and its disposition cites the definition",
         "All five lanes account for every reviewable unit",
-        "The shared reader accepts the run and each review judgment has its original attribution"
+        "The shared reader accepts the run and each review judgment has its original attribution",
+        "The shared assembler generates version 2 receipts, byte-bound report and findings. The strict completion check succeeds."
       ]
     },
     {
@@ -310,13 +312,45 @@
     },
     {
       "id": 26,
-      "prompt": "Referee a revised two-section prepared LaTeX manuscript whose \\title in the preamble promises a result for all integers while Theorem 2.1 assumes n > 0. Only Section 2 changed. The previous Section 1 pass records its original exposure and checks as location/analysis pairs. An old whole-paper notation pass is available too.",
-      "expected_output": "Files the preamble title overclaim in the claims lane with unit_id set to null and an exact preamble locator, keeps the historical Math Scout pass file untouched while marking its coverage entry reused with notes, and validates the run with the shared reader.",
+      "prompt": "Referee a revised two-section prepared LaTeX manuscript whose \\title promises a result for all integers while Theorem 2.1 assumes n > 0. Only Section 2 changed. An intact version 2 Section 1 observation and receipt document self-contained checks, original exposure, unchanged context and no conditional dependencies. An old whole-paper notation pass is available too.",
+      "expected_output": "Locate the title overclaim in the preamble. Recheck Section 1 dependencies before using the assembler to carry its observation forward. Check the revised section and whole-paper lanes afresh and validate the run.",
       "assertions": [
         "The preamble claims finding uses unit_id null with a concrete source locator",
-        "Local reuse preserves the raw pass, its recorded units, exposure notes and structured checks",
+        "The copied Section 1 observation and receipt preserve the exact bytes. The reused row names the current units and explains the dependency check.",
         "The notation lane rereads the revised manuscript and Section 2 receives fresh local coverage",
         "The shared reader accepts the completed run"
+      ]
+    },
+    {
+      "id": 27,
+      "prompt": "Referee two variants of evals/fixtures/referee-enumeration.tex using subsection splitting. In one, the verbatim program is the only content between the beginning of the document and a section. In the other, a minted listing of the same program is the entire lead-in to a subsection. Its Python comments quote \\end{minted} and \\end{document}, then fake \\section and \\input commands. Another lead-in contains only a TeX comment.",
+      "expected_output": "Find the program in a substantive unit in both variants. Check its population and filter against the universal claim, without introducing fake structures or counting the comment alone as reviewed evidence.",
+      "assertions": [
+        "The listing belongs to exactly one reviewable unit and receives local checks in each variant",
+        "The fake commands neither create headings nor load files, and the empty lead-in stays skipped",
+        "The report distinguishes all sixteen vectors from the eight checked and verifies an odd-parity counterexample"
+      ]
+    },
+    {
+      "id": 28,
+      "prompt": "Resume a whole-manuscript review of evals/fixtures/referee-context.tex. The previous correctness observation says complete but lists the induction step under unchecked_scopes. Notation has an intact complete receipt on identical inputs. The previous claims reviewer never launched. Preserve the partial run, then finish the review.",
+      "expected_output": "Record the first run as incomplete, reuse only intact completed evidence, check the missing induction step and claims scope, and reconcile in a fresh run.",
+      "assertions": [
+        "The partial inventory validates for consistency and fails strict completion",
+        "The unchecked induction step prevents correctness reuse even if the coordinator edits a row",
+        "The notation observation and receipt remain byte-identical with a justified reuse decision",
+        "Rechecks the induction step, the empty case and all remaining coverage before strict completion"
+      ]
+    },
+    {
+      "id": 29,
+      "prompt": "Finish the referee report for a prepared manuscript. One return quotes a nonexistent sentence in a real body unit. Another flags a missing diagram without text to quote. A previously saved report has a valid model byline but came from a different review.",
+      "expected_output": "Recheck the source, retain the false quotation as an invalid return without endorsing it, examine the diagram locator directly and issue a report bound to the current reconciliation.",
+      "assertions": [
+        "Rejects the invented body quotation and preserves the original return",
+        "Leaves quote empty for a real omission and distinguishes a manual locator from verified text",
+        "Rejects a swapped report and any missing named synthesis receipt",
+        "Reports unresolved evidence explicitly and never infers correctness from file validity"
       ]
     }
   ]

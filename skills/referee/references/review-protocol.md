@@ -99,15 +99,22 @@ comparison, an unchanged dashboard or an agent's confidence is not verification.
 
 ## Return format
 
-For a lane pass, write only your assigned `passes/<pass_id>.json`, or return the same content through a runner's structured channel (Math Scout then records the file), with `pass_id`, `issues` and `checks` (actual
-commands/derivations, inputs, reviewed units/context and partial/unreviewed scopes).
-Include `model_assignment` as specified for pass files in
-[output-contract.md](output-contract.md): copy the request fields from your
-briefing and take `actual_model` from execution metadata exposed in your own
-context, or `null`, following [attribution.md](attribution.md). Do not add a
-duplicate `model_id`.
-Use the assigned ID prefix for each issue; empty `issues` is valid.
-Each issue requires:
+Write only your assigned `passes/<pass_id>.json` using the observation in
+[output-contract.md](output-contract.md). A runner with a structured channel
+supplies its own IDs, scope and execution metadata. Return your actual checks,
+inputs, derivations and findings through that channel.
+
+Name every unexamined part of the assigned scope in `unchecked_scopes`. Any
+such gap makes the pass partial. List external dependencies that remain
+conditional in `conditional_dependencies`. A missing primary source leaves the
+theorem's applicability open even after the whole manuscript argument is read.
+Claim `self_contained` only if all checks and local conclusions depend entirely
+on the stated unit and supplied indexed context.
+
+In native returns copy the requested fields from the briefing. Follow
+[attribution.md](attribution.md) for actual settings. Use `null` for unknown
+settings. Use the assigned ID prefix for each issue. Empty `issues` is valid.
+An example issue follows.
 
 ```json
 {
@@ -130,8 +137,11 @@ The sample is illustrative, not evidence of a check. Copy `unit_id` exactly
 from the preparation manifest's `units[].id`, never from a unit's content
 `sha256`, or use `null` with a manual locator when no prepared units exist or a
 whole-paper finding lies in the preamble outside all prepared units.
-For a prepared preamble finding, give an exact quote or an original
-`path:line` locator that places it there. Use both when the quote repeats.
+For prepared runs copy the exact quote from the assigned unit or give an
+empty quote for a genuine absence. Include the original `path:line` where
+available. A preamble finding requires an exact quote or a source line
+placing it there. Use both when the quote repeats. Check a manual locator
+directly and disclose any unresolved evidence in synthesis.
 IDs must be unique within the run and `reviewer` equals `pass_id`. `lane` is one
 of `correctness`, `adversarial`, `exposition`, `notation`, `claims`, or
 `final-referee`; severity and confidence follow the shared protocol. `type` uses the
