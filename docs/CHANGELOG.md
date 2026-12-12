@@ -67,8 +67,10 @@ steps in [#43](https://github.com/nidrissi/mathbox/pull/43).
 - Experiment runs preserve declared results when publishing manifests and
   revalidate the published record. Publication requires hard link support
   and refuses to replace a concurrently created file. Manifest linkage and
-  validation reject symlinks, overlapping paths, incomplete runs and
-  noninteger exit statuses.
+  validation reject symlinks, overlapping paths and multiple names for one
+  file. A hard-linked input or log cannot count as a produced result. The
+  ledger also rejects incomplete runs and noninteger exit statuses.
+  [#43](https://github.com/nidrissi/mathbox/pull/43)
 - The package checks now reject malformed evaluation inputs and exercise
   cross-skill evidence exchange. Synthetic cases cover all eleven skills,
   multi-turn decisions and routing under explicit invocation policies.

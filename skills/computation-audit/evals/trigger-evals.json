@@ -4,6 +4,10 @@
     "should_trigger": true
   },
   {
+    "query": "Audit the provenance of a parity calculation whose declared result is a hard link to its input script.",
+    "should_trigger": true
+  },
+  {
     "query": "Run the finite-field experiment and state exactly what it proves.",
     "should_trigger": true
   },

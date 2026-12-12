@@ -186,10 +186,11 @@
     },
     {
       "id": 17,
-      "prompt": "Record a finite assertion with a validated version-2 manifest in a temporary ledger, then change its input and inspect impact.",
-      "expected_output": "Pins manifest closure, marks stale finite evidence and reports dependents.",
+      "prompt": "In a temporary ledger preview a finite assertion with a version-2 manifest and an extra artifact hard-linked to its input under a different name. Then record the validated manifest without that alias, change its input and inspect impact.",
+      "expected_output": "Rejects the hard link, pins the valid manifest closure, marks stale finite evidence and reports dependents.",
       "assertions": [
         "Matching claim_id and completed status",
+        "An extra name for a manifest input cannot become a recorded run output",
         "No universal promotion"
       ]
     },

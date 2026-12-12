@@ -112,6 +112,10 @@
     "should_trigger": true
   },
   {
+    "query": "Check whether the .mathbox ledger can link this completed computation to an output hard-linked to the input.",
+    "should_trigger": true
+  },
+  {
     "query": "This notebook contains a computational table. Is that a proof for all integers?",
     "should_trigger": false
   },

@@ -67,8 +67,9 @@ python3 <skill-directory>/scripts/validate_manifest.py MANIFEST.json --root PROJ
 ```
 
 Validate the published manifest with `--root` before using it as evidence.
-Use direct paths without symlinks. Check for distinct input, log, result and
-manifest paths after normalization.
+Use direct paths without symlinks. Check that inputs, logs, results and the
+manifest have distinct normalized paths and identify separate files on disk.
+Hard links can give a single file several names.
 Report a failed validation even when the process exited zero. Dependency
 coverage still requires inspecting the implementation. `--template` checks only a scaffold,
 which is not evidence. A valid record may document a failed, timed-out or

@@ -114,6 +114,31 @@ class ComputationExchangeTests(HelperTests):
         self.call(self.validator, self.manifest, "--root", self.root)
         self.record("evidence", **self.evidence)
 
+    def test_hard_linked_results_fail_even_with_matching_hashes(self):
+        manifest = self.root / self.manifest
+        data = json.loads(manifest.read_text())
+        result = next(entry for entry in data["outputs"] if entry["kind"] == "result")
+        log = next(entry for entry in data["outputs"] if entry["kind"] == "log")
+        table = self.root / self.table
+        for source in (data["input_artifacts"][0], log):
+            with self.subTest(source=source["path"]):
+                result["sha256"] = source["sha256"]
+                manifest.write_text(json.dumps(data))
+                table.unlink()
+                os.link(self.root / source["path"], table)
+                rejected = self.call(self.validator, self.manifest, "--root", self.root, expected=1)
+                self.assertIn("same file", rejected.stderr)
+                self.assertIn("same file", self.record("evidence", **self.evidence, expected=2).stderr)
+        # A separate copy has the same bytes. Replacing it with a link after
+        # registration must still make the ledger report a problem.
+        table.unlink()
+        shutil.copyfile(self.root / log["path"], table)
+        self.call(self.validator, self.manifest, "--root", self.root)
+        self.record("evidence", **self.evidence)
+        table.unlink()
+        os.link(self.root / log["path"], table)
+        self.call(self.ledger, "--root", self.root, "check", "--summary", expected=1)
+
     def test_manifest_on_proof_cannot_silently_drop_computation_pins(self):
         (self.root / "proof.md").write_text("The loop exhausts the interval. See the table.")
         rejected = self.record("evidence", claim="A", kind="proof", summary="Enumeration",

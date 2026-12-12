@@ -384,9 +384,11 @@ The manifest must have the same `claim_id`, a completed run with integer
 `input_artifacts`, and nonempty `outputs`. Every declared path must be
 project-relative, inputs must
 retain equal before/after hashes, and the manifest, inputs and outputs must
-have distinct paths after lexical normalization. The
-ledger copies and checks those pins whenever status is projected. It does not
-validate the manifest's broader execution or mathematical schema; run the
+have distinct paths after lexical normalization. The ledger checks file
+identity at registration, when linking a run result and at the effective
+pin locations when projecting status. An extra artifact that hard-links an
+input under another name cannot establish a run output. Separate files may
+have identical bytes. To check the broader execution and mathematical schema, run the
 computation-audit validator first. Result outputs require `declared_results`
 matching those paths exactly. Older or incomplete manifests can still be
 pinned as ordinary artifacts, but do not gain automatic dependency closure.

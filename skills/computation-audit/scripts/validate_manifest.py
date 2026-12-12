@@ -55,6 +55,12 @@ def file_hash(path):
     return digest.hexdigest()
 
 
+def file_identity(path):
+    """Compare names for the same on-disk file, independently of its bytes."""
+    info = path.stat()
+    return info.st_dev, info.st_ino
+
+
 def safe_project_path(root, name, *, allow_symlinks=False):
     """Resolve a relative artifact path without allowing it to escape root."""
     if not safe_relative_name(name):
@@ -143,7 +149,7 @@ def legacy_limits(obj, root=None, manifest_path=None):
 
 
 def validate_path_roles(obj, root, manifest_path):
-    """Compare v2 paths using the same lexical normalization as the runner and ledger."""
+    """Check normalized v2 paths and, when available, the files they identify."""
     errors = []
 
     def paths(values, label):
@@ -190,12 +196,15 @@ def validate_path_roles(obj, root, manifest_path):
     for path in sorted(declared & (outputs - results)):
         errors.append(f"declared results cannot also be logs or unclassified outputs: {path}")
     files = outputs | declared | pinned
+    identities = {}
     if manifest_path is not None and root is not None:
         project = Path(root).resolve()
         try:
             manifest = checked_manifest_path(root, manifest_path)
         except ValueError as exc:
             return errors + [str(exc)]
+        if manifest.is_file():
+            identities[file_identity(manifest)] = manifest
         if manifest.is_relative_to(project):
             name = manifest.relative_to(project)
             if name in files:
@@ -204,6 +213,15 @@ def validate_path_roles(obj, root, manifest_path):
     for name in sorted(files):
         if any(parent in files for parent in name.parents):
             errors.append(f"artifact cannot be below another file: {name}")
+    if root is not None:
+        # A failed run can describe an invalid result without pinning it as output.
+        for name in sorted(pinned | outputs):
+            path = safe_project_path(Path(root), str(name))
+            if path is None or not path.is_file():
+                continue  # Reported by the hash checks.
+            other = identities.setdefault(file_identity(path), name)
+            if other != name:
+                errors.append(f"artifacts refer to the same file: {other} and {name}")
 
     directory = obj.get("output_directory")
     if directory is not None:

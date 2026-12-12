@@ -517,7 +517,7 @@ class JournalTests(unittest.TestCase):
         self.assertEqual(view["claims"]["A"]["dependencies"], [])
         self.assertEqual(list(view["claims"]["A"]["evidence"]), [unrelated])
 
-    def computation_with_repeated_input(self):
+    def computation_with_repeated_input(self, artifact="./proof.md"):
         self.post(claim())
         self.post(self.launch())
         source = file_hash(self.root / "proof.md")
@@ -526,7 +526,23 @@ class JournalTests(unittest.TestCase):
             "input_artifacts": [{"path": "proof.md", "sha256": source, "sha256_after": source}],
             "outputs": [{"path": "table.txt", "kind": "result", "sha256": file_hash(self.root / "table.txt")}],
             "declared_results": ["table.txt"]})
-        return self.post(computation(artifacts=[{"path": "./proof.md"}], manifest={"path": "manifest.json"}))
+        return self.post(computation(artifacts=[{"path": artifact}], manifest={"path": "manifest.json"}))
+
+    def test_hard_link_cannot_disguise_a_manifest_input_as_produced_evidence(self):
+        self.upgrade()
+        (self.root / "alias.txt").hardlink_to(self.root / "proof.md")
+        with self.assertRaisesRegex(LedgerError, "same file"):
+            self.computation_with_repeated_input("alias.txt")
+
+    def test_run_link_rechecks_input_identity_after_recording_the_computation(self):
+        self.upgrade()
+        table, source = self.root / "table.txt", self.root / "proof.md"
+        table.write_bytes(source.read_bytes())
+        eid = self.computation_with_repeated_input()
+        table.unlink()
+        table.hardlink_to(source)
+        with self.assertRaisesRegex(LedgerError, "same file"):
+            self.post(result(evidence=[eid], artifacts=[{"path": "table.txt"}]))
 
     def test_repeated_manifest_input_cannot_suggest_legacy_output(self):
         self.computation_with_repeated_input()

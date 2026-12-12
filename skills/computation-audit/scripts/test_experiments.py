@@ -176,6 +176,29 @@ class ExperimentTests(unittest.TestCase):
         self.assertEqual(invalid["run"]["status"], "result-invalid")
         self.assertEqual(invalid["run"]["invalid_results"], ["runs/two/a-directory"])
 
+    def test_duplicate_input_by_hard_link_is_rejected_before_launch(self):
+        os.link(self.code, self.root / "alias.py")
+        with self.assertRaisesRegex(ValueError, "input listed more than once"):
+            execute(self.args(input=["run.py", "alias.py"]))
+        self.assertFalse((self.root / "runs").exists())
+
+    def test_hard_link_to_input_is_recorded_as_invalid_result(self):
+        target = "runs/one/results.txt"
+        self.code.write_text(f"import os\nos.link('run.py', {target!r})\n")
+        manifest, path = execute(self.args(result=[target]))
+        self.assertTrue(self.code.samefile(self.root / target))
+        self.assertEqual(manifest["run"]["status"], "result-invalid")
+        self.assertEqual(manifest["run"]["invalid_results"], [target])
+        self.assertNotIn(target, [entry["path"] for entry in manifest["outputs"]])
+        self.assertEqual(validate(json.loads(path.read_text()), root=self.root, manifest_path=path), [])
+
+    def test_manifest_copy_cannot_share_a_file_with_an_artifact(self):
+        manifest, _ = execute(self.args())
+        with tempfile.TemporaryDirectory(dir=self.root.parent) as folder:
+            external = Path(folder) / "copy.json"
+            os.link(self.code, external)
+            self.assertIn("same file", "; ".join(validate(manifest, root=self.root, manifest_path=external)))
+
     def test_result_paths_cannot_escape_or_collide_with_runner_files(self):
         for result in (["result.json"], ["runs/one/stdout.txt"], ["runs/one/manifest.json"],
                        ["runs/one/stderr.txt/table"], ["runs/one/./manifest.json/table"],

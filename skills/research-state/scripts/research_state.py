@@ -287,6 +287,22 @@ def evidence_output_pins(event):
     return candidates - inputs
 
 
+def check_computation_files(root, locations, overlays):
+    """Keep distinct computation paths separate, including extra evidence artifacts."""
+    seen = {}
+    for original, name in locations:
+        original = pinned_path(original)
+        if overlays is not None and name in overlays:
+            continue  # Deferred files get their own inodes when committed.
+        try:
+            info = inside(root, name).stat()
+        except FileNotFoundError:
+            continue  # Pinning and freshness checks report missing files separately.
+        other = seen.setdefault((info.st_dev, info.st_ino), original)
+        # A repeated reference to the same input is excluded by evidence_output_pins.
+        require(other == original, f"computation artifacts refer to the same file: {other} and {original}")
+
+
 def relocation_pins(state, payload):
     """Validate exact prior pins and explicit per-pin replacements, without file I/O.
 
@@ -873,7 +889,7 @@ class Ledger:
         # One stored spelling per file, so later path lookups compare like with like.
         return dict(artifact, path=name, sha256=actual)
 
-    def pin_computation_manifest(self, artifact, claim, overlays=None):
+    def pin_computation_manifest(self, artifact, claim, overlays=None, *, artifacts=()):
         """Pin a manifest plus the exact input/output closure it declares.
 
         This intentionally checks only ledger linkage and file hashes. The
@@ -932,6 +948,8 @@ class Ledger:
                 "declared_results must match all result-kind outputs, with no extras")
         paths = [pinned["path"]] + [entry["path"] for entry in pinned_inputs + pinned_outputs]
         require(len(paths) == len(set(paths)), "manifest artifact paths must be unique")
+        paths.extend(entry["path"] for entry in artifacts)
+        check_computation_files(self.root, ((name, name) for name in paths), overlays)
         return pinned, pinned_inputs, pinned_outputs
 
     def prepare_event(self, proposal, state, overlays=None, cache=None):
@@ -974,7 +992,7 @@ class Ledger:
             p["artifacts"] = [self.pin(a, overlays) for a in p.get("artifacts", [])]
             if p.get("kind") == "computation" and "manifest" in p:
                 p["manifest"], p["manifest_inputs"], p["manifest_outputs"] = \
-                    self.pin_computation_manifest(p["manifest"], p["claim"], overlays)
+                    self.pin_computation_manifest(p["manifest"], p["claim"], overlays, artifacts=p["artifacts"])
             p["snapshot"] = snapshot(state["claims"], p["claim"])
             if p.get("kind") == "proof" and state["semantics"] == V2:
                 check_proof_inputs(self.root, state, strings(p, "requires"), overlays, cache)
@@ -989,6 +1007,17 @@ class Ledger:
             require(isinstance(p.get("artifacts", []), list),
                     "run result artifacts must be a list")
             p["artifacts"] = [self.pin(a, overlays) for a in p.get("artifacts", [])]
+            if state["semantics"] == V2:
+                # The files may have been relinked since the evidence was recorded.
+                for target in strings(p, "evidence"):
+                    linked = state["evidence"].get(target)
+                    if linked and linked["payload"].get("manifest_inputs"):
+                        paths = [(pin["path"], pin_location(state, pin)["effective_path"])
+                                 for pin in pin_references(linked)]
+                        outputs = evidence_output_pins(linked)
+                        paths.extend((a["path"], a["path"]) for a in p["artifacts"]
+                                     if (a["path"], a["sha256"]) in outputs)
+                        check_computation_files(self.root, paths, overlays)
         number = len(state["events"]) + 1
         event.update(event_id=f"E{number:06d}",
                      created_at=datetime.now(timezone.utc).isoformat(),
@@ -1439,8 +1468,14 @@ def resolved(root, state, pin, overlays=None, cache=None):
 
 
 def artifact_issues(root, state, event, overlays=None, cache=None):
-    return [issue for pin in pin_references(event)
-            for issue in resolved(root, state, pin, overlays, cache)["issues"]]
+    pins = [resolved(root, state, pin, overlays, cache) for pin in pin_references(event)]
+    issues = [issue for pin in pins for issue in pin["issues"]]
+    if not issues and any(pin["slot"] == "manifest" for pin in pins):
+        try:
+            check_computation_files(root, ((p["path"], p["effective_path"]) for p in pins), overlays)
+        except (OSError, LedgerError) as exc:
+            issues.append(str(exc))
+    return issues
 
 
 def claim_contract_issues(root, state, claim, overlays=None, cache=None):

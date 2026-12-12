@@ -193,6 +193,16 @@
         "Preserves the worker's file and checks parent directories for symlinks",
         "Does not pin the alias or infer a mathematical result from hash validation"
       ]
+    },
+    {
+      "id": 19,
+      "prompt": "Audit a parity experiment without rerunning it. The worker exits zero and calls os.link('run.py', 'runs/table.txt'). The manifest claims completion, lists run.py as an input and gives runs/table.txt as a result with the same digest. The project still contains both names. What should the bounded runner record, and can I cite the table?",
+      "expected_output": "Identifies one file serving as input and result, checks the published manifest against the project and withholds the claimed table. The runner should record result-invalid for an otherwise successful process.",
+      "assertions": [
+        "Distinguishes hard links from separate files with identical bytes",
+        "Requires a project-root validation and excludes the linked result from hashed outputs",
+        "Makes no parity claim from process success and does not rerun or register evidence"
+      ]
     }
   ]
 }

@@ -71,6 +71,11 @@ Repeated separators and `.` components name the same file. A file cannot
 double as a directory or an artifact in another role. With `--root`, the
 validator checks artifact hashes and rejects symlinks in the manifest path
 and in v2 artifact paths, including parent directories below the project root.
+It also compares file identities. Two hard links name one file even when
+their normalized paths differ. The runner records a declared result linked
+to an input, log or earlier result in `invalid_results` and omits it from
+hashed outputs. An otherwise successful run then has status `result-invalid`.
+Separate files may have identical bytes.
 You can check a direct external copy of the manifest against project artifacts.
 Ledger registration requires the actual project-relative manifest.
 
