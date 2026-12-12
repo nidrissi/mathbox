@@ -45,7 +45,8 @@ def run(argv, monkeypatch, result=None, boom=None):
             raise boom
         return result
 
-    monkeypatch.setattr(cli, "run_pipeline", fake_pipeline)
+    monkeypatch.setattr(cli, "_confirm", lambda assume_yes: True)
+    monkeypatch.setattr(cli, "review", fake_pipeline)
     return cli.main(argv)
 
 
@@ -82,29 +83,27 @@ def test_split_only_accepts_known_levels():
         cli.build_parser().parse_args(["paper.tex", "--split", "chapter"])
 
 
-def test_split_reaches_both_the_pipeline_and_the_dry_run(paper, monkeypatch, tmp_path):
+def test_split_reaches_review_and_estimate(paper, monkeypatch, tmp_path):
     seen = {}
 
     def capture(name):
-        def fake(*args, **kwargs):
-            seen[name] = kwargs["split"]
+        def fake(plan, providers):
+            seen[name] = plan.manifest["split_level"]
             return PipelineResult(output_dir=tmp_path)
 
         return fake
 
-    monkeypatch.setattr(cli, "run_pipeline", capture("pipeline"))
-    monkeypatch.setattr(cli, "run_dry_run", capture("dry run"))
+    monkeypatch.setattr(cli, "review", capture("review"))
+    monkeypatch.setattr(cli, "estimate", capture("estimate"))
     assert cli.main([str(paper), "--split", "subsection", "-y"]) == cli.EXIT_OK
-    assert cli.main([str(paper), "--split", "subsection", "--dry-run"]) == cli.EXIT_OK
-    assert seen == {"pipeline": SplitLevel.SUBSECTION, "dry run": SplitLevel.SUBSECTION}
+    assert cli.main(["estimate", str(paper), "--split", "subsection", "--remote", "-y"]) == 0
+    assert seen == {"review": SplitLevel.SUBSECTION, "estimate": SplitLevel.SUBSECTION}
 
 
-def test_output_reaches_the_dry_run(paper, monkeypatch, tmp_path):
-    seen = []
-    monkeypatch.setattr(cli, "run_dry_run", lambda *args, **kwargs: seen.append(args[2]))
+def test_output_reaches_offline_plan(paper, tmp_path, capsys):
     out = str(tmp_path / "elsewhere")
     assert cli.main([str(paper), "--dry-run", "--output", out]) == cli.EXIT_OK
-    assert seen == [out]
+    assert out in capsys.readouterr().out
 
 
 def test_short_yes_flag_works():
@@ -328,7 +327,7 @@ def test_bare_explicit_model_is_rejected_before_any_side_effect(
 
     monkeypatch.setattr(cli.ProviderRegistry, "from_models", classmethod(unexpected))
     monkeypatch.setattr(cli, "check_access", unexpected)
-    monkeypatch.setattr(cli, "run_pipeline", unexpected)
+    monkeypatch.setattr(cli, "review", unexpected)
 
     code = cli.main([str(paper), "--output", str(out), flag, value, "--yes"])
 

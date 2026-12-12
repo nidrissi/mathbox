@@ -58,5 +58,17 @@
   {
     "query": "Integrate the validated Lemma 4.1 into paper.tex and update its cross-references.",
     "should_trigger": false
+  },
+  {
+    "query": "Proofread the revised referee response for grammar only.",
+    "should_trigger": true
+  },
+  {
+    "query": "Does the new reply claim more than the revised theorem establishes?",
+    "should_trigger": false
+  },
+  {
+    "query": "Review the structure of the modified proof and pinpoint the first missing idea.",
+    "should_trigger": false
   }
 ]

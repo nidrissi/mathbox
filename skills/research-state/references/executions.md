@@ -49,7 +49,9 @@ Start every execution separately, including parallel executions of one route:
 ```
 
 The route's owner or one of its resolved targets must belong to the program goal
-or its dependency closure. Runs cannot start on closed routes or programs. A
+or its support graph. Runs cannot start on closed routes or programs. If
+`outdated_targets` lists obligations removed by a revision, reconsider the
+route before starting new executions. Keep its historical returns visible. A
 `run-observation` records `run`, state (`active`, `waiting`, `blocked`, or
 `unknown`), `summary`, and `observed_revision`. Its event becomes the generated
 last observation. A `run-result` records `run`, outcome (`succeeded`, `failed`,
@@ -57,6 +59,16 @@ last observation. A `run-result` records `run`, outcome (`succeeded`, `failed`,
 `result_revision`, and optional pinned `artifacts`. It closes only that
 execution. Results may arrive after their route closed because their
 base and result revisions, rather than event arrival order, carry chronology.
+
+On a v2 ledger include `evidence` in every new `run-result`. Use `[]` when no
+evidence was recorded. Otherwise list active evidence IDs recorded after
+the run started and before its result. For each, include a matching artifact
+path and hash in the result. A manifest or declared output can match. A
+shared experiment input alone cannot. A restricted result can have its own
+claim ID outside the goal's dependencies. Record only evidence this run
+actually produced. The helper can check shared bytes and ordering, while the
+coordinator must verify attribution. See the [handoff guide](handoff.md)
+for legacy matches and inactive records.
 
 The ledger's single writer then records `route-reconcile` with `route`, one or
 more run-result event IDs in `results`, their common `base_event` and

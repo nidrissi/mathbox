@@ -18,7 +18,6 @@ from .base import (
     Provider,
     ProviderAuthenticationError,
     ProviderConnectionError,
-    ProviderEmptyOutputError,
     ProviderError,
     ProviderMissingCredentialsError,
     ProviderModelError,
@@ -27,9 +26,12 @@ from .base import (
     ProviderRefusalError,
     ProviderRequestError,
     ProviderServerError,
+    ProviderStreamError,
     ProviderTimeoutError,
+    input_token_count,
     native_response_metadata,
-    next_lower_effort,
+    parse_response_text,
+    suppress_sdk_payload_warnings,
 )
 
 _ALL_EFFORTS = frozenset(("none", *EFFORT_LEVELS))
@@ -177,19 +179,13 @@ class OpenAIProvider(Provider):
     @classmethod
     def _input(cls, request: GenerationRequest) -> list[dict[str, Any]]:
         system_content = []
+        user_content = []
         explicit = cls._supports_explicit_cache(request.model.model)
         for block in request.blocks:
-            if block.role != "system":
-                continue
             item: dict[str, Any] = {"type": "input_text", "text": block.text}
             if block.cacheable and explicit:
                 item["prompt_cache_breakpoint"] = {"mode": "explicit"}
-            system_content.append(item)
-        user_content = [
-            {"type": "input_text", "text": block.text}
-            for block in request.blocks
-            if block.role == "user"
-        ]
+            (system_content if block.role == "system" else user_content).append(item)
         messages: list[dict[str, Any]] = []
         if system_content:
             messages.append({"type": "message", "role": "developer", "content": system_content})
@@ -236,24 +232,28 @@ class OpenAIProvider(Provider):
     def _generation_kwargs(self, request: GenerationRequest) -> dict[str, Any]:
         kwargs = self._common_kwargs(request)
         kwargs["max_output_tokens"] = request.output_limit
-        if request.output_schema is not None:
-            kwargs["text_format"] = request.output_schema
+        # Send the same wire schema as token counting, without enabling SDK parsing
+        # at output_text.done. The terminal event holds the final usage and status.
+        text = self._text_format(request)
+        if text is not None:
+            kwargs["text"] = text
         return kwargs
 
     def preflight(self, model: str) -> None:
-        self._invoke(
+        response = self._invoke(
             lambda: self.client.responses.input_tokens.count(
                 model=model,
                 input=[{"role": "user", "content": "ping"}],
             )
         )
+        input_token_count(response)
 
     @staticmethod
     def _refusal(response: Any) -> str | None:
         for output in getattr(response, "output", []) or []:
             for content in getattr(output, "content", []) or []:
                 if getattr(content, "type", None) == "refusal":
-                    return getattr(content, "refusal", None) or "OpenAI refused the request."
+                    return getattr(content, "refusal", None) or ""
         return None
 
     @staticmethod
@@ -263,23 +263,132 @@ class OpenAIProvider(Provider):
         headers = getattr(getattr(stream, "_response", None), "headers", None)
         return None if headers is None else headers.get("x-request-id")
 
+    @staticmethod
+    def _capture_partial(parts: dict[tuple[int, int], str], event: Any) -> None:
+        """Recover text on EOF, replacing each part with its latest usable snapshot."""
+
+        def remember(index, value, *, append=False):
+            if not isinstance(value, str) or not value:
+                return
+            if type(event.output_index) is not int or type(index) is not int:
+                return
+            key = event.output_index, index
+            parts[key] = parts.get(key, "") + value if append else value
+
+        def content(index, part):
+            if getattr(part, "type", None) == "output_text":
+                remember(index, getattr(part, "text", None))
+            elif getattr(part, "type", None) == "refusal":
+                remember(index, getattr(part, "refusal", None))
+
+        if event.type in ("response.output_item.added", "response.output_item.done"):
+            if getattr(event.item, "type", None) == "message":
+                for index, part in enumerate(getattr(event.item, "content", None) or []):
+                    content(index, part)
+        elif event.type in ("response.content_part.added", "response.content_part.done"):
+            content(event.content_index, event.part)
+        elif event.type in ("response.output_text.delta", "response.output_text.done"):
+            # The SDK provides cumulative text snapshots but incremental refusals.
+            field = "snapshot" if event.type.endswith(".delta") else "text"
+            remember(event.content_index, getattr(event, field, None))
+        elif event.type == "response.refusal.delta":
+            remember(event.content_index, getattr(event, "delta", None), append=True)
+        elif event.type == "response.refusal.done":
+            remember(event.content_index, getattr(event, "refusal", None))
+
+    @staticmethod
+    def _answer_text(response: Any, metadata: dict[str, Any], raw_text: str | None) -> str:
+        # SDK output_text combines commentary and answers. Keep it in the receipt,
+        # but only a final answer (or an unphased legacy reply) can supply evidence.
+        messages = [
+            item
+            for item in getattr(response, "output", None) or []
+            if getattr(item, "type", None) == "message"
+            and getattr(item, "role", None) == "assistant"
+        ]
+        answers = [m for m in messages if getattr(m, "phase", None) == "final_answer"]
+        if not answers:
+            answers = [m for m in messages if getattr(m, "phase", None) is None]
+        # The SDK exposes an absent legacy status as None, just like an explicit
+        # null. Check only fields the provider actually sent.
+        if any("status" in m.model_fields_set and m.status != "completed" for m in answers):
+            raise ProviderStreamError(
+                "OpenAI response contains an unfinished answer.",
+                response_metadata=metadata,
+                raw_text=raw_text,
+            )
+        return "".join(
+            part.text
+            for message in answers
+            for part in getattr(message, "content", None) or []
+            if getattr(part, "type", None) == "output_text"
+            and isinstance(getattr(part, "text", None), str)
+        )
+
     def generate(self, request: GenerationRequest) -> GenerationResult:
         def call():
-            with self.client.responses.stream(**self._generation_kwargs(request)) as stream:
-                # get_final_response() keeps only a response.completed event and raises a
-                # bare RuntimeError otherwise, which would hide truncation and its usage.
-                ended = None
-                for event in stream:
-                    if event.type in ("response.incomplete", "response.failed"):
-                        ended = event.response
-                response = ended if ended is not None else stream.get_final_response()
-                return response, self._request_id(stream)
+            with (
+                suppress_sdk_payload_warnings(),
+                self.client.responses.stream(**self._generation_kwargs(request)) as stream,
+            ):
+                request_id = self._request_id(stream)
+                latest = None
+                parts = {}
 
-        response, request_id = self._invoke(call)
+                def partial_text():
+                    return "".join(parts[key] for key in sorted(parts))
+
+                try:
+                    for event in stream:
+                        if event.type in (
+                            "response.completed",
+                            "response.incomplete",
+                            "response.failed",
+                        ):
+                            latest = event.response
+                            if getattr(latest, "status", None) != event.type.removeprefix(
+                                "response."
+                            ):
+                                raise RuntimeError("Inconsistent terminal status")
+                            return latest, request_id, partial_text()
+                        if event.type in (
+                            "response.created",
+                            "response.queued",
+                            "response.in_progress",
+                        ):
+                            latest = event.response
+                        else:
+                            self._capture_partial(parts, event)
+                    # The SDK raises RuntimeError here on an abrupt EOF.
+                    return stream.get_final_response(), request_id, partial_text()
+                except Exception as exc:
+                    # A stream has opened. Preserve what arrived and let the user
+                    # resume, even when the SDK cannot assemble a final response.
+                    raise ProviderStreamError(
+                        "OpenAI stream ended without a final response.",
+                        response_metadata=native_response_metadata(latest, request_id=request_id),
+                        raw_text=partial_text() or None,
+                    ) from exc
+
+        response, request_id, partial_text = self._invoke(call)
         metadata = native_response_metadata(response, request_id=request_id)
+        try:
+            final_text = getattr(response, "output_text", None)
+        except TypeError as exc:
+            # The SDK aggregates output_text lazily over the terminal content.
+            raise ProviderStreamError(
+                "OpenAI returned malformed terminal content.",
+                response_metadata=metadata,
+                raw_text=partial_text or None,
+            ) from exc
+        text = final_text or partial_text or None
         refusal = self._refusal(response)
         if refusal is not None:
-            raise ProviderRefusalError(refusal, response_metadata=metadata)
+            raise ProviderRefusalError(
+                refusal or "OpenAI refused the request.",
+                response_metadata=metadata,
+                raw_text=text or refusal or None,
+            )
 
         status = getattr(response, "status", None)
         details = getattr(response, "incomplete_details", None)
@@ -292,46 +401,49 @@ class OpenAIProvider(Provider):
                 raise ProviderRefusalError(
                     "OpenAI stopped the response because of content filtering.",
                     response_metadata=metadata,
+                    raw_text=text,
                 )
             raise ProviderRequestError(
-                f"OpenAI response was incomplete: {reason}.", response_metadata=metadata
+                "OpenAI response was incomplete.", response_metadata=metadata, raw_text=text
             )
-        if status == "failed":
-            error = getattr(response, "error", None)
+        if not truncated and status != "completed":
             raise ProviderRequestError(
-                f"OpenAI response failed: {error or 'unknown error'}.", response_metadata=metadata
+                "OpenAI response did not complete.", response_metadata=metadata, raw_text=text
             )
-
-        parsed = getattr(response, "output_parsed", None)
-        text = getattr(response, "output_text", None) or None
-        if not truncated and request.output_schema is not None and parsed is None:
-            raise ProviderEmptyOutputError(
-                "OpenAI returned no parsed structured output.",
+        if status == "completed" and not final_text and partial_text:
+            raise ProviderStreamError(
+                "OpenAI returned provisional text without a final answer.",
                 response_metadata=metadata,
-                raw_text=text,
-            )
-        if not truncated and request.output_schema is None and text is None:
-            raise ProviderEmptyOutputError(
-                "OpenAI returned no text output.", response_metadata=metadata
+                raw_text=partial_text,
             )
 
-        usage = getattr(response, "usage", None)
-        normalized_usage = None
-        if usage is not None:
-            details = getattr(usage, "input_tokens_details", None)
-            normalized_usage = GenerationUsage(
-                input_tokens=getattr(usage, "input_tokens", None),
-                output_tokens=getattr(usage, "output_tokens", None),
-                cached_input_tokens=getattr(details, "cached_tokens", None),
-                cache_write_input_tokens=getattr(details, "cache_write_tokens", None),
-            )
+        parsed = None
+        if not truncated:
+            answer = self._answer_text(response, metadata, text)
+            parsed = parse_response_text(request, answer, metadata, raw_text=text)
         return GenerationResult(
             parsed=parsed,
             text=text,
             completed=status == "completed",
             truncated=truncated,
-            usage=normalized_usage,
+            usage=self.usage(metadata),
             response_metadata=metadata,
+        )
+
+    @staticmethod
+    def usage(metadata: dict[str, Any]) -> GenerationUsage | None:
+        usage = metadata.get("usage")
+        if not isinstance(usage, dict):
+            return None
+        details = usage.get("input_tokens_details") or {}
+        if not isinstance(details, dict):
+            return None
+        return GenerationUsage.from_counts(
+            usage.get("input_tokens"),
+            usage.get("output_tokens"),
+            details.get("cached_tokens"),
+            details.get("cache_write_tokens"),
+            includes_cache=True,
         )
 
     def count_tokens(self, request: GenerationRequest) -> int:
@@ -346,14 +458,15 @@ class OpenAIProvider(Provider):
         if text is not None:
             kwargs["text"] = text
         response = self._invoke(lambda: self.client.responses.input_tokens.count(**kwargs))
-        return response.input_tokens
+        return input_token_count(response)
 
-    def retry_effort(self, request: GenerationRequest) -> str | None:
+    @classmethod
+    def retry_effort(cls, request: GenerationRequest) -> str | None:
         if not request.reasoning:
             # Known non-reasoning models omit the field; reasoning models receive
             # effort=none. Either way lowering the CLI effort would send the same call.
             return None
-        return next_lower_effort(request.effort)
+        return super().retry_effort(request)
 
     @classmethod
     def pricing(cls, model: str) -> Pricing | None:

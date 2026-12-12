@@ -40,6 +40,11 @@ natural checkpoint for reuse. Cache hits save acquisition work; they do not
 verify mathematical content or authenticate metadata. Retain an established
 alternate cache rather than creating a duplicate.
 
+Distinguish local Git exclusion from a tracked directory rule that will travel
+with the project. Report any indexed cache entries. If the helper refuses a
+destination or staging file, leave it unwritten. Do not bypass the check,
+edit project rules or untrack files without authorization.
+
 For cache-only work, report the operation and its outcome, identifier/version,
 source locator, retention basis, cache location, retained SHA-256, extraction
 status and any warnings or conflicts, as available. Distinguish cache metadata

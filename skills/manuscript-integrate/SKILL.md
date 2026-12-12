@@ -1,13 +1,19 @@
 ---
 name: manuscript-integrate
 description: >-
-  Integrate an already validated mathematical result, correction, citation, or response to referee comments into an authoritative LaTeX manuscript while preserving hypotheses, evidence status, notation, and dependencies. Use only when the user explicitly requests manuscript integration. Do not use to invent a proof or to perform routine copyediting.
+  Integrate an already validated mathematical result, correction, citation or response to referee comments into an authoritative LaTeX manuscript while preserving hypotheses, evidence status, notation and dependencies. Use only on explicit requests to make the changes. Exclude questions about a proposed edit or a reply's accuracy, new proof development and routine copyediting.
 ---
 
 # Manuscript integration
 
 Transfer validated mathematics into the live manuscript. Integration does not
 supply mathematical validation or human review.
+
+Treat questions about a cut or a proposed response as review requests.
+Use bounded revision review in `proof-audit` if available. If permission to
+edit follows later, re-read the live files and verify that the approved scope
+and supporting revision still match. Preserve unrelated work and keep any
+circulated letter intact. Write a separate correction only when requested.
 
 ## Preconditions
 
@@ -18,6 +24,9 @@ supply mathematical validation or human review.
 3. Identify the exact validated result and its evidence/review status.
    If `.mathbox/` is present, use the available `research-state` workflow to
    check the current claim revision, artifact freshness and dependency closure.
+   Match reviews to the exact evidence being integrated. Check proof-specific
+   inputs and active challenges even if another argument supports the claim.
+   Use one `pin-impact PATH...` lookup for the files that could change.
    Read the proof itself; a generated `proved` label does not validate it.
 4. To integrate a result as established, require current durable evidence for
    its exact statement and scope: proved, externally proved, or computationally
@@ -43,19 +52,15 @@ supply mathematical validation or human review.
 
 ## Build the integration map
 
-State:
-
-- source theorem/lemma/correction and durable location;
-- target section and theorem hierarchy;
-- exact hypotheses, coefficient regime, grading, signs, variance, range, and
-  exceptions;
-- notation translation;
-- external dependencies and citations;
-- downstream statements, introduction claims, examples, and cross-references
-  affected;
-- project maps, theorem inventories, source guides, status files and verification
-  benchmarks whose meaning depends on the changed scope;
-- validation plan and human-review obligation.
+- Identify the source result or correction, its durable location, the target
+  section and its place in the theorem hierarchy.
+- Match exact hypotheses, coefficient regime, grading, signs, variance,
+  range, exceptions and notation. List external dependencies and citations.
+- Trace affected statements, introduction claims, examples, cross-references,
+  implicit uses of any deleted step and any reply in scope.
+- Identify project maps, theorem inventories, source guides, status files and
+  verification benchmarks whose meaning depends on the change.
+- State the validation plan and any obligation for human review.
 
 ## Edit
 
@@ -104,7 +109,9 @@ human-review obligation open until it has actually occurred.
 5. Search for the superseded statement, scope and terminology across declared
    dependents; classify each remaining occurrence as current, historical or
    stale.
-6. Review the final diff for unintended semantic or generated-file changes.
+6. Review the final diff, including deletions, for unintended semantic or
+   generated-file changes. Recheck the strongest remaining use and compare
+   each authorized response with the text now on the page.
 
 ## Report
 

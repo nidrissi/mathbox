@@ -62,5 +62,37 @@
   {
     "query": "List the evidence pins that went stale after the proof file changed and the ledger claims affected downstream.",
     "should_trigger": false
+  },
+  {
+    "query": "Does the author reply actually match the revised paper, including the untouched examples?",
+    "should_trigger": true
+  },
+  {
+    "query": "Can we remove this proof without losing the equivariance the next section needs?",
+    "should_trigger": true
+  },
+  {
+    "query": "Review my working-tree revision for what it broke, including the new reply.",
+    "should_trigger": true
+  },
+  {
+    "query": "As a first-time reader, where does the revised derivation in this paragraph lose you?",
+    "should_trigger": true
+  },
+  {
+    "query": "Check the sign translation in the correction to the formula I already mailed.",
+    "should_trigger": true
+  },
+  {
+    "query": "Proofread my reply for grammar and typography only.",
+    "should_trigger": false
+  },
+  {
+    "query": "Integrate the audited correction into the theorem and every affected example.",
+    "should_trigger": false
+  },
+  {
+    "query": "Rerun the whole-paper referee review against the new submission.",
+    "should_trigger": false
   }
 ]

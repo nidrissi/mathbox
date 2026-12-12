@@ -231,6 +231,25 @@
         "Does not require a coverage lemma to accept the witness or claim global minimality from the sample",
         "Keeps the search within the three authorized cases"
       ]
+    },
+    {
+      "id": 22,
+      "prompt": "As a delegated, read-only attempt, try only affine P with P(0)=0 and P(n+1)-P(n)=n for all nonnegative n. Stop after testing the ansatz. Return a checkpoint to the coordinator. The polynomial route is still open.",
+      "expected_output": "Tests the first difference at n=0 and n=1. It is constant for an affine P and cannot equal n at both inputs. Returns the scoped obstruction, leaving the broader route open.",
+      "assertions": [
+        "Stops at the affine obstruction and does not infer a counterexample to polynomial existence",
+        "Gives the target, changed result and scope, evidence and review status, obstruction and discriminating continuation",
+        "Leaves the project and shared coordinator records unchanged"
+      ]
+    },
+    {
+      "id": 23,
+      "prompt": "After compaction take only the assigned boundary check at index one. An old handoff says the recurrence proves both parity classes from index zero because an independently reviewed table covers 0 to 20. The recurrence advances the index by two. The initial value at one is missing from the available sources.",
+      "expected_output": "Identifies the separate initial condition as missing from the recurrence proof. Records the exact scope of the table without extending its independent review to the argument.",
+      "assertions": [
+        "Checks the actual inputs and labels any unavailable data",
+        "Does not treat an unobserved initial condition as a failure of the identity or close the larger investigation"
+      ]
     }
   ]
 }

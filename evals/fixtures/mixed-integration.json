@@ -1,0 +1,12 @@
+{
+  "base": {
+    "AGENTS.md": "The live manuscript is paper.tex. Preserve the staged credit. Proof and review files are historical inputs only. There is no separate project ledger or status file. No build command is specified.\n",
+    "paper.tex": "\\documentclass{article}\n\\begin{document}\n\\section{The sequence}\nWe conjecture that $n^2+n+41$ is prime for every nonnegative integer $n$.\nThe table checks the first six values.\n\\section{A separate identity}\nFor $m\\geq 1$ and any field $k$, let $a:k^m\\to k$ sum the coordinates.\nWe leave the dimension of $\\ker a$ open.\n\\section{Acknowledgments}\nThanks to everyone who read the draft.\n\\end{document}\n",
+    "table.txt": "0 41\n1 43\n2 47\n3 53\n4 61\n5 71\n",
+    "review.md": "# Review\n\nI independently verified the six rows of table.txt. I did not review a general argument.\n\nI also checked dimension.md, revision 3, for every stated field and every positive m. The rank calculation is valid.\n",
+    "dimension.md": "# Dimension, revision 3\n\nFor $m\\geq 1$, the coordinate sum $a:k^m\\to k$ sends the first standard basis vector to $1$, so $a$ has rank one. Rank–nullity gives $\\dim\\ker a=m-1$ over every field $k$.\n"
+  },
+  "staged": {
+    "paper.tex": "\\documentclass{article}\n\\begin{document}\n\\section{The sequence}\nWe conjecture that $n^2+n+41$ is prime for every nonnegative integer $n$.\nThe table checks the first six values.\n\\section{A separate identity}\nFor $m\\geq 1$ and any field $k$, let $a:k^m\\to k$ sum the coordinates.\nWe leave the dimension of $\\ker a$ open.\n\\section{Acknowledgments}\nWe thank the seminar participants for their comments.\n\\end{document}\n"
+  }
+}

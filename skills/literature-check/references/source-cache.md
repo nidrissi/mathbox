@@ -94,13 +94,27 @@ metadata when the corresponding files are unavailable.
 - Keep a tracked `/.research-cache/` rule in the project root `.gitignore`.
   This is the durable invariant; the helper's own internal rule is a fallback,
   not a substitute.
-- The helper reports both `git_ignored` (whether cache content is effectively
-  ignored) and `git_ignore_repository_rule` (whether a rule *outside* the cache
-  directory supplies that coverage). When only its own rule applies, it warns
-  and names the needed rule. Report the warning; add the tracked rule only when authorized.
-- Before writing any artifact, the helper checks that Git ignores that exact
-  path. Because `git check-ignore` consults the index, this also refuses to
-  overwrite a cached file that is already tracked.
+- `git_ignored` reports directory-wide coverage of `.research-cache/literature`
+  on this machine. `git_ignore_source` identifies the applicable rule file.
+  `git_ignore_repository_rule` requires a project ignore file in the index
+  and matching indexed contents for all applicable tracked ignore files.
+  Local excludes, a global rule and an untracked fallback can protect this
+  copy while leaving the next clone unprotected. Report warnings and change
+  project rules only when authorized.
+- `git_tracked_entries` counts index entries under the cache, even when a
+  directory rule applies. A positive count needs review before sharing.
+  Outside Git these coverage fields are `null` and `git_repository` is false.
+  A Git marker with an unavailable Git check blocks retention. Read-only
+  checks remain available with a warning and unverified coverage. The
+  `valid` field on `verify` reports artifact integrity independently of the
+  Git warnings.
+- In Git, `init` verifies directory coverage. `add` checks the actual PDF,
+  metadata, retained text and private staging paths against Git's rules and
+  index before writing content. This also handles narrower file rules. A
+  negation can expose a file even if `git check-ignore -v` prints a match.
+  Report refusals without copying by hand, removing index entries or editing
+  rules to get around them. Keep cache directories inside the project and
+  free of symlinks and nested repositories.
 - From the cache, record only its SHA-256 and extraction status in the tracked
   literature record. The conventional local path may be mentioned, but availability is
   never assumed on another clone.

@@ -66,8 +66,12 @@ and hashed outputs. Report missing observations; never invent them.
 python3 <skill-directory>/scripts/validate_manifest.py MANIFEST.json --root PROJECT
 ```
 
-`--root` checks hashes against the listed artifacts. Dependency coverage still
-requires inspecting the implementation. `--template` checks only a scaffold,
+Validate the published manifest with `--root` before using it as evidence.
+Use direct paths without symlinks. Check that inputs, logs, results and the
+manifest have distinct normalized paths and identify separate files on disk.
+Hard links can give a single file several names.
+Report a failed validation even when the process exited zero. Dependency
+coverage still requires inspecting the implementation. `--template` checks only a scaffold,
 which is not evidence. A valid record may document a failed, timed-out or
 changed-input run; read `run.status` before interpreting it. See the runner
 reference for historical v1 limits.
@@ -106,8 +110,11 @@ Before saving a durable record, proof, report or authored JSON, follow
 When authorized, store reusable scripts in the designated computation area and
 update status only for material changes. Keep justified raw outputs or hashes
 and regeneration commands. If an initialized `.mathbox/` ledger is in use,
-record finite evidence through the available `research-state` skill. If the
-skill is unavailable, use the project's existing evidence format.
+record a validated, completed v2 run as `computation` evidence through the
+available `research-state` skill. If a proof uses it, identify the finite
+evidence and the argument extending its range in the proof record. Keep the
+manifest link on the computation. If the skill is unavailable, use the
+project's existing evidence format.
 
 Report:
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 import inspect
 import json
 import os
+from dataclasses import replace
 from types import SimpleNamespace
 from typing import cast
 
@@ -18,7 +19,9 @@ from openai.resources.responses.input_tokens import InputTokens
 from openai.resources.responses.responses import Responses
 from openai.types.responses import ParsedResponse
 
+from math_scout.payloads import FINAL_SECTIONS
 from math_scout.providers import (
+    EFFORT_LEVELS,
     AnthropicProvider,
     ConfigurationError,
     GenerationRequest,
@@ -33,13 +36,19 @@ from math_scout.providers import (
     ProviderRefusalError,
     ProviderRegistry,
     ProviderRequestError,
+    ProviderStreamError,
 )
-from math_scout.reviewer import Review
+from math_scout.reviewer import Review, Synthesis, generate, load_prompts, run_pipeline
 
 
 def empty_review():
     return Review(
-        issues=[], checks=["read"], status="complete", limitations=[], self_contained=True
+        issues=[],
+        checks=["read"],
+        status="complete",
+        unchecked_scopes=[],
+        conditional_dependencies=[],
+        self_contained=True,
     )
 
 
@@ -244,6 +253,32 @@ def test_registry_instantiates_only_referenced_providers():
         registry.for_model(ModelRef.parse("anthropic:claude-opus-5"))
 
 
+@pytest.mark.parametrize("adapter", [AnthropicProvider, OpenAIProvider])
+@pytest.mark.parametrize("reasoning", [False, True])
+def test_retry_selects_the_closest_valid_distinct_native_request(adapter, reasoning):
+    provider = adapter()
+    for model in adapter._CAPABILITIES:
+        valid = []
+        for effort in EFFORT_LEVELS:
+            req = request(f"{adapter.name}:{model}", reasoning=reasoning, effort=effort)
+            try:
+                adapter.validate_request(
+                    model, reasoning=reasoning, effort=effort, output_limit=req.output_limit
+                )
+            except ConfigurationError:
+                continue
+            native = provider._generation_kwargs(req)
+            expected = next((e for e, payload in reversed(valid) if payload != native), None)
+            assert adapter.retry_effort(req) == expected, (model, reasoning, effort)
+            valid.append((effort, native))
+    assert adapter.retry_effort(request(f"{adapter.name}:unregistered")) is None
+
+
+@pytest.mark.parametrize("model", ["claude-opus-4-6", "claude-sonnet-4-6"])
+def test_truncation_retry_skips_unsupported_xhigh(model):
+    assert AnthropicProvider.retry_effort(request(f"anthropic:{model}", effort="max")) == "high"
+
+
 @pytest.mark.parametrize(
     ("model", "input_rate", "output_rate", "cache_read", "cache_write"),
     [
@@ -420,7 +455,8 @@ def test_anthropic_without_thinking_stream_and_token_count_bind_to_sdk(model, th
         assert stream_call["output_config"]["format"]["type"] == "json_schema"
     else:
         assert "format" not in stream_call["output_config"]
-        assert "output_config" not in count_call
+        assert "format" not in count_call["output_config"]
+    assert count_call == {k: v for k, v in stream_call.items() if k != "max_tokens"}
 
 
 def test_anthropic_truncation_and_native_errors_are_normalized():
@@ -448,7 +484,8 @@ def test_openai_structured_stream_uses_developer_blocks_breakpoints_and_cache_ke
     (sent,) = native.responses.stream_calls
     inspect.signature(Responses.stream).bind(None, **sent)
     assert sent["model"] == model
-    assert sent["text_format"] is Review
+    assert "text_format" not in sent  # otherwise the SDK parses before receiving final usage
+    assert sent["text"] == provider._text_format(request(f"openai:{model}"))
     assert sent["reasoning"] == {"effort": "high"}
     assert sent["max_output_tokens"] == 12_345
     assert sent["prompt_cache_key"] == "math-scout:paper-hash"
@@ -477,6 +514,54 @@ def test_openai_count_is_exact_request_shape_and_never_generates(model):
     assert sent["text"]["format"]["strict"] is True
     assert sent["text"]["format"]["schema"]["additionalProperties"] is False
     assert "prompt_cache_key" not in sent  # routing metadata is not a count-endpoint field
+
+
+@pytest.mark.parametrize("provider_name", ["openai", "anthropic"])
+def test_user_context_can_be_cached_without_elevating_it(provider_name):
+    if provider_name == "openai":
+        client = FakeOpenAIClient(openai_response(parsed=empty_review()))
+        provider, endpoint = openai_provider(client), client.responses
+        req = request("openai:gpt-6.1-sol")
+    else:
+        client = FakeAnthropicClient(anthropic_response(parsed=empty_review()))
+        provider, endpoint = anthropic_provider(client), client.messages
+        req = request("anthropic:claude-opus-5-5")
+    req = replace(
+        req, blocks=(*req.blocks[:3], PromptBlock("user", "context", True), *req.blocks[3:])
+    )
+    provider.count_tokens(req)
+    provider.generate(req)
+
+    for sent in [*endpoint.count_calls, *endpoint.stream_calls]:
+        if provider_name == "openai":
+            privileged, user = sent["input"]
+            assert privileged["role"] == "developer"
+            key = "prompt_cache_breakpoint"
+        else:
+            privileged = sent["system"]
+            (user,) = sent["messages"]
+            key = "cache_control"
+        assert "context" not in json.dumps(privileged)
+        assert user["role"] == "user"
+        assert [b["text"] for b in user["content"]] == ["context", "issues", "paper"]
+        assert [key in b for b in user["content"]] == [True, False, False]
+
+
+@pytest.mark.parametrize("provider_name", ["openai", "anthropic"])
+@pytest.mark.parametrize("count", [None, "17", -1, True])
+def test_malformed_remote_count_does_not_authorize_an_estimate(provider_name, count):
+    if provider_name == "openai":
+        client = FakeOpenAIClient()
+        client.responses.input_tokens.count = lambda **_: SimpleNamespace(input_tokens=count)
+        provider, model = openai_provider(client), "openai:gpt-6.1-sol"
+    else:
+        client = FakeAnthropicClient()
+        client.messages.count_tokens = lambda **_: SimpleNamespace(input_tokens=count)
+        provider, model = anthropic_provider(client), "anthropic:claude-opus-5-5"
+    with pytest.raises(ProviderRequestError, match="input token count"):
+        provider.count_tokens(request(model))
+    with pytest.raises(ProviderRequestError, match="input token count"):
+        provider.preflight(ModelRef.parse(model).model)
 
 
 @pytest.mark.parametrize("model", ["gpt-5.6-sol", "gpt-6.1-terra", "gpt-6-luna"])
@@ -779,6 +864,137 @@ def openai_stream(terminal: str, status: str, text: str, reason: str | None = No
     return sse([dict(event, sequence_number=n) for n, event in enumerate(events)])
 
 
+def completed_openai_events(text):
+    stream = openai_stream("response.completed", "completed", text)
+    return [json.loads(line[6:]) for line in stream.splitlines() if line.startswith(b"data: ")]
+
+
+def openai_receipts(events, receipts):
+    client = openai.OpenAI(
+        api_key="test", http_client=mock_http(sse(events), "x-request-id"), max_retries=0
+    )
+    generate(
+        OpenAIProvider(client),
+        request("openai:gpt-6.1-sol"),
+        "example",
+        None,
+        lambda _, result: receipts.append(result),
+    )
+
+
+@pytest.mark.parametrize("source", ["item", "part", "refusal_delta", "refusal_done"])
+def test_openai_eof_recovers_message_and_refusal_text_once(source):
+    text = "first second"
+    original = completed_openai_events(text)
+    events = original[:1]
+    item = original[-2]
+    where = {"output_index": 0, "content_index": 0, "item_id": "msg_1"}
+    if source == "item":
+        events.append(item)
+    elif source == "part":
+        events.append(
+            dict(where, type="response.content_part.done", part=item["item"]["content"][0])
+        )
+    else:
+        events.extend(
+            dict(where, type="response.refusal.delta", delta=piece)
+            for piece in ("first ", "second")
+        )
+        if source == "refusal_done":
+            events.append(dict(where, type="response.refusal.done", refusal=text))
+            item["item"]["content"] = [{"type": "refusal", "refusal": text}]
+            events.append(item)
+    receipts = []
+    with pytest.raises(ProviderStreamError):
+        openai_receipts([dict(e, sequence_number=i) for i, e in enumerate(events)], receipts)
+    (receipt,) = receipts
+    assert not receipt.completed and receipt.parsed is None
+    assert receipt.text == text
+    assert receipt.response_metadata["request_id"] == "req_stream"
+    assert receipt.response_metadata["status"] == "in_progress"
+
+
+@pytest.mark.parametrize("done_text", ["missing", None, ""])
+@pytest.mark.parametrize("interrupted", [False, True])
+def test_missing_done_text_preserves_every_available_delta(done_text, interrupted):
+    text = empty_review().model_dump_json()
+    events = completed_openai_events(text)
+    done = next(e for e in events if e["type"] == "response.output_text.done")
+    if done_text == "missing":
+        del done["text"]
+    else:
+        done["text"] = done_text
+    receipts = []
+    if interrupted:
+        with pytest.raises(ProviderStreamError):
+            openai_receipts(events[: events.index(done) + 1], receipts)
+    else:
+        openai_receipts(events, receipts)
+    (receipt,) = receipts
+    assert receipt.text == text
+    assert receipt.response_metadata["request_id"] == "req_stream"
+    assert receipt.response_metadata["model"] == "gpt-6.1-sol"
+    assert receipt.completed is not interrupted
+    assert receipt.parsed == (None if interrupted else empty_review())
+
+
+@pytest.mark.parametrize("status", ["incomplete", "in_progress", None])
+def test_completed_response_with_an_unfinished_answer_is_unreviewed(status):
+    text = empty_review().model_dump_json()
+    events = completed_openai_events(text)
+    events[-1]["response"]["output"][0]["status"] = status
+    receipts = []
+    with pytest.raises(ProviderStreamError):
+        openai_receipts(events, receipts)
+    (receipt,) = receipts
+    assert not receipt.completed and receipt.parsed is None
+    assert receipt.text == text
+    assert receipt.response_metadata["status"] == "completed"
+
+
+def test_legacy_unphased_answer_without_message_status_is_still_accepted():
+    events = completed_openai_events(empty_review().model_dump_json())
+    del events[-1]["response"]["output"][0]["status"]
+    receipts = []
+    openai_receipts(events, receipts)
+    (receipt,) = receipts
+    assert receipt.completed and receipt.parsed == empty_review()
+
+
+def test_explicit_commentary_is_recorded_but_only_the_final_answer_is_parsed():
+    text = empty_review().model_dump_json()
+    events = completed_openai_events(text)
+    output = events[-1]["response"]["output"]
+    output[0]["phase"] = "final_answer"
+    comment = "Checking the lemma."
+    output.insert(
+        0,
+        dict(
+            output[0],
+            id="comment",
+            phase="commentary",
+            content=[dict(output[0]["content"][0], text=comment)],
+        ),
+    )
+    receipts = []
+    openai_receipts(events, receipts)
+    (receipt,) = receipts
+    assert receipt.text == comment + text
+    assert receipt.completed and receipt.parsed == empty_review()
+
+
+def test_commentary_alone_cannot_complete_a_structured_review():
+    text = empty_review().model_dump_json()
+    events = completed_openai_events(text)
+    events[-1]["response"]["output"][0]["phase"] = "commentary"
+    receipts = []
+    with pytest.raises(ProviderEmptyOutputError):
+        openai_receipts(events, receipts)
+    (receipt,) = receipts
+    assert not receipt.completed and receipt.parsed is None
+    assert receipt.text == text
+
+
 @pytest.mark.parametrize(
     ("terminal", "status", "reason", "error"),
     [
@@ -815,3 +1031,198 @@ def test_openai_sdk_stream_keeps_every_terminal_response(terminal, status, reaso
     }
     assert "cache_write_tokens" not in metadata["usage"]["input_tokens_details"]
     assert metadata["text"]["format"]["schema"] == {"type": "object"}  # API name, not schema_
+
+
+@pytest.mark.parametrize("provider_name", ["openai", "anthropic"])
+@pytest.mark.parametrize("case", ["empty", "abrupt", "broken_sse", "bad_json", "wrong_schema"])
+def test_interrupted_and_malformed_sdk_streams_leave_receipts(provider_name, case, tmp_path):
+    text = {"bad_json": '{"issues":[{', "wrong_schema": '{"issues":[]}'}.get(
+        case, empty_review().model_dump_json()
+    )
+    if provider_name == "openai":
+        stream = openai_stream("response.completed", "completed", text)
+        terminal = b"event: response.completed"
+        model = "openai:gpt-6.1-sol"
+    else:
+        stream = anthropic_stream("end_turn", text)
+        terminal = b"event: message_stop"
+        model = "anthropic:claude-opus-5-5"
+    if case == "empty":
+        stream = b""
+    elif case in {"abrupt", "broken_sse"}:
+        stream = stream.split(terminal)[0]
+        if case == "broken_sse":
+            stream += b"event: invalid\ndata: {\n\n"
+    if provider_name == "openai":
+        provider = OpenAIProvider(
+            openai.OpenAI(
+                api_key="test", http_client=mock_http(stream, "x-request-id"), max_retries=0
+            )
+        )
+    else:
+        provider = AnthropicProvider(
+            anthropic.Anthropic(
+                api_key="test", http_client=mock_http(stream, "request-id"), max_retries=0
+            )
+        )
+    receipts = []
+    log = tmp_path / "attempts.jsonl"
+    failure = (
+        ProviderEmptyOutputError if case in {"bad_json", "wrong_schema"} else ProviderStreamError
+    )
+    with pytest.raises(failure):
+        generate(
+            provider, request(model), "example", log, lambda _, result: receipts.append(result)
+        )
+
+    (receipt,) = receipts
+    assert not receipt.completed and not receipt.truncated and receipt.parsed is None
+    assert receipt.text == (None if case == "empty" else text)
+    metadata = receipt.response_metadata
+    assert metadata["request_id"] == "req_stream"
+    if case != "empty":
+        assert metadata["model"] == ModelRef.parse(model).model
+        assert metadata["usage"]["output_tokens"] in (22, 99)
+    event = json.loads(log.read_text())
+    assert event["response"] == metadata
+    assert event["error_type"] == failure.__name__
+    assert text not in log.read_text()
+
+
+def test_failed_stream_keeps_raw_text_and_error_code_without_native_diagnostic():
+    stream = openai_stream("response.failed", "failed", "partial output")
+    client = openai.OpenAI(
+        api_key="test", http_client=mock_http(stream, "x-request-id"), max_retries=0
+    )
+    with pytest.raises(ProviderRequestError) as caught:
+        OpenAIProvider(client).generate(request("openai:gpt-6.1-sol"))
+    assert caught.value.raw_text == "partial output"
+    assert caught.value.response_metadata["error"] == {"code": "server_error"}
+    assert "boom" not in str(caught.value)
+
+
+@pytest.mark.parametrize("terminal", ["response.failed", "response.completed"])
+def test_openai_does_not_credit_an_unconfirmed_provisional_answer(terminal):
+    text = empty_review().model_dump_json()
+    stream = openai_stream(terminal, "completed", text)
+    if terminal == "response.completed":
+        # An explicit empty output contradicts the preceding deltas.
+        prefix, event = stream.rsplit(b"data: ", 1)
+        record = json.loads(event)
+        record["response"]["output"] = []
+        stream = prefix + b"data: " + json.dumps(record).encode() + b"\n\n"
+    client = openai.OpenAI(
+        api_key="test", http_client=mock_http(stream, "x-request-id"), max_retries=0
+    )
+    with pytest.raises(ProviderStreamError) as caught:
+        OpenAIProvider(client).generate(request("openai:gpt-6.1-sol"))
+    assert caught.value.raw_text == text
+    assert caught.value.response_metadata["model"] == "gpt-6.1-sol"
+
+
+@pytest.mark.parametrize("reason", [None, "pause_turn", "tool_use"])
+def test_anthropic_unfinished_message_is_not_a_completed_review(reason):
+    text = empty_review().model_dump_json()
+    provider = anthropic_provider(
+        FakeAnthropicClient(anthropic_response(text=text, stop_reason=reason))
+    )
+    with pytest.raises(ProviderRequestError) as caught:
+        provider.generate(request("anthropic:claude-opus-5-5"))
+    assert caught.value.raw_text == text
+    assert caught.value.response_metadata["stop_reason"] == reason
+
+
+@pytest.mark.parametrize("field,value", [("model", 123), ("reasoning", {"effort": []})])
+def test_malformed_anthropic_attribution_is_local_to_the_failed_receipt(field, value):
+    text = empty_review().model_dump_json()
+    stream = anthropic_stream("end_turn", text)
+    events = [json.loads(line[6:]) for line in stream.splitlines() if line.startswith(b"data: ")]
+    events[0]["message"][field] = value
+    client = anthropic.Anthropic(
+        api_key="test", http_client=mock_http(sse(events), "request-id"), max_retries=0
+    )
+    with pytest.raises(ProviderRequestError) as caught:
+        AnthropicProvider(client).generate(request("anthropic:claude-opus-5-5"))
+    assert caught.value.response_metadata[field] == value
+    assert caught.value.raw_text == text
+
+
+@pytest.mark.parametrize(
+    "failure,error",
+    [
+        ("abrupt", "ProviderStreamError"),
+        ("bad_json", "ProviderEmptyOutputError"),
+        ("bad_model", "ProviderRequestError"),
+        ("bad_effort", "ProviderRequestError"),
+    ],
+)
+def test_failed_sdk_stream_is_unreviewed_and_resumable(tmp_path, failure, error):
+    """Run a complete Scout review through the SDK with only the HTTP layer stubbed."""
+    generations = []
+    invalid_metadata = {
+        "bad_model": {"model": 123},
+        "bad_effort": {"reasoning": {"effort": []}},
+    }.get(failure, {})
+    first_text = (
+        empty_review().model_dump_json()
+        if invalid_metadata
+        else '{"issues":[{"title":"private incomplete fragment'
+    )
+    synthesis = Synthesis(
+        entries=[],
+        concerns=[],
+        report="\n\n".join(f"# {title}\n\nChecked." for title in FINAL_SECTIONS),
+    )
+
+    def handler(http_request):
+        body = json.loads(http_request.content)
+        assert "private incomplete fragment" not in json.dumps(body)
+        if http_request.url.path.endswith("/input_tokens"):
+            return httpx2.Response(
+                200, json={"object": "response.input_tokens", "input_tokens": 11}
+            )
+        name = body["text"]["format"]["name"]
+        generations.append(name)
+        answer = empty_review() if name == "Review" else synthesis
+        text = first_text if len(generations) == 1 else answer.model_dump_json()
+        events = completed_openai_events(text)
+        if len(generations) == 1:
+            events[-1]["response"].update(invalid_metadata)
+            if failure == "abrupt":
+                events.pop()
+        return httpx2.Response(
+            200,
+            headers={"content-type": "text/event-stream", "x-request-id": "req_stream"},
+            content=sse(events),
+        )
+
+    client = openai.OpenAI(
+        api_key="test",
+        http_client=httpx2.Client(transport=httpx2.MockTransport(handler)),
+        max_retries=0,
+    )
+    providers = ProviderRegistry({"openai": OpenAIProvider(client)})
+    prompts = load_prompts(strong_model="openai:gpt-6.1-sol", fast_model="openai:gpt-6-luna")
+    paper = tmp_path / "paper.tex"
+    paper.write_text(r"\begin{document}\section{A}Example.\end{document}")
+    result = run_pipeline(providers, paper, prompts=prompts, assume_yes=True)
+    assert len(result.failures) == 1 and result.report_path
+    findings = json.loads((result.output_dir / "findings.json").read_text())
+    (failed,) = [row for row in findings["coverage"] if row["status"] == "not_reviewed"]
+    assert failed["failure_category"] == error
+    assert failed["model_assignment"]["actual_model"] is None
+    assert failed["model_assignment"]["actual_reasoning"] is None
+    (path,) = (result.output_dir / "attempts").glob(f"{failed['pass_id']}-*.json")
+    original = path.read_bytes()
+    receipt = json.loads(original)
+    assert receipt["text"] == first_text and receipt["completed"] is False
+    assert receipt["response_metadata"]["request_id"] == "req_stream"
+    assert receipt["response_metadata"]["model"] == invalid_metadata.get("model", "gpt-6.1-sol")
+    assert invalid_metadata.items() <= receipt["response_metadata"].items()
+    assert "private incomplete fragment" not in json.dumps(findings)
+
+    generations_before = len(generations)
+    resumed = run_pipeline(providers, paper, prompts=prompts, assume_yes=True)
+    assert not resumed.failures and resumed.report_path
+    assert generations[generations_before:] == ["Review", "Synthesis"]
+    assert path.read_bytes() == original

@@ -29,9 +29,10 @@ not verdicts. Final synthesis must inspect the manuscript itself.
 6. Recalibrate severity and confidence after checking. A gap, a false statement,
    a missing local explanation and an unverified external input are different
    conclusions. Name your own observations and check them by the same rules.
-7. Record retained/dismissed/merged/conditional/stale dispositions, checked
-   locations and reasons using [output-contract.md](output-contract.md).
-   Preserve raw returns. Do not change them to match the final report.
+7. Record dispositions for every finding and prior lead, checked locations
+   and reasons using [output-contract.md](output-contract.md). Revisit manual
+   locators listed in `unresolved_quotes`. Leave unavailable evidence
+   conditional. Keep original observations and receipts intact.
 8. Synthesize the report if assigned to write it. Otherwise return the checked
    reconciliation to the report author. Confirmed critical or major mathematical
    concerns from any lane lead the mathematical concerns. Local defects go in
@@ -40,6 +41,8 @@ not verdicts. Final synthesis must inspect the manuscript itself.
    impact when needed. Unsettled substantive obligations belong in questions
    with their decisive check, not insinuations of established error.
 
+For native prepared runs give the assembler `synthesis.json` and, if assigned,
+`report-draft.md`. A runner may collect these through a structured channel.
 State actual coverage and failures in the Summary. Partial extraction,
 unreviewed units or unavailable evidence preclude a complete verification
 claim. Describe checks that actually occurred, and what was not settled.

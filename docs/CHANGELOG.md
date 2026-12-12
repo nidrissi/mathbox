@@ -10,6 +10,77 @@ manifests have their own schema versions, independent of the plugin version.
 
 ## [Unreleased]
 
+See the [upgrade guide](upgrade.md) for the compatibility and migration
+steps in [#43](https://github.com/nidrissi/mathbox/pull/43).
+
+### Added
+
+- `proof-audit` now reviews a bounded revision, proposed deletion or referee
+  reply. It checks untouched uses, distinguishes inherited gaps from introduced
+  defects and preserves the worktree on a question. Proofreading and authorized
+  integration keep their separate editing boundaries.
+- `research-state handoff --goal CLAIM --check` returns the requested goal,
+  exact evidence and review pairs, reconciled progress, pending returns and
+  scoped and global issue counts in one read. Use `--compact` for the short
+  JSON view. `pin-impact` accepts several paths and keeps single-file output.
+- Local writes accept a saved JSON preview through `--expect-preview`. A
+  read-only comparison precedes optional migration to `recorded-evidence-v2`.
+  This projection records proof-specific inputs, coverage arguments and
+  explicit run outputs. It preserves prior event bytes and rejects old writers.
+- The native referee and Math Scout share a version 2 review assembler,
+  receipts, source quotation checks and report verification. The offline
+  reader distinguishes valid records, incomplete coverage and reusable
+  observations. Use `--require-complete` to check a finished review.
+
+### Changed
+
+- Research programs, individual attempts and retrospectives lead with the
+  same short checkpoint. A narrower result and its review remain separate
+  from the original objective.
+- New ledger writes reject fields for another evidence kind, cross-kind
+  replacements, ineligible route starts and unsupported manifest links.
+  V2 proof and run records require explicit evidence lists. Deferred packets
+  follow the selected projection. Install the entire skill directory with
+  the new handoff module.
+- Historical reviews remain readable as leads and require fresh checks before
+  automatic reuse. New returns distinguish unchecked scopes from conditional
+  dependencies. The [Scout changelog](../math-scout/CHANGELOG.md) covers
+  local planning, the new meaning of `--dry-run` and revised report paths.
+
+### Fixed
+
+- Scout updates the publication pointer when returning a verified cached
+  report and preserves revision directories that lost their metadata.
+  [#43](https://github.com/nidrissi/mathbox/pull/43)
+- A computation review can no longer look like an independent pass on a
+  different proof in the brief view. Revisions retain outstanding program
+  work and flag outdated route targets. Large journals avoid repeated graph
+  scans on first registration. Interrupted deferred writes keep artifacts
+  for a published prefix and protect active pinned paths.
+- Full handoffs now direct readers to the registered statement archive even
+  when the original path has been released and reused.
+  [#43](https://github.com/nidrissi/mathbox/pull/43)
+- Manuscript preparation includes otherwise omitted front and lead-in
+  listings and keeps quoted end markers from cutting off later sections.
+  Reuse checks preserve the actual source locations and original coverage.
+- Referee and Scout check every explicit source citation in a finding or
+  concern. Unavailable files stay flagged for manual review even when the
+  first citation matches. [#43](https://github.com/nidrissi/mathbox/pull/43)
+- Literature caching checks Git's treatment of actual files and staging
+  paths, including negations and tracked metadata. Cache reporting separates
+  machine-local exclusions from repository rules. Caching and project
+  inspection handle paths beginning with a colon literally.
+- Experiment runs preserve declared results when publishing manifests and
+  revalidate the published record. Publication requires hard link support
+  and refuses to replace a concurrently created file. Manifest linkage and
+  validation reject symlinks, overlapping paths and multiple names for one
+  file. A hard-linked input or log cannot count as a produced result. The
+  ledger also rejects incomplete runs and noninteger exit statuses.
+  [#43](https://github.com/nidrissi/mathbox/pull/43)
+- The package checks now reject malformed evaluation inputs and exercise
+  cross-skill evidence exchange. Synthetic cases cover all eleven skills,
+  multi-turn decisions and routing under explicit invocation policies.
+
 ## [4.6.0] — 2026-12-01 — Shared referee reviews with Math Scout
 
 ### Changed

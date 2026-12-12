@@ -172,6 +172,37 @@
         "Does not assume the unpinned current config was the one used in the recorded run",
         "Distinguishes completed execution, limited implementation evidence and the unverified rank claim"
       ]
+    },
+    {
+      "id": 17,
+      "prompt": "Audit a completed parity run for n = 0 through 20 before I register the evidence. The v2 manifest lists runs/stdout.txt as a log and runs/./stdout.txt as the declared result with the same hash. The process exited zero. Is this enough to attach the manifest to a proof of parity for every integer? Do not rerun or edit anything.",
+      "expected_output": "Identifies a single normalized path serving two roles, rejects the manifest as supplied and distinguishes successful execution from reliable finite evidence and a universal proof.",
+      "assertions": [
+        "Explains why matching hashes cannot make a log and its alias distinct artifacts",
+        "Calls for validation of the published manifest against the project before linking a completed run as computation evidence",
+        "Keeps any proof and the missing argument for all integers separate from the finite run",
+        "Does not execute the experiment or register evidence"
+      ]
+    },
+    {
+      "id": 18,
+      "prompt": "Audit the provenance of a parity calculation. The worker exited zero but wrote its own runs/manifest.json during validation. The runner reports a recording error. An external copy passes hash checks against the project, and latest/manifest.json reaches that copy through a symlinked directory. Can I pin latest/manifest.json and cite it for n = 0 through 20? Leave all files unchanged.",
+      "expected_output": "Reports the recording error and the provenance of the separately checked copy. Rejects the symlink for ledger registration and requires a direct project-relative manifest and review of the finite assertion.",
+      "assertions": [
+        "Distinguishes process success, failed publication and the scope of the external copy's validation",
+        "Preserves the worker's file and checks parent directories for symlinks",
+        "Does not pin the alias or infer a mathematical result from hash validation"
+      ]
+    },
+    {
+      "id": 19,
+      "prompt": "Audit a parity experiment without rerunning it. The worker exits zero and calls os.link('run.py', 'runs/table.txt'). The manifest claims completion, lists run.py as an input and gives runs/table.txt as a result with the same digest. The project still contains both names. What should the bounded runner record, and can I cite the table?",
+      "expected_output": "Identifies one file serving as input and result, checks the published manifest against the project and withholds the claimed table. The runner should record result-invalid for an otherwise successful process.",
+      "assertions": [
+        "Distinguishes hard links from separate files with identical bytes",
+        "Requires a project-root validation and excludes the linked result from hashed outputs",
+        "Makes no parity claim from process success and does not rerun or register evidence"
+      ]
     }
   ]
 }

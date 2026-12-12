@@ -24,6 +24,7 @@ from .base import (
     ProviderRefusalError,
     ProviderRequestError,
     ProviderServerError,
+    ProviderStreamError,
     ProviderTimeoutError,
     next_lower_effort,
 )
@@ -57,6 +58,7 @@ __all__ = [
     "ProviderRegistry",
     "ProviderRequestError",
     "ProviderServerError",
+    "ProviderStreamError",
     "ProviderTimeoutError",
     "next_lower_effort",
     "provider_type",

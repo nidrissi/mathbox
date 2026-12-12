@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
-from contextlib import contextmanager, suppress
+from contextlib import contextmanager, nullcontext, suppress
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -20,9 +20,15 @@ import sys
 import tempfile
 import unicodedata
 
+from research_handoff import (brief_markdown, check_summary, claim_order, compact_view,
+                              contribution_lines, evidence_detail, evidence_lines, locations,
+                              relocation_counts, run_attention, statement_location)
+
 
 SUPPORTING_STATUSES = {"proof-recorded", "source-recorded"}
-HELPER_VERSION = "1.1"  # First helper supporting artifact-relocation-v1; journal schema stays 1.
+HELPER_VERSION = "2.0"
+V1 = "recorded-evidence-v1"
+V2 = "recorded-evidence-v2"
 RUN_OUTCOMES = {"succeeded", "failed", "blocked", "inconclusive", "abandoned"}
 RECONCILIATION_DECISIONS = {
     "continue",
@@ -48,12 +54,11 @@ DEFERRED_SUFFIXES = {".bib", ".md", ".tex", ".txt"}
 INSTRUCTION_FILES = {"agents.md", "agents.override.md", "claude.md", "claude.local.md",
                      "gemini.md", "skill.md"}
 
-# Validate new proposals only: historical journals retain their replay semantics.
+# Validate new proposals and v2 events. Earlier events retain their replay semantics.
 PAYLOAD_FIELDS = {
     "artifact-relocation": {"pins", "destination", "reason"},
     "claim": {"id", "statement", "hypotheses", "regime", "level", "dependencies", "reason", "statement_artifact"},
-    "evidence": {"claim", "kind", "summary", "artifacts", "manifest", "assertion", "bounds", "non_claims",
-                 "identifier", "version", "locator", "translation", "hypothesis_check", "supersedes"},
+    "evidence": {"claim", "kind", "summary", "artifacts", "supersedes"},
     "review": {"evidence", "outcome", "independent", "summary", "artifact"},
     "retract": {"target", "reason"},
     "route": {"id", "claim", "resolves", "mechanism", "question", "discriminator", "success", "failure",
@@ -68,6 +73,12 @@ PAYLOAD_FIELDS = {
     "route-reconcile": {"route", "results", "base_event", "base_revision", "current_revision", "reason",
                         "next_question", "conflicts", "decision"},
 }
+EVIDENCE_FIELDS = {
+    "proof": set(),
+    "source": {"identifier", "version", "locator", "translation"},
+    "computation": {"manifest", "assertion", "bounds", "non_claims"},
+    "counterexample": {"hypothesis_check"},
+}
 
 
 class LedgerError(ValueError):
@@ -77,6 +88,27 @@ class LedgerError(ValueError):
 def require(condition, message):
     if not condition:
         raise LedgerError(message)
+
+
+def check_fields(kind, payload, semantics, *, replay=False):
+    """Validate writes and post-migration replay, leaving old extensions inert."""
+    require(isinstance(kind, str) and kind in PAYLOAD_FIELDS, f"unknown event type: {kind}")
+    allowed = PAYLOAD_FIELDS[kind].copy()
+    if kind == "evidence":
+        subtype = payload.get("kind")
+        require(isinstance(subtype, str) and subtype in EVIDENCE_FIELDS, "unknown evidence kind")
+        allowed.update(EVIDENCE_FIELDS[subtype])
+        if semantics == V2 and subtype == "proof":
+            allowed.update({"requires", "coverage"})
+        if replay:
+            allowed.add("snapshot")
+            if subtype == "computation" and "manifest" in payload:
+                allowed.update({"manifest_inputs", "manifest_outputs"})
+    elif semantics == V2 and kind == "run-result":
+        allowed.add("evidence")
+    unknown = payload.keys() - allowed
+    require(not unknown, f"unknown {kind} payload fields: {', '.join(sorted(unknown))}; "
+            f"allowed fields: {', '.join(sorted(allowed))}")
 
 
 def canonical(value):
@@ -162,6 +194,11 @@ def pinned_path(name):
     return Path(name).as_posix()
 
 
+def add_binding(bindings, path, sha):
+    name = pinned_path(path)
+    require(bindings.setdefault(name, sha) == sha, f"artifact changed during batch: {name}")
+
+
 def current_hash(root, name, overlays=None):
     """Path, stored spelling and SHA-256 of staged or on-disk bytes (None when absent)."""
     path = inside(root, name)
@@ -238,6 +275,34 @@ def pin_references(event):
                "path": artifact["path"], "sha256": artifact["sha256"]}
 
 
+def evidence_output_pins(event):
+    """Manifest inputs cannot establish run output, even in a second slot."""
+    candidates, inputs = set(), set()
+    for slot, artifact in event_pin_slots(event):
+        pair = (pinned_path(artifact["path"]), artifact["sha256"])
+        if slot.startswith("manifest_inputs/"):
+            inputs.add(pair)
+        else:
+            candidates.add(pair)
+    return candidates - inputs
+
+
+def check_computation_files(root, locations, overlays):
+    """Keep distinct computation paths separate, including extra evidence artifacts."""
+    seen = {}
+    for original, name in locations:
+        original = pinned_path(original)
+        if overlays is not None and name in overlays:
+            continue  # Deferred files get their own inodes when committed.
+        try:
+            info = inside(root, name).stat()
+        except FileNotFoundError:
+            continue  # Pinning and freshness checks report missing files separately.
+        other = seen.setdefault((info.st_dev, info.st_ino), original)
+        # A repeated reference to the same input is excluded by evidence_output_pins.
+        require(other == original, f"computation artifacts refer to the same file: {other} and {original}")
+
+
 def relocation_pins(state, payload):
     """Validate exact prior pins and explicit per-pin replacements, without file I/O.
 
@@ -312,6 +377,12 @@ def route_in_scope(route, selected):
     return route["claim"] in selected or bool(route_targets(route) & selected)
 
 
+def outdated_targets(claims, route):
+    if "resolves" not in route:
+        return []
+    return sorted(route_targets(route) - closure(claims, route["claim"]))
+
+
 def program_closed(state, program):
     return any(event["payload"]["program"] == program
                for event in state["program_results"].values())
@@ -329,16 +400,24 @@ def closure(claims, start):
 
 
 def topological(claims):
-    remaining = {key: set(c["dependencies"]) for key, c in claims.items()}
+    """Keep lexical order within each dependency layer, visiting each edge once."""
+    incoming = {key: len(c["dependencies"]) for key, c in claims.items()}
+    consumers = {key: [] for key in claims}
+    for key, claim in claims.items():
+        for dep in claim["dependencies"]:
+            consumers[dep].append(key)
+    ready = [key for key, count in incoming.items() if not count]
     order = []
-    while remaining:
-        ready = sorted(key for key, deps in remaining.items() if not deps)
-        require(ready, "circular claim dependencies")
-        order.extend(ready)
+    while ready:
+        order.extend(sorted(ready))
+        following = []
         for key in ready:
-            del remaining[key]
-        for deps in remaining.values():
-            deps.difference_update(ready)
+            for consumer in consumers[key]:
+                incoming[consumer] -= 1
+                if not incoming[consumer]:
+                    following.append(consumer)
+        ready = following
+    require(len(order) == len(claims), "circular claim dependencies")
     return order
 
 
@@ -358,8 +437,37 @@ def snapshot(claims, claim):
     return {key: claims[key]["revision"] for key in sorted(closure(claims, claim))}
 
 
+def support_graph(state):
+    """Include active proof paths for cycle checks, impact and navigation only.
+
+    Never use this union as the mandatory premises of a claim or a snapshot.
+    A finite check of the very claim it helps prove adds no claim-level edge.
+    """
+    claims = state["claims"]
+    if not state["requires"]:
+        return claims
+    inactive = state["superseded"] | state["retracted"]
+    graph = {key: dict(c, dependencies=list(c["dependencies"])) for key, c in claims.items()}
+    for eid, inputs in state["requires"].items():
+        if eid in inactive:
+            continue
+        claim = state["evidence"][eid]["payload"]["claim"]
+        deps = graph[claim]["dependencies"]
+        for target in inputs:
+            owner = state["evidence"][target]["payload"]["claim"]
+            if target not in inactive and owner != claim and owner not in deps:
+                deps.append(owner)
+    return graph
+
+
+def head(state):
+    event = next(reversed(state["events"].values()), {})
+    return {"event_id": event.get("event_id"), "event_sha256": event.get("sha256")}
+
+
 def empty_state():
     return {
+        "semantics": V1, "requires": {}, "run_evidence": {},
         "claims": {}, "evidence": {}, "reviews": {}, "routes": {}, "results": {},
         "programs": {}, "program_observations": {}, "program_results": {},
         "runs": {}, "run_observations": {}, "run_results": {},
@@ -368,7 +476,46 @@ def empty_state():
     }
 
 
-def apply(state, event):
+def active_evidence(state, eid):
+    return (eid in state["evidence"] and eid not in state["retracted"]
+            and eid not in state["superseded"])
+
+
+def register_proof_inputs(state, eid, proof):
+    """Only earlier, explicitly named records can supply a proof input."""
+    inputs = strings(proof, "requires")
+    computation = False
+    for target in inputs:
+        require(active_evidence(state, target), f"proof requires active prior evidence: {target}")
+        source = state["evidence"][target]["payload"]
+        require(source["kind"] != "counterexample", "a counterexample cannot support a proof")
+        if source["kind"] == "computation":
+            computation = True
+        else:
+            require(source["claim"] != proof["claim"], "circular proof of the same claim")
+    if computation:
+        text_field(proof, "coverage")
+    else:
+        require("coverage" not in proof, "coverage requires a computation input")
+    state["requires"][eid] = inputs
+    if inputs:
+        topological(support_graph(state))
+
+
+def register_run_evidence(state, eid, result):
+    """Run provenance is separate from logical support. Allow ancillary results."""
+    outputs = strings(result, "evidence")
+    start = state["runs"][result["run"]]["event_id"]
+    pins = {(pinned_path(a["path"]), a["sha256"]) for a in result.get("artifacts", [])}
+    for target in outputs:
+        require(active_evidence(state, target), f"run-result needs active prior evidence: {target}")
+        require(int(target[1:]) > int(start[1:]), "run evidence must postdate the run start")
+        produced = evidence_output_pins(state["evidence"][target])
+        require(pins & produced, f"run-result needs a matching artifact path and hash for {target}")
+    state["run_evidence"][eid] = outputs
+
+
+def apply(state, event, *, writing=False):
     """Validate an event against prior state. Mutates only an in-memory projection."""
     require(isinstance(event, dict), "event must be an object")
     text_field(event, "actor")
@@ -377,6 +524,9 @@ def apply(state, event):
     p, kind, claims = payload, event.get("type"), state["claims"]
     key = event["event_id"]
     require(key not in state["events"], "duplicate event ID")
+    exact = state["semantics"] == V2
+    if exact:
+        check_fields(kind, p, V2, replay=True)
     if kind == "artifact-relocation":
         for identity, returned in relocation_pins(state, p):
             if returned:
@@ -396,7 +546,10 @@ def apply(state, event):
             text_field(p, "reason")
         revision = claims.get(cid, {}).get("revision", 0) + 1
         claims[cid] = dict(p, revision=revision, event_id=key)
-        topological(claims)
+        # A first registration only points to previously registered claims.
+        # A revision can point back through an existing consumer or proof.
+        if revision > 1:
+            topological(support_graph(state))
     elif kind == "evidence":
         cid = text_field(p, "claim")
         require(cid in claims, "unknown evidence claim")
@@ -435,11 +588,16 @@ def apply(state, event):
                 require(old in state["evidence"] and state["evidence"][old]["payload"]["claim"] == cid,
                         "supersedes must name prior evidence of this claim")
                 require(old not in state["superseded"] and old not in state["retracted"], "evidence is already inactive")
+                if writing or exact:
+                    require(state["evidence"][old]["payload"]["kind"] == p["kind"],
+                            "supersedes requires the same evidence kind")
                 state["superseded"].add(old)
         state["evidence"][key] = event
+        if exact and p["kind"] == "proof":
+            register_proof_inputs(state, key, p)
     elif kind == "review":
         target = p.get("evidence")
-        require(target in state["evidence"] and target not in state["retracted"] and target not in state["superseded"], "review needs active evidence")
+        require(active_evidence(state, target), "review needs active evidence")
         require(p.get("outcome") in {"pass", "fail", "conditional"}, "invalid review outcome")
         require(type(p.get("independent")) is bool, "independent must be a boolean")
         if p["independent"]:
@@ -538,7 +696,11 @@ def apply(state, event):
         require(not program_closed(state, pid), "cannot start a run in a closed program")
         require(not route_closed(state, rid), "cannot start a run on a closed route")
         goal = state["programs"][pid]["payload"]["goal"]
-        require(route_in_scope(state["routes"][rid]["payload"], closure(claims, goal)),
+        route = state["routes"][rid]["payload"]
+        if writing or exact:
+            require(not outdated_targets(claims, route),
+                    "outdated route targets after a revision; reconsider the route first")
+        require(route_in_scope(route, closure(support_graph(state), goal)),
                 "run route is outside the program goal dependency closure")
         base_pointer(state, p)
         text_field(p, "executor")
@@ -567,6 +729,8 @@ def apply(state, event):
         require(isinstance(artifacts, list), "run result artifacts must be a list")
         for artifact in artifacts:
             artifact_record(artifact, "run result artifact")
+        if exact:
+            register_run_evidence(state, key, p)
         state["run_results"][key] = event
     elif kind == "route-reconcile":
         rid = p.get("route")
@@ -623,23 +787,33 @@ class Ledger:
         require(not self.base.exists(), ".mathbox already exists; initialization never overwrites")
         self.base.mkdir()
         self.events.mkdir()
-        config = {"schema_version": 1, "projection": {"semantics": "recorded-evidence-v1"}}
+        config = {"schema_version": 1, "projection": {"semantics": V1}}
         (self.base / "config.json").write_text(
             json.dumps(config, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
         )
 
-    def read(self):
+    def config(self):
         config_path = inside(self.root, ".mathbox/config.json")
         require(config_path.is_file(), "ledger not initialized; use init explicitly")
         config = json.loads(config_path.read_text(encoding="utf-8"))
         require(isinstance(config, dict) and type(config.get("schema_version")) is int and config["schema_version"] == 1,
                 "unsupported ledger schema")
+        return config
+
+    def read(self):
+        return self.replay(self.config())
+
+    def replay(self, config):
         projection = config.get("projection")
-        require(projection is None or
-                isinstance(projection, dict) and projection.get("semantics") == "recorded-evidence-v1",
+        require(projection is None or isinstance(projection, dict) and
+                projection.get("semantics") in (V1, V2),
                 "unsupported projection semantics")
         require(self.events.is_dir(), "missing events directory")
         state, previous = empty_state(), None
+        migrated = (projection or {}).get("semantics") == V2
+        legacy_head = projection.get("legacy_head") if migrated else None
+        if migrated and legacy_head == head(state):
+            state["semantics"] = V2
         for number, path in enumerate(sorted(self.events.iterdir()), 1):
             require(path.name == f"{number:06d}.json" and path.is_file() and not path.is_symlink(),
                     f"invalid or noncontiguous event: {path.name}")
@@ -650,9 +824,44 @@ class Ledger:
             require(recorded == digest(unsigned), f"event checksum mismatch: {path.name}")
             require(event.get("previous") == previous and event.get("event_id") == f"E{number:06d}",
                     f"broken event chain: {path.name}")
+            # Earlier unknown payload keys never acquire semantics retroactively.
+            require((event.get("semantics") == V2) == (state["semantics"] == V2),
+                    f"event semantics disagree with the migration boundary: {path.name}")
             apply(state, event)
             previous = recorded
+            if migrated and legacy_head == head(state):
+                state["semantics"] = V2
+        require(not migrated or state["semantics"] == V2, "legacy head not found in journal")
         return state
+
+    def migrate(self, *, apply_change=False, expect_preview=None):
+        """Preview both projections. Change only config, under lock, after comparison."""
+        require(self.base.is_dir(), "ledger not initialized")
+        require(apply_change == (expect_preview is not None),
+                "migrate --apply requires --expect-preview FILE from a read-only comparison")
+        with self.lock() if apply_change else nullcontext():
+            config = self.config()
+            before = self.replay(config)
+            require(before["semantics"] == V1, "already using recorded-evidence-v2")
+            base = head(before)
+            projection = dict(config.get("projection") or {}, semantics=V2, legacy_head=base)
+            upgraded = dict(config, projection=projection)
+            after = self.replay(upgraded)
+            require(head(after) == base, "head changed during migration comparison")
+            old = migration_view(self.root, before)
+            new = migration_view(self.root, after)
+            report = {"base": base, "config_sha256": digest(config), V1: old, V2: new,
+                      "differences": [k for k in old if old[k] != new[k]]}
+            if apply_change:
+                require(canonical(expect_preview) == canonical(report),
+                        "stale migration preview; compare again before applying")
+                require(not report["differences"], "legacy projections differ; inspect before migrating")
+                require(digest(self.config()) == report["config_sha256"],
+                        "configuration changed during migration")
+                replace_file(inside(self.root, ".mathbox/config.json"),
+                             (json.dumps(upgraded, indent=2, ensure_ascii=False) + "\n").encode())
+                return {"semantics": V2, "legacy_head": base}
+            return report
 
     @contextmanager
     def lock(self):
@@ -680,7 +889,7 @@ class Ledger:
         # One stored spelling per file, so later path lookups compare like with like.
         return dict(artifact, path=name, sha256=actual)
 
-    def pin_computation_manifest(self, artifact, claim, overlays=None):
+    def pin_computation_manifest(self, artifact, claim, overlays=None, *, artifacts=()):
         """Pin a manifest plus the exact input/output closure it declares.
 
         This intentionally checks only ledger linkage and file hashes. The
@@ -691,8 +900,10 @@ class Ledger:
         path = inside(self.root, pinned["path"])
         try:
             raw = overlays.get(pinned["path"]) if overlays is not None else None
-            manifest = json.loads(raw.decode("utf-8") if raw is not None else
-                                  path.read_text(encoding="utf-8"))
+            raw = path.read_bytes() if raw is None else raw
+            require(hashlib.sha256(raw).hexdigest() == pinned["sha256"],
+                    "computation manifest changed during validation")
+            manifest = json.loads(raw.decode("utf-8"))
         except (OSError, ValueError, TypeError) as exc:
             raise LedgerError(f"cannot read computation manifest: {exc}") from None
         require(isinstance(manifest, dict), "computation manifest must be an object")
@@ -703,7 +914,7 @@ class Ledger:
                 "computation manifest claim_id must equal the ledger claim ID")
         run = manifest.get("run")
         require(isinstance(run, dict) and run.get("status") == "completed"
-                and run.get("exit_status") == 0,
+                and type(run.get("exit_status")) is int and run["exit_status"] == 0,
                 "linked computation evidence needs a completed zero-exit run")
         inputs, outputs = manifest.get("input_artifacts"), manifest.get("outputs")
         require(isinstance(inputs, list) and inputs,
@@ -725,32 +936,30 @@ class Ledger:
 
         pinned_inputs = [declared(entry, "input") for entry in inputs]
         pinned_outputs = [declared(entry, "output") for entry in outputs]
-        if "declared_results" in manifest:
-            declared_results = manifest["declared_results"]
-            require(isinstance(declared_results, list)
-                    and all(isinstance(path, str) and path.strip() for path in declared_results)
-                    and len(declared_results) == len(set(declared_results)),
-                    "declared_results must be a duplicate-free path list")
-            result_outputs = {entry.get("path") for entry in outputs
-                              if isinstance(entry, dict) and entry.get("kind") == "result"}
-            require(set(declared_results) == result_outputs,
-                    "every declared result must be a result-kind output, with no extras")
-        paths = [entry["path"] for entry in pinned_inputs + pinned_outputs]
+        declared_results = manifest.get("declared_results", [])
+        require(isinstance(declared_results, list)
+                and all(isinstance(path, str) and path.strip() for path in declared_results),
+                "declared_results must be a path list")
+        declared_paths = {artifact_name(p) for p in declared_results}
+        require(len(declared_results) == len(declared_paths), "duplicate declared_results")
+        result_outputs = {artifact_name(entry["path"]) for entry in outputs
+                          if entry.get("kind") == "result"}
+        require(declared_paths == result_outputs,
+                "declared_results must match all result-kind outputs, with no extras")
+        paths = [pinned["path"]] + [entry["path"] for entry in pinned_inputs + pinned_outputs]
         require(len(paths) == len(set(paths)), "manifest artifact paths must be unique")
+        paths.extend(entry["path"] for entry in artifacts)
+        check_computation_files(self.root, ((name, name) for name in paths), overlays)
         return pinned, pinned_inputs, pinned_outputs
 
-    def prepare_event(self, proposal, state, overlays=None):
+    def prepare_event(self, proposal, state, overlays=None, cache=None):
         require(isinstance(proposal, dict) and set(proposal) == {"type", "actor", "payload"},
                 "proposal fields must be type, actor, payload")
         event = json.loads(json.dumps(proposal))
         require(isinstance(event["payload"], dict), "payload must be an object")
         p = event["payload"]
         kind = event["type"]
-        require(isinstance(kind, str) and kind in PAYLOAD_FIELDS, f"unknown event type: {kind}")
-        allowed = PAYLOAD_FIELDS[kind]
-        require(not (p.keys() - allowed),
-                f"unknown {kind} payload fields: {', '.join(sorted(p.keys() - allowed))}; "
-                f"allowed fields: {', '.join(sorted(allowed))}")
+        check_fields(kind, p, state["semantics"])
         if kind == "artifact-relocation":
             destination = p.get("destination")
             require(isinstance(destination, dict) and {"path"} <= set(destination) <= {"path", "sha256"},
@@ -777,29 +986,45 @@ class Ledger:
             p["statement_artifact"] = self.pin(p["statement_artifact"], overlays)
         elif event["type"] == "evidence":
             require(p.get("claim") in state["claims"], "unknown evidence claim")
-            require(not claim_contract_issues(self.root, state, p["claim"], overlays),
+            require(not claim_contract_issues(self.root, state, p["claim"], overlays, cache),
                     "claim statement contract changed; record a claim revision before new evidence")
             require(isinstance(p.get("artifacts", []), list), "artifacts must be a list")
             p["artifacts"] = [self.pin(a, overlays) for a in p.get("artifacts", [])]
             if p.get("kind") == "computation" and "manifest" in p:
                 p["manifest"], p["manifest_inputs"], p["manifest_outputs"] = \
-                    self.pin_computation_manifest(p["manifest"], p["claim"], overlays)
+                    self.pin_computation_manifest(p["manifest"], p["claim"], overlays, artifacts=p["artifacts"])
             p["snapshot"] = snapshot(state["claims"], p["claim"])
+            if p.get("kind") == "proof" and state["semantics"] == V2:
+                check_proof_inputs(self.root, state, strings(p, "requires"), overlays, cache)
         elif event["type"] == "review":
             p["artifact"] = self.pin(p.get("artifact"), overlays)
             target = state["evidence"].get(p.get("evidence"))
             require(target is not None, "unknown evidence to review")
-            require(not evidence_issues(self.root, state, target, overlays),
+            require(not evidence_issues(self.root, state, target, overlays, cache),
                     "cannot review stale evidence; record fresh evidence first")
+            check_proof_inputs(self.root, state, state["requires"].get(p["evidence"], []), overlays, cache)
         elif event["type"] == "run-result":
             require(isinstance(p.get("artifacts", []), list),
                     "run result artifacts must be a list")
             p["artifacts"] = [self.pin(a, overlays) for a in p.get("artifacts", [])]
+            if state["semantics"] == V2:
+                # The files may have been relinked since the evidence was recorded.
+                for target in strings(p, "evidence"):
+                    linked = state["evidence"].get(target)
+                    if linked and linked["payload"].get("manifest_inputs"):
+                        paths = [(pin["path"], pin_location(state, pin)["effective_path"])
+                                 for pin in pin_references(linked)]
+                        outputs = evidence_output_pins(linked)
+                        paths.extend((a["path"], a["path"]) for a in p["artifacts"]
+                                     if (a["path"], a["sha256"]) in outputs)
+                        check_computation_files(self.root, paths, overlays)
         number = len(state["events"]) + 1
         event.update(event_id=f"E{number:06d}",
                      created_at=datetime.now(timezone.utc).isoformat(),
                      previous=next(reversed(state["events"].values()))["sha256"] if state["events"] else None)
-        apply(state, event)
+        if state["semantics"] == V2:
+            event["semantics"] = V2
+        apply(state, event, writing=True)
         event["sha256"] = digest(event)
         return event
 
@@ -811,10 +1036,24 @@ class Ledger:
             require(not dest.exists(), "event collision")
             os.replace(temp, dest)
 
-    def prepare_many(self, proposals, state, overlays=None):
+    def prepare_many(self, proposals, state, overlays=None, bindings=None):
         require(isinstance(proposals, list) and proposals, "batch must be a nonempty list")
         json_text(proposals, "batch")
-        aliases, events = {}, []
+        aliases, events, checked = {}, [], {}
+
+        def finish_checks():
+            # Only byte resolutions are shared. Each proposal still checks
+            # evidence activity and claim snapshots against the proposed state.
+            if bindings is not None:
+                for pin in checked.values():
+                    add_binding(bindings, pin["effective_path"], pin["sha256"])
+                    if pin.get("original_status") == "matching":
+                        add_binding(bindings, pin["path"], pin["sha256"])
+                    elif pin.get("original_status") == "missing" and len(proposals) > 1:
+                        # The original has no hash binding to recheck.
+                        require(original_status(self.root, pin, overlays)[0] == "missing",
+                                f"relocation original changed during batch: {pin['path']}")
+            checked.clear()
 
         def resolve(value):
             if isinstance(value, dict) and set(value) == {"$event"}:
@@ -835,10 +1074,13 @@ class Ledger:
                     bool(re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,79}", alias)) and alias not in aliases,
                     "batch aliases must be unique identifiers")
             clean = {key: value for key, value in proposal.items() if key != "alias"}
-            event = self.prepare_event(resolve(clean), state, overlays)
+            event = self.prepare_event(resolve(clean), state, overlays, checked)
+            if event["type"] == "artifact-relocation":
+                finish_checks()  # Subsequent proposals can resolve to a different file.
             events.append(event)
             if alias is not None:
                 aliases[alias] = event["event_id"]
+        finish_checks()
         return events
 
     def append_many(self, events):
@@ -849,13 +1091,64 @@ class Ledger:
                 raise LedgerError("batch append interrupted; a valid event prefix may remain; "
                                   f"inspect the journal head before retrying: {exc}") from exc
 
-    def record_many(self, proposals, dry_run=False):
+    def prepare_guarded(self, state, proposals, dry_run, expect_preview, packet=None, overlays=None):
+        """Bind the head, request and resolved pins before writing any prefix."""
+        def verify_bindings():
+            for name, sha in bindings.items():
+                require(current_hash(self.root, name, overlays)[2] == sha,
+                        f"artifact changed during batch: {name}")
+
+        base = head(state)
+        if expect_preview is not None:
+            require(not dry_run and isinstance(expect_preview, dict) and
+                    expect_preview.get("dry_run") is True,
+                    "expected saved --json dry-run preview for append")
+            require(expect_preview.get("base") == base and
+                    expect_preview.get("semantics") == state["semantics"],
+                    "stale preview: ledger head or semantics changed")
+        bindings = {}
+        events = self.prepare_many(proposals, state, overlays, bindings)
+        report = {"dry_run": dry_run, "events": events}
+        if expect_preview is None and len(proposals) > 1:
+            verify_bindings()  # Refresh all shared resolutions even on unguarded batches.
+        if not dry_run and expect_preview is None:
+            return report
+
+        for event in events:
+            pins = event_pins(event)
+            if event["type"] == "artifact-relocation":
+                pins.append(event["payload"]["destination"])
+            for pin in pins:
+                add_binding(bindings, pin["path"], pin["sha256"])
+        for name, data in (overlays or {}).items():
+            add_binding(bindings, name, hashlib.sha256(data).hexdigest())
+        report.update(base=base, semantics=state["semantics"], bindings=bindings,
+                      request_sha256=digest(packet if packet is not None else proposals))
+        if expect_preview is not None:
+            require(expect_preview.get("bindings") == bindings,
+                    "stale preview: resolved artifact bindings changed")
+            require(expect_preview.get("request_sha256") == report["request_sha256"],
+                    "stale preview: request changed")
+
+            def stable(items):
+                # Timestamps and the resulting event chain change on append.
+                fields = {"event_id", "type", "actor", "payload"}
+                require(isinstance(items, list) and all(isinstance(e, dict) and fields <= e.keys()
+                                                       for e in items), "invalid preview events")
+                return [{k: e[k] for k in fields} for e in items]
+
+            require(canonical(stable(expect_preview.get("events"))) == canonical(stable(events)),
+                    "stale preview: prepared events changed")
+            verify_bindings()  # Include new pins, independently of prevalidation.
+        return report
+
+    def record_many(self, proposals, dry_run=False, *, expect_preview=None, report=False):
         require(self.base.is_dir(), "ledger not initialized")
         with self.lock():
-            events = self.prepare_many(proposals, self.read())
+            batch = self.prepare_guarded(self.read(), proposals, dry_run, expect_preview)
             if not dry_run:
-                self.append_many(events)
-            return events
+                self.append_many(batch["events"])
+            return batch if report else batch["events"]
 
     def deferred_path(self, name, label):
         """A path a deferred packet may name; hidden and agent instruction paths never qualify."""
@@ -891,6 +1184,12 @@ class Ledger:
         roots, indexes = self.deferred_policy()
         # A packet must not change what any active pin resolves to, even by recreating it.
         protected = pinned_locations(state)
+
+        def check_new_path(name):
+            pinned = sorted({pin["event"] for pin in protected.get(path_alias(name), ())})
+            require(not pinned, f"deferred artifact would create a path current pins depend on: {name} "
+                    f"({', '.join(pinned[:8])}); choose a new path")
+
         artifacts = []
         for item in packet["artifacts"]:
             require(isinstance(item, dict) and set(item) == {"path", "content"},
@@ -909,12 +1208,15 @@ class Ledger:
                     f"artifact path conflicts with another artifact: {name}")
             require(not path.exists() and not path.is_symlink(),
                     f"artifact already exists: {name}")
-            pinned = sorted({pin["event"] for pin in protected.get(path_alias(name), ())})
-            require(not pinned, f"deferred artifact would land on a path current pins depend on: {name} "
-                    f"({', '.join(pinned[:8])}); choose a new path")
-            require(all(not parent.exists() or parent.is_dir()
-                        for parent in path.parents if parent.is_relative_to(self.root)),
-                    f"artifact parent is not a directory: {name}")
+            check_new_path(name)
+            # Creating a directory at a relocated original turns absence into a conflict.
+            for parent in path.parents:
+                if parent == self.root:
+                    break
+                if parent.exists():
+                    require(parent.is_dir(), f"artifact parent is not a directory: {name}")
+                    break
+                check_new_path(parent.relative_to(self.root).as_posix())
             artifacts.append((path, name, item["content"].encode("utf-8")))
 
         request = packet["index_append"]
@@ -949,8 +1251,9 @@ class Ledger:
         return artifacts, (path, name, old, new)
 
     def commit_deferred(self, artifacts, index, events):
-        """Write staged files and events; undo the files if no event was written."""
-        created, made, index_written, recorded = [], [], False, 0
+        """Undo staged files only after establishing that no event was written."""
+        created, made, index_attempted, recorded = [], [], False, 0
+        pending = None
         try:
             for path, name, data in artifacts:
                 for parent in reversed(path.parents):
@@ -965,23 +1268,37 @@ class Ledger:
                 index_path, index_name, old, new = index
                 inside(self.root, index_name)
                 require(index_path.read_bytes() == old, "index changed during ingest")
+                index_attempted = True
                 replace_file(index_path, new)
-                index_written = True
-            for event in events:
-                self.write_event(event)
+            for pending in events:
+                self.write_event(pending)
                 recorded += 1
         except (OSError, LedgerError) as exc:
+            if pending is not None:
+                # The rename can publish the event before temporary-file cleanup fails.
+                # Verify the journal under the writer lock before removing any inputs.
+                try:
+                    observed = head(self.read())["event_sha256"]
+                    require(observed in (pending["previous"], pending["sha256"]),
+                            "unexpected journal head")
+                except (OSError, ValueError, TypeError, KeyError) as error:
+                    raise LedgerError(f"deferred ingest interrupted during {pending['event_id']}: {exc}. "
+                                      f"Cannot verify the journal head ({error}). Files and index left "
+                                      "in place for inspection before retrying") from exc
+                if observed == pending["sha256"]:
+                    recorded += 1
             if recorded:
                 raise LedgerError(f"deferred ingest interrupted after {recorded} of {len(events)} "
                                   "events; its artifacts, index entry and that valid event prefix "
                                   f"remain; inspect the journal head before retrying: {exc}") from exc
             # Nothing refers to the new files yet, so remove those still holding our bytes.
             kept = []
-            if index_written:
+            if index_attempted:
                 try:
-                    if index_path.read_bytes() == new:
+                    current = index_path.read_bytes()
+                    if current == new:
                         replace_file(index_path, old)
-                    else:
+                    elif current != old:
                         kept.append(index_name)
                 except OSError:
                     kept.append(index_name)
@@ -1000,14 +1317,15 @@ class Ledger:
                        "its files and index entry were removed")
             raise LedgerError(f"deferred ingest recorded no events; {cleanup}: {exc}") from exc
 
-    def ingest(self, packet, dry_run=False):
+    def ingest(self, packet, dry_run=False, *, expect_preview=None, report=False):
         """Prevalidate a deferred packet, then commit it or undo its files."""
         require(self.base.is_dir(), "ledger not initialized")
         json_text(packet, "deferred packet")
         require(isinstance(packet, dict) and set(packet) ==
                 {"format", "base", "artifacts", "index_append", "proposals"},
                 "deferred packet needs format, base, artifacts, index_append, proposals")
-        require(packet["format"] == "mathbox-deferred-v1", "unsupported deferred format")
+        require(packet["format"] in ("mathbox-deferred-v1", "mathbox-deferred-v2"),
+                "unsupported deferred format")
         base = packet["base"]
         require(isinstance(base, dict) and set(base) == {"event_id", "event_sha256"},
                 "base needs event_id and event_sha256")
@@ -1036,24 +1354,25 @@ class Ledger:
 
         with self.lock():
             state = self.read()
-            head = next(reversed(state["events"].values())) if state["events"] else None
-            require(base["event_id"] == (head["event_id"] if head else None) and
-                    base["event_sha256"] == (head["sha256"] if head else None),
-                    "stale deferred base: ledger head differs")
+            expected = "mathbox-deferred-v2" if state["semantics"] == V2 else "mathbox-deferred-v1"
+            require(packet["format"] == expected, f"unsupported deferred format for ledger; use {expected}")
+            require(base == head(state), "stale deferred base: ledger head differs")
             artifacts, index = self.stage_deferred(packet, state)
             overlays = {name: data for _, name, data in artifacts}
             if index is not None:
                 overlays[index[1]] = index[3]
             check_generated(packet["proposals"])
-            events = self.prepare_many(packet["proposals"], state, overlays)
+            batch = self.prepare_guarded(state, packet["proposals"], dry_run, expect_preview,
+                                         packet, overlays)
             if not dry_run:
-                self.commit_deferred(artifacts, index, events)
-            return events
+                self.commit_deferred(artifacts, index, batch["events"])
+            return batch if report else batch["events"]
 
-    def record(self, proposal):
+    def record(self, proposal, dry_run=False, *, expect_preview=None, report=False):
         require(isinstance(proposal, dict) and set(proposal) == {"type", "actor", "payload"},
                 "proposal fields must be type, actor, payload")
-        return self.record_many([proposal])[0]
+        batch = self.record_many([proposal], dry_run, expect_preview=expect_preview, report=report)
+        return batch if report else batch[0]
 
 
 def pin_location(state, pin):
@@ -1072,10 +1391,13 @@ def pin_location(state, pin):
 
 def pin_locations(state, pin):
     """Paths whose bytes a pin depends on; a released original path no longer counts."""
-    location = pin_location(state, pin)
+    return location_names(pin_location(state, pin))
+
+
+def location_names(location):
     names = {pinned_path(location["effective_path"])}
     if not (location["relocation"] and location["relocation"]["original_released"]):
-        names.add(pinned_path(pin["path"]))
+        names.add(pinned_path(location["path"]))
     return names
 
 
@@ -1136,7 +1458,7 @@ def resolve_pin(root, state, pin, overlays=None):
 
 
 def resolved(root, state, pin, overlays=None, cache=None):
-    """resolve_pin, memoized per event/slot when one projection passes a cache."""
+    """Resolve a pin once per event/slot in a projection or validation pass."""
     if cache is None:
         return resolve_pin(root, state, pin, overlays)
     identity = (pin["event"], pin["slot"])
@@ -1146,8 +1468,14 @@ def resolved(root, state, pin, overlays=None, cache=None):
 
 
 def artifact_issues(root, state, event, overlays=None, cache=None):
-    return [issue for pin in pin_references(event)
-            for issue in resolved(root, state, pin, overlays, cache)["issues"]]
+    pins = [resolved(root, state, pin, overlays, cache) for pin in pin_references(event)]
+    issues = [issue for pin in pins for issue in pin["issues"]]
+    if not issues and any(pin["slot"] == "manifest" for pin in pins):
+        try:
+            check_computation_files(root, ((p["path"], p["effective_path"]) for p in pins), overlays)
+        except (OSError, LedgerError) as exc:
+            issues.append(str(exc))
+    return issues
 
 
 def claim_contract_issues(root, state, claim, overlays=None, cache=None):
@@ -1191,15 +1519,6 @@ def relocation_projection(root, state, cache=None):
     return result
 
 
-def relocation_counts(relocations):
-    active = [r for r in relocations if r["active_pin"]]
-    verified = [r for r in active if r["verification"] == "verified"]
-    return {"active_references": len(active), "verified_references": len(verified),
-            "failed_references": len(active) - len(verified),
-            "inactive_references": len(relocations) - len(active),
-            "verified_destinations": len({r["effective_path"] for r in verified})}
-
-
 def evidence_issues(root, state, event, overlays=None, cache=None):
     p = event["payload"]
     issues = artifact_issues(root, state, event, overlays, cache)
@@ -1207,6 +1526,20 @@ def evidence_issues(root, state, event, overlays=None, cache=None):
     if p["snapshot"] != snapshot(state["claims"], p["claim"]):
         issues.append("claim or transitive dependency revision changed")
     return issues
+
+
+def check_proof_inputs(root, state, inputs, overlays, cache):
+    """New proof and review records need inspectable, current exact inputs."""
+    seen, todo = set(), list(inputs)
+    while todo:
+        target = todo.pop()
+        if target in seen:
+            continue
+        seen.add(target)
+        require(active_evidence(state, target), f"proof requires active prior evidence: {target}")
+        issues = evidence_issues(root, state, state["evidence"][target], overlays, cache)
+        require(not issues, f"stale proof input {target}: {', '.join(issues)}")
+        todo.extend(state["requires"].get(target, []))
 
 
 def execution_projection(root, state, cache=None):
@@ -1244,6 +1577,8 @@ def execution_projection(root, state, cache=None):
             status = "stale-result" if result_issues else outcome
             terminal = dict(last["payload"], event_id=last_id,
                             created_at=last["created_at"])
+            if last_id not in state["run_evidence"]:
+                terminal.pop("evidence", None)  # No provenance from an unknown legacy key.
             issues.extend({"event": last_id, "issue": issue} for issue in result_issues)
         elif observations:
             last_id, last = observations[-1]
@@ -1269,36 +1604,54 @@ def execution_projection(root, state, cache=None):
 def project(root, state):
     # One resolution per pin: claim contracts recur per evidence, relocations reuse the rest.
     claims, evidence, reviews, cache = state["claims"], {}, {}, {}
+    by_claim, claim_reviews = {}, {}
     for key, event in state["evidence"].items():
         if key not in state["retracted"] and key not in state["superseded"]:
             evidence[key] = dict(event["payload"], actor=event["actor"],
                                  issues=evidence_issues(root, state, event, cache=cache))
+            if key not in state["requires"]:
+                for field in ("requires", "coverage", "blocked_by_evidence"):
+                    evidence[key].pop(field, None)
+            by_claim.setdefault(evidence[key]["claim"], {})[key] = evidence[key]
     for key, event in state["reviews"].items():
         if key not in state["retracted"] and event["payload"]["evidence"] in evidence:
             reviews[key] = dict(event["payload"], event_id=key, actor=event["actor"],
                                 created_at=event["created_at"],
                                 issues=artifact_issues(root, state, event, cache=cache))
+            owner = evidence[reviews[key]["evidence"]]["claim"]
+            claim_reviews.setdefault(owner, {})[key] = reviews[key]
     resolved = SUPPORTING_STATUSES
     # Losing a negative report cannot silently rehabilitate the challenged proof.
     failed = {r["evidence"] for r in reviews.values() if r["outcome"] == "fail"}
     uncertain = {r["evidence"] for r in reviews.values() if r["outcome"] == "conditional"}
-    result = {}
-    for key in topological(claims):
+    result, usable = {}, set()
+    for key in topological(support_graph(state)):
         c = claims[key]
-        attached = {eid: e for eid, e in evidence.items() if e["claim"] == key}
+        attached = by_claim.get(key, {})
         live = {eid: e for eid, e in attached.items() if not e["issues"]}
-        attached_reviews = {rid: r for rid, r in reviews.items() if r["evidence"] in attached}
+        attached_reviews = claim_reviews.get(key, {})
         positive = {eid: e for eid, e in live.items() if e["kind"] in {"proof", "source"} and eid not in failed}
         negative = {eid: e for eid, e in live.items() if e["kind"] == "counterexample" and eid not in failed}
         computations = {eid: e for eid, e in live.items()
                         if e["kind"] == "computation" and eid not in failed}
         blocked = [d for d in c["dependencies"] if result[d]["status"] not in resolved]
+        # A same-claim finite calculation may supply a bridge. It never by
+        # itself discharges a claim dependency or overrides a counterexample.
+        eligible = set(computations) - uncertain if not blocked and not negative else set()
+        for eid, item in attached.items():
+            if eid in state["requires"]:
+                item["blocked_by_evidence"] = [t for t in state["requires"][eid]
+                                               if t not in usable and t not in eligible]
+        unqualified = {eid: e for eid, e in positive.items()
+                       if eid not in uncertain and not e.get("blocked_by_evidence")}
+        if not blocked and not negative:
+            usable.update(eligible)
+            usable.update(unqualified)
         if positive and negative:
             status = "disputed"
         elif negative:
             status = "counterexample-recorded" if any(eid not in uncertain for eid in negative) else "conditional"
         elif positive:
-            unqualified = {eid: e for eid, e in positive.items() if eid not in uncertain}
             status = "conditional" if blocked or not unqualified else ("proof-recorded" if any(e["kind"] == "proof" for e in unqualified.values()) else "source-recorded")
         elif live and all(eid in failed for eid in live):
             status = "incomplete"
@@ -1309,9 +1662,10 @@ def project(root, state):
         else:
             status = "conjectural"
         independent = any(r["evidence"] in live and r["evidence"] not in uncertain
+                          and not live[r["evidence"]].get("blocked_by_evidence")
                           and r["evidence"] not in failed and r["independent"]
                           and r["outcome"] == "pass" and not r["issues"]
-                          for r in reviews.values())
+                          for r in attached_reviews.values())
         failed_evidence = {r["evidence"] for r in attached_reviews.values()
                            if r["outcome"] == "fail"}
         passed_evidence = {r["evidence"] for r in attached_reviews.values()
@@ -1342,9 +1696,30 @@ def project(root, state):
     executions = execution_projection(root, state, cache)
     issues += executions.pop("issues")
     return {"claims": result, "route_context": {}, "issues": issues,
+            "semantics": state["semantics"], "base": head(state),
             "events": len(state["events"]),
             "relocations": relocation_projection(root, state, cache),
             **executions}
+
+
+def migration_view(root, state):
+    """Audit the old records under both readers before enabling new semantics."""
+    view = project(root, state)
+    return {
+        "claims": {key: {"status": claim["status"], "review": claim["review"],
+                         "dependencies": claim["dependencies"], "blocked_by": claim["blocked_by"],
+                         "evidence": {eid: item["kind"] for eid, item in claim["evidence"].items()}}
+                   for key, claim in view["claims"].items()},
+        "disputes": [key for key, claim in view["claims"].items() if claim["status"] == "disputed"],
+        "reviews": {rid: review for claim in view["claims"].values()
+                    for rid, review in claim["reviews"].items()},
+        "issues": view["issues"],
+        "relocations": view["relocations"],
+        "routes": {r["id"]: {"ready": r["ready"], "blocked_by": r["blocked_by"],
+                             "outdated_targets": r["outdated_targets"]}
+                   for r in next_routes(state, view)},
+        "runs": {key: run["status"] for key, run in view["runs"].items()},
+    }
 
 
 def impact(claims, target):
@@ -1354,9 +1729,12 @@ def impact(claims, target):
 
 def next_routes(state, projection, goal=None):
     claims = projection["claims"]
-    selected = closure(claims, goal) if goal else set(claims)
-    dependencies = dependency_map(claims)
+    graph = support_graph(state)
+    selected = closure(graph, goal) if goal else set(claims)
     closed = {r["payload"]["route"] for r in state["route_closures"].values()}
+    if len(closed) == len(state["routes"]):
+        return []
+    dependencies = dependency_map(graph)
     # The latest `continue` carries an open route's deferred or next step.
     continuations = {}
     for eid, event in state["reconciliations"].items():
@@ -1372,17 +1750,19 @@ def next_routes(state, projection, goal=None):
         blocked = [key for key in p["prerequisites"]
                    if claims[key]["status"] not in SUPPORTING_STATUSES]
         targets = route_targets(p)
+        outdated = outdated_targets(claims, p)
         reach = sum(1 for key in selected if key not in targets
                     and any(target in dependencies[key] for target in targets))
         score = (p["gain"] + reach) / p["cost"]
-        result.append(dict(p, resolves=sorted(targets), ready=not blocked,
+        result.append(dict(p, resolves=sorted(targets), ready=not blocked and not outdated,
+                           outdated_targets=outdated,
                            blocked_by=blocked, score=round(score, 3),
                            continuation=continuations.get(rid)))
     return sorted(result, key=lambda r: (not r["ready"], -r["score"], r["id"]))
 
 
 def closed_routes(state, goal=None):
-    selected = closure(state["claims"], goal) if goal else set(state["claims"])
+    selected = closure(support_graph(state), goal) if goal else set(state["claims"])
     result = []
     for eid, event in state["route_closures"].items():
         route = state["routes"][event["payload"]["route"]]
@@ -1403,13 +1783,29 @@ def closed_routes(state, goal=None):
 def restrict(projection, state, selected):
     """Goal view: keep the selected claims and only the records reported under them."""
     claims = {key: c for key, c in projection["claims"].items() if key in selected}
-    relevant_routes = [event["payload"] for event in state["routes"].values()
-                       if route_in_scope(event["payload"], selected)]
+    # A revision or supersession can remove a claim from the current graph
+    # while work on it is still pending under the selected program.
+    program_ids = {pid for pid, p in projection["programs"].items() if p["goal"] in selected}
+    runs = {key: run for key, run in projection["runs"].items()
+            if run["program"] in program_ids or route_in_scope(run, selected)}
+    program_ids.update(run["program"] for run in runs.values())
+    programs = {pid: p for pid, p in projection["programs"].items() if pid in program_ids}
+    run_routes = {run["route"] for run in runs.values()}
+    terminals = {run["terminal"]["event_id"] for run in runs.values() if run["terminal"]}
+    reconciliations = [r for r in projection["reconciliations"]
+                       if route_in_scope(r, selected) or terminals.intersection(r["results"])]
+    relevant_routes = [event["payload"] for rid, event in state["routes"].items()
+                       if rid in run_routes or route_in_scope(event["payload"], selected)]
     context_ids = {route["claim"] for route in relevant_routes} - selected
+    for route in relevant_routes:
+        # A revised goal can leave formerly relevant route targets outside
+        # its current proof graph. Retain them only as route context.
+        context_ids.update(route_targets(route) - selected)
     prerequisite_roots = {key for route in relevant_routes
                           for key in route["prerequisites"]}
+    graph = support_graph(state)
     for key in prerequisite_roots:
-        context_ids |= closure(state["claims"], key)
+        context_ids |= closure(graph, key)
     context_ids -= selected
     route_context = {key: c for key, c in projection["claims"].items()
                      if key in context_ids}
@@ -1417,13 +1813,6 @@ def restrict(projection, state, selected):
     events = {c["event_id"] for c in reported_claims}
     events |= {eid for c in reported_claims for eid in c["evidence"]}
     events |= {rid for rid, r in state["reviews"].items() if r["payload"]["evidence"] in events}
-    runs = {key: value for key, value in projection["runs"].items()
-            if value["claim"] in selected or set(value["resolves"]) & selected}
-    programs = {key: value for key, value in projection["programs"].items()
-                if value["goal"] in selected
-                or any(run["program"] == key for run in runs.values())}
-    reconciliations = [value for value in projection["reconciliations"]
-                       if value["claim"] in selected or set(value["resolves"]) & selected]
     lifecycle_events = {value["event_id"] for value in programs.values()}
     lifecycle_events |= {value["event_id"] for value in runs.values()}
     lifecycle_events |= {value["event_id"] for value in reconciliations}
@@ -1445,45 +1834,80 @@ def restrict(projection, state, selected):
                         if i["event"] in events | lifecycle_events])
 
 
-def run_attention(projection):
-    """Runs a resuming agent must act on, with notes: live, stale, or unreconciled."""
-    reconciled = {result for item in projection.get("reconciliations", [])
-                  for result in item["results"]}
-    attention = {}
-    for key, run in projection.get("runs", {}).items():
-        terminal = run["terminal"]
-        notes = [f"result {terminal['event_id']} unreconciled"] \
-            if terminal and terminal["event_id"] not in reconciled else []
-        if not terminal or notes or run["status"] == "stale-result":
-            attention[key] = notes
-    return dict(sorted(attention.items(), key=lambda item: (
-        projection["runs"][item[0]]["status"] != "stale-result", not item[1], item[0])))
+def run_links(state, project_view, selected):
+    """Describe run outputs without inserting research leads into the support graph."""
+    terminals = {run["terminal"]["event_id"] for run in selected["runs"].values() if run["terminal"]}
+    explicit = state["run_evidence"]
+    matches = {}
+    if terminals - explicit.keys():
+        # Compare original recorded bytes and normalized paths, never filenames,
+        # claim IDs or the mere fact that two experiments shared an input.
+        for eid, event in state["evidence"].items():
+            for pair in evidence_output_pins(event):
+                matches.setdefault(pair, set()).add(eid)
+
+    def describe(eid):
+        e = state["evidence"][eid]["payload"]
+        claim = project_view["claims"][e["claim"]]
+        if eid in state["retracted"]:
+            activity = "retracted"
+        elif eid in state["superseded"]:
+            activity = "superseded"
+        elif claim["evidence"][eid]["issues"]:
+            activity = "stale"
+        elif claim["evidence"][eid].get("blocked_by_evidence") or claim["blocked_by"]:
+            activity = "blocked"
+        elif any(r["evidence"] == eid and r["outcome"] != "pass" for r in claim["reviews"].values()):
+            activity = "challenged"
+        else:
+            activity = "active"
+        return {"event_id": eid, "kind": e["kind"], "activity": activity, "claim": e["claim"],
+                "claim_status": claim["status"], "current_revision": claim["revision"],
+                "revision": e["snapshot"][e["claim"]], "summary": e["summary"]}
+
+    links = {}
+    for result in sorted(terminals):
+        if result in explicit:
+            ids = explicit[result]
+            relation = "recorded"
+        else:
+            ids = sorted({eid for pin in pin_references(state["run_results"][result])
+                          for eid in matches.get((pinned_path(pin["path"]), pin["sha256"]), ())})
+            relation = "matching-artifact"
+        if ids:
+            links[result] = {"relation": relation, "evidence": [describe(eid) for eid in ids]}
+    return links
 
 
-def markdown(projection, routes=None, closed=None):
+def markdown(projection, routes=None, closed=None, *, goal=None, global_issues=None, links=None):
     def cell(value):
         return str(value).replace("|", "\\|").replace("\n", " ")
-    lines = ["# Research state", "", "Recorded evidence; this report does not certify mathematical correctness.", "",
-             "| Claim | Revision | Evidence status | Review | Blocked by |", "|---|---:|---|---|---|"]
-    for key, c in sorted(projection["claims"].items()):
-        lines.append(f"| {cell(key)} | {c['revision']} | {c['status']} | {c['review']} | {cell(', '.join(c['blocked_by']))} |")
+    keys = claim_order(projection["claims"], goal)
+    archives = locations(projection)
+    lines = [f"# Goal {goal}" if goal else "# Research state", "",
+             "Recorded evidence only. Inspect the artifacts before a mathematical verdict."]
+    if global_issues is not None:
+        lines.append(f"Selected issues: {len(projection['issues'])}. Project-wide: {global_issues}. "
+                     "Use --json check for all issues.")
+    lines += ["", "| Claim | Revision | Evidence status | Blocked by |", "|---|---:|---|---|"]
+    for key in keys:
+        c = projection["claims"][key]
+        lines.append(f"| {cell(key)} | {c['revision']} | {c['status']} | {cell(', '.join(c['blocked_by']))} |")
     def append_claim(key, c, heading="##"):
         lines.extend(["", f"{heading} {key}", "", c["statement"], "",
                       f"Regime: {c['regime']}. Level: {c['level']}.",
                       "Hypotheses: " + ("; ".join(c["hypotheses"]) or "none recorded"),
-                      f"Evidence status: {c['status']}. Review: {c['review']}. "
+                      "Mandatory dependencies: " + (", ".join(c["dependencies"]) or "none"),
+                      f"Evidence status: {c['status']}. "
                       f"Blocked by: {', '.join(c['blocked_by']) or 'none'}."])
+        if "statement_artifact" in c:
+            a = statement_location(c, archives)
+            lines.append(f"Statement in {a['path']} at {a['locator']}")
         for eid, e in c["evidence"].items():
-            paths = list(dict.fromkeys(a["path"] for a in evidence_artifacts(e)))
-            lines.append(f"- {eid} ({e['kind']}): {e['summary']}; artifacts: " + ", ".join(paths))
-        for rid, review in c["reviews"].items():
-            independence = "independent" if review["independent"] else "non-independent"
-            lines.append(f"- Review {rid} ({review['outcome']}, {independence}) of "
-                         f"{review['evidence']}: {review['summary']}; report: "
-                         f"{review['artifact']['path']}")
+            lines.extend(evidence_lines(evidence_detail(eid, e, c["reviews"], archives, full=True)))
 
-    for key, c in sorted(projection["claims"].items()):
-        append_claim(key, c)
+    for key in keys:
+        append_claim(key, projection["claims"][key])
     if projection["route_context"]:
         lines += ["", "## Route context", "",
                   "Claims needed to interpret relevant routes; these are not theorem dependencies of the goal."]
@@ -1508,17 +1932,25 @@ def markdown(projection, routes=None, closed=None):
         for run in projection["runs"].values():
             notes = "".join(f"; {note}" for note in attention.get(run["id"], []))
             lines.append(f"- {run['id']} ({run['status']}): route {run['route']}; base {run['base_event']} at {run['base_revision']}; last observed {run['last_observed']['event_id']}{notes}")
+            if run["terminal"]:
+                terminal = run["terminal"]
+                lines.append(f"  {terminal['outcome']}. {terminal['reason']} Next: {terminal['next_question']}")
+        if links:
+            lines += ["", "## Run outputs", "", *contribution_lines(links)]
     if projection["reconciliations"]:
         lines += ["", "## Reconciliations", ""]
         for item in projection["reconciliations"]:
             lines.append(f"- {item['event_id']}: route {item['route']}, {item['decision']}; run results {', '.join(item['results'])}; "
                          f"reason: {item['reason']}; next question: {item['next_question']}")
+            lines.extend(f"  Conflict: {conflict}" for conflict in item["conflicts"])
     if routes is not None:
         lines += ["", "## Candidate routes", "", "Scores order declared gain plus dependency reach per declared cost; they are not success probabilities."]
         for r in routes:
             lines.extend(["", f"- {r['id']} ({'ready' if r['ready'] else 'blocked'}, score {r['score']}): {r['question']}",
                           f"  Resolves: {', '.join(sorted(route_targets(r)))}",
                           f"  Decisive check: {r['discriminator']}"])
+            if r.get("outdated_targets"):
+                lines.append("  Reassess outdated targets " + ", ".join(r["outdated_targets"]))
             if r.get("continuation"):
                 c = r["continuation"]
                 lines.extend([f"  Continuation {c['event_id']}: {c['next_question']}",
@@ -1534,119 +1966,28 @@ def markdown(projection, routes=None, closed=None):
     return "\n".join(lines) + "\n"
 
 
-def brief_markdown(projection, routes=None, closed=None):
-    def clip(text, limit=180):
-        return text if len(text) <= limit else text[:limit - 3] + "…"
-
-    claims = projection["claims"]
-    statuses = Counter(claim["status"] for claim in claims.values())
-    issues = projection["issues"]
-    lines = ["# Research state: brief view", "",
-             "Recorded evidence only; inspect the exact artifacts before a mathematical verdict.", "",
-             f"Events: {projection['events']}; selected claims: {len(claims)}; "
-             f"integrity/freshness issues: {len(issues)}.",
-             "Evidence states: " + (", ".join(f"{key} {count}" for key, count in sorted(statuses.items())) or "none") + "."]
-    if projection.get("relocations"):
-        counts = relocation_counts(projection["relocations"])
-        lines.append(f"{counts['verified_references']} artifact references verified at registered "
-                     f"archive locations ({counts['verified_destinations']} destinations); "
-                     f"{counts['failed_references']} unresolved relocated references; "
-                     f"{counts['inactive_references']} inactive references.")
-        if not issues:
-            lines.append("No integrity or freshness issues.")
-    candidates = sorted(claims.items(), key=lambda item: (item[1]["status"] in SUPPORTING_STATUSES, item[0]))
-    if candidates:
-        lines += ["", "## Claim sample", ""]
-        for key, claim in candidates[:10]:
-            blocked = claim["blocked_by"]
-            blockers = ", ".join(blocked[:6]) or "none"
-            if len(blocked) > 6:
-                blockers += f", … {len(blocked) - 6} more"
-            lines.append(f"- {key}: {claim['status']}; review {claim['review']}; "
-                         f"blocked by {blockers}")
-        if len(candidates) > 10:
-            lines.append(f"- … {len(candidates) - 10} more claims; use --full or --json for details.")
-    active_reviews = [(key, rid, review) for key, claim in sorted(claims.items())
-                      for rid, review in claim["reviews"].items()
-                      if review["outcome"] != "pass" or review["issues"]]
-    if active_reviews:
-        lines += ["", f"## Review conditions ({len(active_reviews)})", ""]
-        for key, rid, review in active_reviews[:8]:
-            lines.append(f"- {rid} on {key}: {review['outcome']}; report {review['artifact']['path']}")
-        if len(active_reviews) > 8:
-            lines.append(f"- … {len(active_reviews) - 8} more review conditions; use --full or --json.")
-    if issues:
-        lines += ["", "## Issue sample", ""]
-        for issue in issues[:8]:
-            lines.append(f"- {issue['event']}: {clip(issue['issue'])}")
-        if len(issues) > 8:
-            lines.append(f"- … {len(issues) - 8} more issues; use --full or --json for all.")
-    programs, runs = projection.get("programs", {}), projection.get("runs", {})
-    reconciliations = projection.get("reconciliations", [])
-    attention = run_attention(projection)
-    if programs or runs or reconciliations:
-        def by_status(items):
-            counts = Counter(item["status"] for item in items.values())
-            detail = ", ".join(f"{key} {count}" for key, count in sorted(counts.items()))
-            return f"{len(items)} ({detail})" if items else "0"
-        lines += ["", "## Executions", "",
-                  f"Programs: {by_status(programs)}; runs: {by_status(runs)}; "
-                  f"reconciliations: {len(reconciliations)}; "
-                  f"runs needing attention: {len(attention)}."]
-        live = [f"{key} ({program['status']})" for key, program in sorted(programs.items())
-                if program["terminal"] is None]
-        if live:
-            lines.append("Open programs: " + ", ".join(live[:8])
-                         + (f", … {len(live) - 8} more" if len(live) > 8 else "") + ".")
-        for key, notes in list(attention.items())[:8]:
-            run = runs[key]
-            lines.append(f"- {key}: " + "; ".join(
-                [run["status"], f"route {run['route']}", f"program {run['program']}", *notes]))
-        if len(attention) > 8:
-            lines.append(f"- … {len(attention) - 8} more runs needing attention; use --full or --json.")
-    route_runs = {}
-    for key in attention:
-        route_runs.setdefault(runs[key]["route"], []).append(f"{key} ({runs[key]['status']})")
-    if routes is not None:
-        lines += ["", f"## Open routes ({len(routes)})", ""]
-        for route in routes[:8]:
-            targets = sorted(route_targets(route))
-            resolves = ", ".join(targets[:6])
-            if len(targets) > 6:
-                resolves += f", … {len(targets) - 6} more"
-            active = route_runs.get(route["id"], [])
-            if active:
-                resolves += "; runs " + ", ".join(active[:3])
-                if len(active) > 3:
-                    resolves += f", … {len(active) - 3} more"
-            lines.append(f"- {route['id']}: {'ready' if route['ready'] else 'blocked'}; "
-                         f"resolves {resolves}")
-            if route.get("continuation"):
-                c = route["continuation"]
-                lines.append(f"  Continue ({c['event_id']}): {clip(c['next_question'])}; "
-                             f"reason: {clip(c['reason'])}")
-        if len(routes) > 8:
-            lines.append(f"- … {len(routes) - 8} more routes; use --full or --json for all.")
-    if closed is not None:
-        lines += ["", f"## Closed routes ({len(closed)})", ""]
-        for route in closed[-8:]:
-            result = route["result"]
-            lines.append(f"- {route['id']}: {result['outcome']} at {result['event_id']}")
-        if len(closed) > 8:
-            lines.append(f"- … {len(closed) - 8} earlier results; use --full or --json.")
-    if projection["route_context"]:
-        lines.append(f"Route-context claims: {len(projection['route_context'])}; use --full for their contracts.")
-    return "\n".join(lines) + "\n"
-
-
 def pin_impact(state, path):
     """Active pins of one normalized path, found lexically without hashing artifacts."""
-    direct, evidence_ids, review_ids, result_ids = set(), set(), set(), set()
-    references = []
+    return pin_impacts(state, [path])[0]
+
+
+def pin_impacts(state, paths):
+    """Scan active references once, preserving input order and repeated requests."""
+    by_name = {path: [] for path in paths}
     for pin in active_pin_references(state):
-        if path not in pin_locations(state, pin):
-            continue
-        references.append(pin_location(state, pin))
+        location = pin_location(state, pin)
+        for name in location_names(location):
+            if name in by_name:
+                by_name[name].append(location)
+    dependencies = dependency_map(support_graph(state)) if any(by_name.values()) else {}
+    reports = {path: pin_report(state, path, references, dependencies)
+               for path, references in by_name.items()}
+    return [reports[path] for path in paths]
+
+
+def pin_report(state, path, references, dependencies):
+    direct, evidence_ids, review_ids, result_ids = set(), set(), set(), set()
+    for pin in references:
         eid = pin["event"]
         kind, p = state["events"][eid]["type"], state["events"][eid]["payload"]
         if kind == "claim":
@@ -1660,7 +2001,6 @@ def pin_impact(state, path):
         else:
             # Run results are hash-checked too; a change makes the run stale-result.
             result_ids.add(eid)
-    dependencies = dependency_map(state["claims"])
     dependents = {key for key, closure_ids in dependencies.items()
                   if key not in direct and closure_ids & direct}
     return {"path": path, "references": references, "direct_claims": sorted(direct),
@@ -1668,6 +2008,14 @@ def pin_impact(state, path):
             "evidence_events": sorted(evidence_ids), "review_events": sorted(review_ids),
             "run_result_events": sorted(result_ids),
             "runs": sorted({state["run_results"][eid]["payload"]["run"] for eid in result_ids})}
+
+
+def pin_summary(report):
+    lists = {key: value for key, value in report.items() if isinstance(value, list)}
+    return {"path": report["path"],
+            "counts": {key: len(value) for key, value in lists.items()},
+            "samples": {key: value[:8] for key, value in lists.items()},
+            "detail_command": "--json pin-impact PATH"}
 
 
 def event_pins(event):
@@ -1678,7 +2026,7 @@ def event_pins(event):
 def receipt(event):
     payload = event["payload"]
     identity = next((payload[key] for key in
-                     ("id", "claim", "route", "evidence", "target", "run", "program")
+                     ("id", "claim", "route", "run", "evidence", "target", "program")
                      if key in payload), None)
     result = {"event_id": event["event_id"], "type": event["type"],
               "subject": identity, "sha256": event["sha256"]}
@@ -1720,11 +2068,14 @@ def unverified_pins(packet):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version",
-                        version=f"research-state {HELPER_VERSION} (artifact-relocation-v1)")
+                        version=f"research-state {HELPER_VERSION} (artifact-relocation-v1, {V2})")
     parser.add_argument("--root", type=Path, default=Path.cwd(), help="initialized project root (default: current directory)")
     parser.add_argument("--json", action="store_true", help="complete structured output; place before the subcommand")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("init", help="initialize a new ledger")
+    migration = commands.add_parser("migrate", help="compare v1 and v2 projections without writing")
+    migration.add_argument("--apply", action="store_true", help="enable v2 after reviewing the comparison")
+    migration.add_argument("--expect-preview", type=Path, help="saved --json migrate comparison")
     check = commands.add_parser("check", help="check freshness and integrity; brief by default")
     check.add_argument("--summary", action="store_true", help="counts and issues only")
     check.add_argument("--full", action="store_true", help="show complete detail")
@@ -1734,18 +2085,25 @@ def main(argv=None):
     record.add_argument("proposal", type=Path)
     batch = commands.add_parser("record-batch", help="prevalidate and append distinct proposals in one pass")
     batch.add_argument("proposals", type=Path)
-    batch.add_argument("--dry-run", action="store_true", help="validate all proposals without appending events")
     ingest = commands.add_parser("ingest", help="validate and apply a deferred packet")
     ingest.add_argument("packet", help="JSON packet path, or - for stdin")
-    ingest.add_argument("--dry-run", action="store_true", help="validate the packet without writing files or events")
+    for sub in (record, batch, ingest):
+        guard = sub.add_mutually_exclusive_group()
+        guard.add_argument("--dry-run", action="store_true", help="validate without writing files or events")
+        guard.add_argument("--expect-preview", type=Path, help="guard append with a saved --json dry-run")
     for name in ("next", "handoff"):
         sub = commands.add_parser(name, help="rank open recorded routes" if name == "next" else "show a dependency-aware goal handoff")
         sub.add_argument("--goal", help="registered claim ID; omit for the whole project")
-        sub.add_argument("--full", action="store_true", help="show complete detail (next: include state)")
+        detail = sub.add_mutually_exclusive_group()
+        detail.add_argument("--full", action="store_true", help="show complete detail (next: include state)")
+        if name == "handoff":
+            detail.add_argument("--compact", action="store_true", help="show the brief selection as JSON")
+            sub.add_argument("--check", action="store_true",
+                             help="return the handoff and exit 1 if any project issues exist")
     sub = commands.add_parser("impact", help="list dependents of one claim")
     sub.add_argument("claim")
-    sub = commands.add_parser("pin-impact", help="show claim, evidence, review and run-result pins of one project file")
-    sub.add_argument("path")
+    sub = commands.add_parser("pin-impact", help="show active pins of one or more project files")
+    sub.add_argument("paths", nargs="+", metavar="PATH")
     sub.add_argument("--full", action="store_true", help="show complete detail")
     args = parser.parse_args(argv)
     try:
@@ -1754,89 +2112,101 @@ def main(argv=None):
             ledger.initialize()
             print(json.dumps({"initialized": str(ledger.base)}))
             return 0
-        if args.command == "record":
-            event = ledger.record(json.loads(args.proposal.read_text(encoding="utf-8")))
-            print(json.dumps(event if args.json else receipt(event), ensure_ascii=False))
+        expected = None
+        if getattr(args, "expect_preview", None) is not None:
+            expected = json.loads(args.expect_preview.read_text(encoding="utf-8"))
+            require(isinstance(expected, dict), "expected a saved JSON preview object")
+        if args.command == "migrate":
+            output = ledger.migrate(apply_change=args.apply, expect_preview=expected)
+            print(json.dumps(output, indent=2, ensure_ascii=False))
             return 0
-        if args.command == "record-batch":
-            events = ledger.record_many(json.loads(args.proposals.read_text(encoding="utf-8")),
-                                        dry_run=args.dry_run)
-            output = ({"dry_run": args.dry_run, "events": events} if args.json
-                      else batch_summary(events, args.dry_run))
+        if args.command in {"record", "record-batch"}:
+            single = args.command == "record"
+            command, path = (ledger.record, args.proposal) if single else (ledger.record_many, args.proposals)
+            report = command(json.loads(path.read_text(encoding="utf-8")), dry_run=args.dry_run,
+                             expect_preview=expected, report=True)
+            if single and not args.dry_run:
+                event = report["events"][0]
+                output = event if args.json else receipt(event)
+            else:
+                output = report if args.json else batch_summary(report["events"], args.dry_run)
+                if args.dry_run:
+                    output["base"] = report["base"]
             print(json.dumps(output, ensure_ascii=False))
             return 0
         if args.command == "ingest":
             # Packets are UTF-8 whatever the locale; tolerate a byte-order mark.
             raw = sys.stdin.buffer.read() if args.packet == "-" else Path(args.packet).read_bytes()
             packet = json.loads(raw.decode("utf-8-sig"))
-            events = ledger.ingest(packet, dry_run=args.dry_run)
+            report = ledger.ingest(packet, dry_run=args.dry_run, expect_preview=expected, report=True)
             lists = {"artifacts": [pinned_path(a["path"]) for a in packet["artifacts"]],
                      "unverified_existing_pins": unverified_pins(packet)}
             index = packet["index_append"]["path"] if packet["index_append"] else None
             if args.json:
-                output = {"dry_run": args.dry_run, **lists, "index_append": index, "events": events}
+                output = {**report, **lists, "index_append": index}
             else:
-                output = batch_summary(events, args.dry_run)
+                output = batch_summary(report["events"], args.dry_run)
+                if args.dry_run:
+                    output["base"] = report["base"]
                 for key, value in lists.items():
                     output[key], output[key + "_omitted"] = value[:8], max(0, len(value) - 8)
                 output["index_append"] = index
             print(json.dumps(output, ensure_ascii=False))
             return 0
+        if args.command == "pin-impact":
+            paths = [inside(ledger.root, artifact_name(name)).relative_to(ledger.root).as_posix()
+                     for name in args.paths]
+            reports = pin_impacts(ledger.read(), paths)
+            detail = args.json or args.full
+            if not detail:
+                reports = [pin_summary(report) for report in reports]
+            output = reports[0] if len(paths) == 1 else {"paths": reports}
+            print(json.dumps(output, indent=2 if detail else None, ensure_ascii=False))
+            return 0
         state = ledger.read()
         # Dependency lookups need no artifact hashing, so they skip the projection.
         if args.command == "impact":
-            output = {"claim": args.claim, "dependents": impact(state["claims"], args.claim)}
+            output = {"claim": args.claim, "dependents": impact(support_graph(state), args.claim)}
             print(json.dumps(output, indent=2, ensure_ascii=False))
             return 0
-        if args.command == "pin-impact":
-            path = inside(ledger.root, args.path).relative_to(ledger.root).as_posix()
-            output = pin_impact(state, path)
-            if args.json or args.full:
-                print(json.dumps(output, indent=2, ensure_ascii=False))
-            else:
-                lists = {key: value for key, value in output.items() if isinstance(value, list)}
-                print(json.dumps({"path": path,
-                                  "counts": {key: len(value) for key, value in lists.items()},
-                                  "samples": {key: value[:8] for key, value in lists.items()},
-                                  "detail_command": "--json pin-impact PATH"}, ensure_ascii=False))
-            return 0
         projection = project(ledger.root, state)
+        project_view = projection
+        issue_count = len(projection["issues"])
+        view_options = {}
         routes = None
         closed = None
         if args.command in {"next", "handoff"}:
             routes = next_routes(state, projection, args.goal)
             if args.goal:
-                projection = restrict(projection, state, closure(state["claims"], args.goal))
+                projection = restrict(projection, state, closure(support_graph(state), args.goal))
             if args.command == "handoff":
                 closed = closed_routes(state, args.goal)
-                output = {"state": projection, "routes": routes, "closed_routes": closed}
+                links = run_links(state, project_view, projection)
+                view_options = dict(goal=args.goal, global_issues=issue_count, links=links)
+                if args.compact:
+                    output = compact_view(projection, routes, closed, **view_options)
+                else:
+                    output = {"state": projection, "routes": routes, "closed_routes": closed,
+                              "goal": args.goal, "run_evidence": links}
+                    if args.check:
+                        output["check"] = {"scope_issues": len(projection["issues"]),
+                                           "global_issues": issue_count}
             else:
                 output = {"state": projection, "routes": routes} if args.full else routes
         elif args.command == "check" and (args.summary or not (args.json or args.full)):
-            statuses = {}
-            reviews = {}
-            for claim in projection["claims"].values():
-                statuses[claim["status"]] = statuses.get(claim["status"], 0) + 1
-                reviews[claim["review"]] = reviews.get(claim["review"], 0) + 1
-            issues = projection["issues"]
-            shown = issues if args.full else issues[:8]
-            output = {"events": projection["events"], "claims": len(projection["claims"]),
-                      "statuses": dict(sorted(statuses.items())),
-                      "review_statuses": dict(sorted(reviews.items())),
-                      "issue_count": len(issues), "issues": shown,
-                      "issues_omitted": len(issues) - len(shown),
-                      "detail_command": "--json check" if not args.full else None}
-            if projection["relocations"]:
-                output["relocation_counts"] = relocation_counts(projection["relocations"])
+            output = check_summary(projection, args.full)
         else:
             output = projection
-        if args.json or args.command in {"next", "check"}:
+        if getattr(args, "compact", False):
+            print(json.dumps(output, separators=(",", ":"), ensure_ascii=False))
+        elif args.json or args.command in {"next", "check"}:
             print(json.dumps(output, indent=2, ensure_ascii=False))
         elif getattr(args, "full", False):
-            print(markdown(projection, routes, closed), end="")
+            print(markdown(projection, routes, closed, **view_options), end="")
         else:
-            print(brief_markdown(projection, routes, closed), end="")
-        return 1 if args.command == "check" and projection["issues"] else 0
+            print(brief_markdown(projection, routes, closed, **view_options), end="")
+        checking = args.command == "check" or getattr(args, "check", False)
+        return 1 if checking and issue_count else 0
     except (LedgerError, OSError, ValueError, TypeError, KeyError) as exc:
         print(f"research-state: {exc}", file=sys.stderr)
         return 2

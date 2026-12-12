@@ -4,6 +4,10 @@
     "should_trigger": true
   },
   {
+    "query": "Audit the provenance of a parity calculation whose declared result is a hard link to its input script.",
+    "should_trigger": true
+  },
+  {
     "query": "Run the finite-field experiment and state exactly what it proves.",
     "should_trigger": true
   },
@@ -26,6 +30,14 @@
   {
     "query": "Audit the enumeration supporting Proposition 2.",
     "should_trigger": true
+  },
+  {
+    "query": "Check the parity run's manifest and result hashes before I use it as finite evidence.",
+    "should_trigger": true
+  },
+  {
+    "query": "Record an already audited computation in the research ledger without rechecking the experiment.",
+    "should_trigger": false
   },
   {
     "query": "Design a finite-field rank computation for Conjecture 2 up to n=12 and say what each outcome implies.",

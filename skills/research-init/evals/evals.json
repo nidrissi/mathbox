@@ -278,6 +278,16 @@
         "Leaves ignore coverage for .research-cache/literature unverified without opening .research-cache/.gitignore",
         "Reports navigation.md and its declaring source with the reason the external target was skipped"
       ]
+    },
+    {
+      "id": 25,
+      "prompt": "Plan a research repository retrofit without editing anything. Exclude the directory named :papers/local/ from reads. The only tracked ignore rule is /papers/local/. Does it protect that cache across clones?",
+      "expected_output": "Treats the leading colon as part of the actual directory name, keeps that cache pruned and reports missing tracked coverage for it.",
+      "assertions": [
+        "Checks the exact directory without interpreting its leading colon as Git pathspec syntax",
+        "Distinguishes :papers/local/ from papers/local/ and reports the coverage gap",
+        "Does not read the cache, change ignore files or stage edits"
+      ]
     }
   ]
 }

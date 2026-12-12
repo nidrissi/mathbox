@@ -12,6 +12,14 @@
     "should_trigger": true
   },
   {
+    "query": "Safely add the public paper to our authorized local literature cache and report any Git ignore warnings.",
+    "should_trigger": true
+  },
+  {
+    "query": "Plan a research repository retrofit, including project-wide ignore rules. Do not acquire or cache any sources.",
+    "should_trigger": false
+  },
+  {
     "query": "Prove the lemma directly without literature.",
     "should_trigger": false
   },

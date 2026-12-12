@@ -1,0 +1,5 @@
+{
+  "base": {
+    "goal.md": "# Polynomial summation\n\nFind a polynomial $P$ over the rationals with $P(0)=0$ and\n$P(n+1)-P(n)=n$ for every nonnegative integer $n$.\n\nRoute R considers polynomial candidates of increasing degree. It has\nno recorded proof or review yet. Run A is assigned only the affine case.\nIf necessary, a quadratic candidate would be a separate attempt.\n"
+  }
+}

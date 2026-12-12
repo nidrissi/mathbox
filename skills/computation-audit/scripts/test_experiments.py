@@ -52,7 +52,13 @@ class ExperimentTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name).resolve()
+        env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+        env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
+                   GIT_CEILING_DIRECTORIES=str(self.root.parent))
+        isolated = mock.patch.dict(os.environ, env, clear=True)
+        isolated.start()
+        self.addCleanup(isolated.stop)
         self.contract = self.root / "contract.json"
         self.contract.write_text(json.dumps({"claim_id":"A", "mathematics":{
             "assertion_tested":"The listed integer products are even", "coefficient_domain":"Z",
@@ -170,12 +176,139 @@ class ExperimentTests(unittest.TestCase):
         self.assertEqual(invalid["run"]["status"], "result-invalid")
         self.assertEqual(invalid["run"]["invalid_results"], ["runs/two/a-directory"])
 
+    def test_duplicate_input_by_hard_link_is_rejected_before_launch(self):
+        os.link(self.code, self.root / "alias.py")
+        with self.assertRaisesRegex(ValueError, "input listed more than once"):
+            execute(self.args(input=["run.py", "alias.py"]))
+        self.assertFalse((self.root / "runs").exists())
+
+    def test_hard_link_to_input_is_recorded_as_invalid_result(self):
+        target = "runs/one/results.txt"
+        self.code.write_text(f"import os\nos.link('run.py', {target!r})\n")
+        manifest, path = execute(self.args(result=[target]))
+        self.assertTrue(self.code.samefile(self.root / target))
+        self.assertEqual(manifest["run"]["status"], "result-invalid")
+        self.assertEqual(manifest["run"]["invalid_results"], [target])
+        self.assertNotIn(target, [entry["path"] for entry in manifest["outputs"]])
+        self.assertEqual(validate(json.loads(path.read_text()), root=self.root, manifest_path=path), [])
+
+    def test_manifest_copy_cannot_share_a_file_with_an_artifact(self):
+        manifest, _ = execute(self.args())
+        with tempfile.TemporaryDirectory(dir=self.root.parent) as folder:
+            external = Path(folder) / "copy.json"
+            os.link(self.code, external)
+            self.assertIn("same file", "; ".join(validate(manifest, root=self.root, manifest_path=external)))
+
     def test_result_paths_cannot_escape_or_collide_with_runner_files(self):
         for result in (["result.json"], ["runs/one/stdout.txt"], ["runs/one/manifest.json"],
-                       ["runs/one"], ["runs/one/result.json", "runs/one/result.json"]):
-            with self.assertRaises(ValueError):
+                       ["runs/one/stderr.txt/table"], ["runs/one/./manifest.json/table"],
+                       ["runs/one"], ["runs/one/result.json", "runs/one/./result.json"],
+                       ["runs/one/results", "runs/one/results/table.json"]):
+            with self.subTest(result=result), self.assertRaises(ValueError):
                 execute(self.args(result=result))
         self.assertFalse((self.root / "runs").exists())
+
+    def test_scientific_result_survives_manifest_publication(self):
+        target = "runs/one/.manifest.json.tmp"
+        self.code.write_text(f"from pathlib import Path\nPath({target!r}).write_text('21')\n")
+        manifest, path = execute(self.args(result=[target]))
+        self.assertEqual(manifest["run"]["status"], "completed")
+        self.assertEqual((self.root / target).read_text(), "21")
+        self.assertEqual(validate(json.loads(path.read_text()), root=self.root, manifest_path=path), [])
+
+    @unittest.skipUnless(os.name == "posix", "requires symlinks")
+    def test_invalid_result_cannot_redirect_manifest_publication_to_an_input(self):
+        target = "runs/one/.manifest.json.tmp"
+        self.code.write_text(f"from pathlib import Path\nPath({target!r}).symlink_to('../../run.py')\n")
+        before = self.code.read_bytes()
+        manifest, path = execute(self.args(result=[target]))
+        self.assertEqual(manifest["run"]["status"], "result-invalid")
+        self.assertEqual(self.code.read_bytes(), before)
+        self.assertEqual(validate(json.loads(path.read_text()), root=self.root, manifest_path=path), [])
+
+    def test_manifest_publication_detects_changed_artifacts_and_cleans_up_staging(self):
+        link = os.link
+
+        def mutate_after_publication(source, destination):
+            link(source, destination)
+            (destination.parent / "stdout.txt").write_text("different bytes")
+
+        with mock.patch("run_experiment.os.link", side_effect=mutate_after_publication):
+            with self.assertRaisesRegex(ValueError, "published manifest failed validation: output changed"):
+                execute(self.args())
+        with mock.patch("run_experiment.os.link", side_effect=PermissionError()):
+            with self.assertRaises(PermissionError):
+                execute(self.args(output="runs/two"))
+        self.assertEqual(sorted(path.name for path in (self.root / "runs/two").iterdir()),
+                         ["stderr.txt", "stdout.txt"])
+
+    def test_worker_manifest_created_during_validation_survives_publication(self):
+        path = self.root / "runs/one/manifest.json"
+
+        def finish_worker(*args, **kwargs):
+            errors = validate(*args, **kwargs)
+            if kwargs.get("manifest_path") == path:
+                path.write_text("worker's report")
+            return errors
+
+        with mock.patch("run_experiment.validate", side_effect=finish_worker):
+            with self.assertRaisesRegex(ValueError, "refusing to overwrite"):
+                execute(self.args())
+        self.assertEqual(path.read_text(), "worker's report")
+        self.assertFalse(any(path.parent.glob(".manifest.*.tmp")))
+
+    def test_child_cannot_silently_replace_a_runner_file(self):
+        self.code.write_text("from pathlib import Path\nPath('runs/one/manifest.json').write_text('keep')\n")
+        with self.assertRaisesRegex(ValueError, "refusing to overwrite"):
+            execute(self.args())
+        self.assertEqual((self.root / "runs/one/manifest.json").read_text(), "keep")
+
+    def test_v2_normalizes_references_and_rejects_overlapping_roles(self):
+        target = "runs/one/table"
+        self.code.write_text(f"from pathlib import Path\nPath({target!r}).write_text('21')\n")
+        manifest, path = execute(self.args(result=[target]))
+        manifest["execution_artifacts"] = ["./run.py"]
+        manifest["declared_results"] = ["runs//one/./table"]
+        self.assertEqual(validate(manifest, root=self.root, manifest_path=path), [])
+        for field, alias in (
+                ("outputs", {"path": "runs//one/./stdout.txt", "kind": "log", "sha256": "a" * 64}),
+                ("input_artifacts", dict(manifest["input_artifacts"][0], path="./run.py")),
+                ("execution_artifacts", "run.py"),
+                ("declared_results", target)):
+            with self.subTest(field=field):
+                duplicate = copy.deepcopy(manifest)
+                duplicate[field].append(alias)
+                self.assertIn("unique after normalization", "; ".join(validate(duplicate)))
+        mixed = copy.deepcopy(manifest)
+        del mixed["output_directory"]
+        mixed["outputs"][0]["path"] = "./run.py"
+        self.assertIn("cannot also be outputs", "; ".join(validate(mixed)))
+        self.assertIn("manifest path cannot also be an artifact", validate(
+            manifest, root=self.root, manifest_path=self.root / target))
+        self.assertIn("manifest path cannot also be an artifact", validate(
+            manifest, root=self.root, manifest_path="./" + target))
+        missing = copy.deepcopy(manifest)
+        missing["run"].update(status="result-missing", missing_results=["runs/one/./stderr.txt"])
+        missing["declared_results"].append("runs/one/stderr.txt")
+        self.assertIn("cannot also be logs", "; ".join(validate(missing)))
+
+    def test_malformed_path_fields_return_validation_errors(self):
+        manifest, _ = execute(self.args())
+        for field, value in (("outputs", [{"path": ["x"], "kind": {}}]),
+                             ("input_artifacts", None), ("execution_artifacts", [{}]),
+                             ("declared_results", [[]]), ("output_directory", "\0")):
+            with self.subTest(field=field):
+                self.assertTrue(validate(dict(manifest, **{field: value}), root=self.root))
+
+    @unittest.skipUnless(os.name == "posix", "requires symlinks")
+    def test_v2_rejects_a_symlink_alias_even_with_matching_hashes(self):
+        manifest, path = execute(self.args())
+        (self.root / "link").symlink_to(self.root / "runs/one", target_is_directory=True)
+        self.assertIn("symlinked manifest", "; ".join(validate(
+            manifest, root=self.root, manifest_path="link/" + path.name)))
+        del manifest["output_directory"]
+        manifest["outputs"][0]["path"] = "link/stdout.txt"
+        self.assertIn("symlinked output", "; ".join(validate(manifest, root=self.root)))
 
     def test_stale_or_missing_input_provenance_is_detected(self):
         manifest, _ = execute(self.args())
