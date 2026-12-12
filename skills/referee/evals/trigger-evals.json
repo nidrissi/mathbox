@@ -112,6 +112,10 @@
     "should_trigger": true
   },
   {
+    "query": "Complete the whole-paper referee report, including verification of findings with several source locators.",
+    "should_trigger": true
+  },
+  {
     "query": "Referee the revised paper in full, including the listing before the first section.",
     "should_trigger": true
   },

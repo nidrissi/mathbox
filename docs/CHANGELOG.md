@@ -63,6 +63,9 @@ steps in [#43](https://github.com/nidrissi/mathbox/pull/43).
 - Manuscript preparation includes otherwise omitted front and lead-in
   listings and keeps quoted end markers from cutting off later sections.
   Reuse checks preserve the actual source locations and original coverage.
+- Referee and Scout check every explicit source citation in a finding or
+  concern. Unavailable files stay flagged for manual review even when the
+  first citation matches. [#43](https://github.com/nidrissi/mathbox/pull/43)
 - Literature caching checks Git's treatment of actual files and staging
   paths, including negations and tracked metadata. Cache reporting separates
   machine-local exclusions from repository rules. Caching and project

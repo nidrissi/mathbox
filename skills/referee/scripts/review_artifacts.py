@@ -307,10 +307,12 @@ def source_line_ranges(tex, spans, path, line):
         yield start, stop
 
 
-def source_locator(issue, spans):
+def source_locators(issue, spans):
+    """Prefer mapped paths. An unavailable file reference has a line but no mapped path."""
     paths = sorted({s["path"] for s in spans if s["path"]}, key=len, reverse=True)
-    pattern = "|".join(re.escape(path) for path in paths)
-    return re.search(r"(?<![\w./-])(" + pattern + r"):(\d+)\b", issue["location"]) if paths else None
+    pattern = "|".join(re.escape(path) for path in paths) or r"(?!)"
+    return re.finditer(rf"(?:(?<![\w./-])(?P<path>{pattern})|\.[\w-]+):(?P<line>\d+)\b",
+                       issue["location"])
 
 
 def check_cited_lines(issue, tex, spans, locator, start, stop):
@@ -318,14 +320,14 @@ def check_cited_lines(issue, tex, spans, locator, start, stop):
     location = issue["location"]
     quote = issue["quote"]
     hit = not quote
-    offset = locator.start(2)
+    offset = locator.start("line")
     while True:
         segment = re.match(r"(\d+)(?:\s*[-–—]\s*(\d+))?", location[offset:])
         first = int(segment[1])
         last = int(segment[2]) if segment[2] else first
         require(1 <= first <= last, f"Invalid source line range: {issue['id']}")
         ends = {first, last}
-        for line, left, right in mapped_lines(tex, spans, locator[1], first, last):
+        for line, left, right in mapped_lines(tex, spans, locator["path"], first, last):
             if left >= stop or right <= start:
                 continue
             ends.discard(line)
@@ -335,7 +337,8 @@ def check_cited_lines(issue, tex, spans, locator, start, stop):
                                min(stop, right + len(quote) - 1)) >= 0
         require(not ends, f"Source line outside its scope: {issue['id']}")
         offset += segment.end()
-        separator = re.match(r"\s*,\s*(?=\d)", location[offset:])
+        # A filename such as 2024.tex:1 starts a new citation, not another line number.
+        separator = re.match(r"\s*,\s*(?=\d)(?![\w./-]+:\d)", location[offset:])
         if not separator:
             break
         offset += separator.end()
@@ -344,18 +347,18 @@ def check_cited_lines(issue, tex, spans, locator, start, stop):
 
 def locate_finding_unit(issue, tex, units, spans, preamble_end):
     """Resolve missing attribution from the original source. None denotes the preamble."""
-    locator = source_locator(issue, spans)
+    lines = [list(source_line_ranges(tex, spans, match["path"], int(match["line"])))
+             for match in source_locators(issue, spans) if match["path"]]
     quote = issue["quote"]
     has_quote = bool(quote.strip())
-    require(has_quote or locator, f"Missing quote or source line for {issue['id']}")
-    lines = list(source_line_ranges(tex, spans, locator[1], int(locator[2]))) if locator else []
+    require(has_quote or lines, f"Missing quote or source line for {issue['id']}")
 
     regions = [(None, 0, preamble_end)]
     regions.extend((u["id"], u["expanded_start"], u["expanded_end"]) for u in units)
     matches = [
         uid for uid, start, stop in regions
         if start < stop and (not has_quote or tex.find(quote, start, stop) >= 0)
-        and (locator is None or any(left < stop and start < right for left, right in lines))
+        and all(any(left < stop and start < right for left, right in ranges) for ranges in lines)
     ]
     require(len(matches) == 1, f"Cannot locate {issue['id']} in one unit or the preamble")
     return matches[0]
@@ -374,14 +377,14 @@ def check_quote(issue, tex, units, spans, preamble_end):
         start, stop = unit["expanded_start"], unit["expanded_end"]
 
     quote = issue["quote"]
-    locator = source_locator(issue, spans)
     require(not quote or (quote.strip() and tex.find(quote, start, stop) >= 0),
             f"Cannot locate quotation in its source scope: {issue['id']}")
-    if locator:
-        check_cited_lines(issue, tex, spans, locator, start, stop)
-    elif re.search(r"\.[\w-]+:\d+\b", issue["location"]):
-        return False  # A textual match cannot establish an unavailable source locator.
-    return bool(quote or locator)
+    locators = list(source_locators(issue, spans))
+    for locator in locators:
+        if locator["path"]:
+            check_cited_lines(issue, tex, spans, locator, start, stop)
+    # Check every known reference even when another needs manual inspection.
+    return bool(quote or locators) and all(locator["path"] for locator in locators)
 
 
 def validate_issue(issue, pid, lanes, unit_ids):

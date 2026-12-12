@@ -571,16 +571,8 @@ def test_empty_and_non_regular_cli_paths_rejected(paper, tmp_path):
             run_dry_run(Stub(), paper, prior_leads=fifo)
 
 
-@pytest.mark.parametrize(
-    "change",
-    [
-        {"location": "setup.tex:2"},
-        {"location": "claim.tex:300"},
-        {"quote": "This quotation is absent."},
-    ],
-)
-def test_conflicting_local_evidence_is_withheld_before_assembly(paper, change):
-    class Conflicting(Stub):
+def review_with_changed_evidence(paper, change):
+    class ChangedEvidence(Stub):
         def generate(self, req):
             result = super().generate(req)
             if req.output_schema is Review and result.parsed.issues:
@@ -589,7 +581,31 @@ def test_conflicting_local_evidence_is_withheld_before_assembly(paper, change):
                 return replace(result, parsed=parsed, text=parsed.model_dump_json())
             return result
 
-    result = run_pipeline(Conflicting(), paper, assume_yes=True)
+    return run_pipeline(ChangedEvidence(), paper, assume_yes=True)
+
+
+def test_unavailable_second_locator_needs_manual_review_in_both_inventories(paper):
+    location = "claim.tex:2 and missing.tex:100"
+    result = review_with_changed_evidence(paper, {"location": location})
+    _, findings, rec, _ = reader.read_review(result.output_dir)
+    assert findings["issues"][0]["location"] == location
+    assert findings["unresolved_quotes"] == [findings["issues"][0]["id"]]
+    assert rec["unresolved_quotes"] == ["C1"]
+    assert runs.verify(result.output_dir)["unresolved_concerns"] == ["C1"]
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"location": "setup.tex:2"},
+        {"location": "claim.tex:300"},
+        {"location": "claim.tex:2 and claim.tex:300"},
+        {"location": "claim.tex:2, setup.tex:2"},
+        {"quote": "This quotation is absent."},
+    ],
+)
+def test_conflicting_local_evidence_is_withheld_before_assembly(paper, change):
+    result = review_with_changed_evidence(paper, change)
     assert result.report_path and len(result.failures) == 1
     _, findings, _, report = reader.read_review(result.output_dir)
     assert "Incomplete coverage" in report and not findings["issues"]

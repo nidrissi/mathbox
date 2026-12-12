@@ -300,6 +300,40 @@ class ReviewAssemblyTests(unittest.TestCase):
         writer.finalize(self.run, rec, report())
         self.assertEqual(reader.read_review(self.run)[2]["unresolved_quotes"], ["C1"])
 
+    def test_each_explicit_source_locator_is_checked(self):
+        issue = self.body_issue()
+        args = (self.tex, self.manifest["units"], self.manifest["source_map"], 21)
+        valid = dict(issue, location="paper.tex:3–4 and paper.tex:4")
+        self.assertTrue(reader.check_quote(valid, *args))
+        for location in ("paper.tex:4 and paper.tex:9999", "paper.tex:4, paper.tex:6",
+                         "missing.tex:100, paper.tex:4 and paper.tex:4-9999",
+                         "paper.tex:4 and paper.tex:3"):
+            with self.subTest(location=location), self.assertRaises(ValueError):
+                reader.check_quote(dict(issue, location=location), *args)
+        for location in ("paper.tex:4, missing.tex:100", "missing.tex:100 and paper.tex:4",
+                         "paper.tex:4 and other/paper.tex:4"):
+            with self.subTest(location=location):
+                self.assertFalse(reader.check_quote(dict(issue, location=location), *args))
+        issue["location"] = "paper.tex:4, missing.tex:100"
+        row = writer.write_pass(self.run, self.observation(issues=[issue]))
+        findings = writer.assemble_findings(self.run, [row])
+        self.assertEqual(findings["unresolved_quotes"], [issue["id"]])
+
+    def test_numeric_filename_after_a_comma_starts_a_new_locator(self):
+        (self.root / "2024.tex").write_text("Let $n>0$.\n")
+        self.paper.write_text(self.tex.replace("Let $n>0$.", "Let $n>0$.\n\\input{2024}"))
+        manifest, tex, context = prep.prepare(self.paper)
+        args = (tex, manifest["units"], manifest["source_map"], len(json.loads(context)["preamble"]))
+        issue = dict(self.body_issue(), location="paper.tex:4, 2024.tex:1",
+                     unit_id=manifest["units"][0]["id"])
+        self.assertTrue(reader.check_quote(issue, *args))
+        self.assertEqual(reader.locate_finding_unit(issue, *args), issue["unit_id"])
+        issue["location"] = "paper.tex:4, 2024.tex:9999"
+        with self.assertRaisesRegex(ValueError, "scope"):
+            reader.check_quote(issue, *args)
+        with self.assertRaisesRegex(ValueError, "Cannot locate"):
+            reader.locate_finding_unit(issue, *args)
+
     def test_tampering_with_each_bound_artifact_is_detected(self):
         row = writer.write_pass(self.run, self.observation())
         (self.run / "prior-leads.md").write_text("# L1\nOriginal text.\n", encoding="utf-8")

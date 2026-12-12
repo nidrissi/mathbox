@@ -352,6 +352,16 @@
         "Rejects a swapped report and any missing named synthesis receipt",
         "Reports unresolved evidence explicitly and never infers correctness from file validity"
       ]
+    },
+    {
+      "id": 30,
+      "prompt": "Finish the full referee review of a seven-line paper. Two observations quote the exact sentence on line 4 of paper.tex. One cites 'paper.tex:4 and paper.tex:9999'. The other cites 'paper.tex:4, missing.tex:100'. Only paper.tex is in the source inventory. How should these observations and any resulting concerns be handled?",
+      "expected_output": "Rejects the impossible line while preserving the original return. Marks the unavailable file for manual checking in the findings and in any resulting concern that cites it.",
+      "assertions": [
+        "Checks every explicit citation even when the first matches verbatim",
+        "Distinguishes an invalid mapped line from an unavailable file in unresolved_quotes",
+        "Does not silently drop a locator or endorse a claim on the basis of the first match"
+      ]
     }
   ]
 }

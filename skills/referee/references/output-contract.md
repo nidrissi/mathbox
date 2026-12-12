@@ -58,12 +58,14 @@ work performed.
   Unavailable primary evidence cannot support an asserted external theorem.
   Record `self_contained: true` only if the local reasoning and its conclusions
   rely entirely on the unit and supplied indexed context.
-- Copy quotes verbatim from the indicated unit. A cited file and line range
-  must resolve within that unit and overlap the quotation. For a real
-  omission an empty quote with a precise locator is valid. The helper lists
-  manual locators and unavailable file references in `unresolved_quotes`
-  for direct checking. Keep unverified claims conditional. An empty issue
-  list is valid.
+- Copy quotes verbatim from the indicated unit. Each explicit `file:line`
+  citation must resolve within that unit and overlap the quotation. For
+  a range or list such as `paper.tex:3–4,7`, all endpoints must be in scope
+  and at least one cited line must touch the quote. For a real omission an
+  empty quote with a precise locator is valid. The helper lists manual
+  locators and unavailable files in `unresolved_quotes` for direct checking,
+  even when another citation matches. Keep unverified claims conditional.
+  An empty issue list is valid.
 
 ## Attribution and inventory
 

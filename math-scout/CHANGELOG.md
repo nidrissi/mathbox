@@ -49,6 +49,10 @@ covers the CLI and review format changes in [#43](https://github.com/nidrissi/ma
   after a revert or damage to a newer publication. A missing `scout.json`
   no longer causes a new attempt to collide with an old directory.
   [#43](https://github.com/nidrissi/mathbox/pull/43)
+- A valid first citation no longer hides a second invalid or unavailable
+  source location. Scout preserves invalid returns for inspection and flags
+  unavailable files for manual checks in findings and final concerns.
+  [#43](https://github.com/nidrissi/mathbox/pull/43)
 - Empty model overrides now stop before provider access, including when a
   preset or default could otherwise select an unintended recipient. A failed
   conditional access check names the model without exposing exception text.
