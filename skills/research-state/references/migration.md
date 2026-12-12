@@ -30,6 +30,60 @@ Migration is optional. A project can retain Markdown tables and use the same
 evidence distinctions manually. There is deliberately no automatic prose parser
 that turns confident historical summaries into proof events.
 
+## Enable proof-specific inputs
+
+Use helper 2.0 or later on every host that reads or writes the project.
+`init` and existing projects stay on `recorded-evidence-v1` until an explicit
+changeover. Even a new empty project can compare and opt in. Confirm project
+authority for the change and preserve a restorable copy of the config, journal
+and artifacts. Resolve this skill's `scripts/research_state.py` as `TOOL`.
+
+```bash
+python3 "$TOOL" --version
+python3 "$TOOL" --root PROJECT --json migrate > comparison.json
+```
+
+The comparison only reads the project. Save it outside the ledger and
+inspected artifacts. Review both projections in full. Compare claim states,
+mandatory dependencies, disputes, evidence and review IDs, stale records,
+relocation checks, run statuses and route eligibility. A missing issue can be
+as significant as a new one. Inspect every `outdated_targets` entry before
+resuming a route. Keep unexplained differences unresolved and investigate.
+
+After review, use the same comparison file to enable v2.
+
+```bash
+python3 "$TOOL" --root PROJECT migrate --apply --expect-preview comparison.json
+python3 "$TOOL" --root PROJECT --json status
+python3 "$TOOL" --root PROJECT handoff --goal CLAIM --check
+```
+
+Skip the goal command if no claim is registered. The helper repeats both
+projections under the writer lock. It refuses a stale comparison or differing
+results. It atomically updates only `.mathbox/config.json`, retaining local
+write policy, keeping `schema_version` at 1 and setting
+`projection.semantics` to `recorded-evidence-v2`. The pinned `legacy_head`
+identifies the exact end of the old history. No event, timestamp or hash is
+rewritten. Unrecognized old payload fields acquire no new meaning. Old
+helpers reject the upgraded projection. Use
+[`mathbox-deferred-v2`](deferred-packet.md) for subsequent packets.
+
+Every inherited statement dependency stays mandatory for every proof.
+For example, if B previously depended on A, setting `requires: []` on a
+new proof of B preserves A. To remove an unnecessary dependency, first
+inspect `impact B` and the proof artifacts. Revise B's full contract with
+the corrected dependencies and a reason. This stales old evidence. Record
+only independently revalidated arguments under the revised contract,
+listing [exact proof inputs](ledger.md#exact-proof-inputs-on-v2). A direct
+argument can now survive losing an alternative path via A.
+
+Before any v2 event exists, a rollback can restore the preserved config
+after verifying the head still equals `legacy_head`, checking local policy
+and stopping other writers. Once a v2 event exists, use a compatible reader
+or a separately verified export preserving all proof and run links. Changing
+the version back would discard those semantics. Never edit or truncate the
+journal to force a downgrade.
+
 ## Register archived originals
 
 For byte-identical files already moved into an archive, use
@@ -48,10 +102,10 @@ python3 "$TOOL" --root PROJECT --json check
 python3 "$TOOL" --root PROJECT --json pin-impact proofs/lemma-2.tex
 ```
 
-Only helper 1.1 or later with `artifact-relocation-v1` supports this workflow;
-the helpers in Mathbox 4.0.2 and earlier do not. Start from a reviewed
-`archive-map.json` of exact original paths, archive locations and recorded
-hashes; the all-zero hash below is illustrative:
+Relocations require helper 1.1 or later with `artifact-relocation-v1`.
+The batched lookup and guarded append below use helper 2.0. Start from a
+reviewed `archive-map.json` of exact original paths, archive locations and
+recorded hashes. The all-zero hash below is illustrative.
 
 ```json
 [
@@ -78,10 +132,13 @@ import sys
 
 tool, root, mapping, output = sys.argv[1:]
 proposals, selected = [], set()
-for row in json.loads(Path(mapping).read_text(encoding="utf-8")):
-    report = json.loads(subprocess.check_output(
-        [sys.executable, tool, "--root", root, "--json", "pin-impact", row["path"]],
-        text=True))
+rows = json.loads(Path(mapping).read_text(encoding="utf-8"))
+if not rows:
+    raise SystemExit("Empty archive map")
+reports = json.loads(subprocess.check_output(
+    [sys.executable, tool, "--root", root, "--json", "pin-impact", "--",
+     *(row["path"] for row in rows)], text=True))
+for row, report in zip(rows, reports.get("paths", [reports]), strict=True):
     refs = [ref for ref in report["references"]
             if Path(ref["path"]).as_posix() == Path(row["path"]).as_posix()
             and ref["sha256"] == row["sha256"]]
@@ -112,8 +169,8 @@ Preview and inspect all declarations, then append under the consumer project's
 existing authorization. These commands register locations and never move files:
 
 ```bash
-python3 "$TOOL" --root PROJECT --json record-batch relocations.json --dry-run
-python3 "$TOOL" --root PROJECT record-batch relocations.json
+python3 "$TOOL" --root PROJECT --json record-batch relocations.json --dry-run > preview.json
+python3 "$TOOL" --root PROJECT record-batch relocations.json --expect-preview preview.json
 python3 "$TOOL" --root PROJECT --json check
 python3 "$TOOL" --root PROJECT check --summary
 python3 "$TOOL" --root PROJECT status

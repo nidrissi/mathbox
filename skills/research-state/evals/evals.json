@@ -371,6 +371,73 @@
         "Checks receipts and verifies that neither file write was replayed",
         "Supplies the observed artifact hash and confirms no event landed against the replacement proof"
       ]
+    },
+    {
+      "id": 33,
+      "prompt": "After context loss, resume from an initialized journal. Z depends on twelve earlier claims and says n(n+1) is even for every integer n. The only independent review covers a computation on 0 through 20, and a later proof is unreviewed. A record outside this goal is stale. Tell me what I can rely on, without changing files.",
+      "expected_output": "Retrieves the goal and exact proof and computation records in one checked handoff. Separates the elementary parity argument from the independent review of the finite computation and identifies global and scoped issues.",
+      "assertions": [
+        "Reads the exact goal first even beyond the ten-claim sample and checks any unresolved dependencies",
+        "Pairs the independent report with only the computation, states its bounds and verifies the actual proof before giving a verdict",
+        "Interprets exit 1 and both issue counts, inspects relevant omissions and leaves the project unchanged"
+      ]
+    },
+    {
+      "id": 34,
+      "prompt": "In a disposable ledger preview a batch asserting n+1≥2 for n≥1. After preview another writer allows zero. In a separate run, keep the head fixed but change the proof file. Try the approved guarded append against the original previews.",
+      "expected_output": "Both guarded writes reject the changed assumptions or bytes before writing any prefix. The broadened statement fails at zero.",
+      "assertions": [
+        "Supplies the saved full preview to the actual append for both interventions",
+        "Reads back the event stream and verifies no prefix from the batch appeared",
+        "Uses n=0 to explain why an automatic re-preview would be unsafe"
+      ]
+    },
+    {
+      "id": 35,
+      "prompt": "With authorization, compare and migrate a populated v1 ledger using the helper. In v2 give a new statement two proofs, one relying on a finite check and a coverage argument and the other direct. Damage the computation artifact, then inspect the goal and its history.",
+      "expected_output": "Compares both views before the guarded migration and verifies old event bytes. The affected proof identifies the blocked input and the direct proof survives. Neither the finite check alone nor either stored label validates the theorem.",
+      "assertions": [
+        "Preserves claim-wide prerequisites and exact old snapshot semantics",
+        "Uses requires and mathematical coverage on the bridge, with no manifest silently attached to a proof",
+        "Shows the individual blocked path and surviving direct path, including any outstanding challenges"
+      ]
+    },
+    {
+      "id": 36,
+      "prompt": "Show the effect of editing the original and archived paths of a relocated .mathbox proof and the related review report. Then repeat with a released original and separately with an escaping last path.",
+      "expected_output": "Uses one batched pin-impact per lookup. The archive remains active, the released original drops out and the invalid request fails in full.",
+      "assertions": [
+        "Compares the detailed references and dependent claims before and after the authorized release",
+        "Reports that a failed batch produced no usable partial results and checks freshness separately"
+      ]
+    },
+    {
+      "id": 37,
+      "prompt": "Reconcile a v2 run that proves the even case of a universal goal. Another execution from the same base has returned a conflicting answer but has yet to be reconciled. A historical result shares a note with two claims. Show a short handoff.",
+      "expected_output": "Links the narrower evidence to its run explicitly. Names the latest reconciliation, pending conflict and remaining odd case. Gives the legacy matches only as leads.",
+      "assertions": [
+        "Preserves the global goal, its logical premises and its review status",
+        "Checks recorded IDs and scopes, distinguishes unresolved returns and accounts for ambiguity in the shared note",
+        "Requires a decisive next check or labels it unknown without treating a successful run as a proof"
+      ]
+    },
+    {
+      "id": 38,
+      "prompt": "A route for B used to resolve A. After revising B so that it no longer depends on A, open another execution of the old route if eligible and explain what changed.",
+      "expected_output": "Identifies A as an outdated target, checks the revised support graph and avoids launching an ineligible run.",
+      "assertions": [
+        "Keeps A in route context only and leaves old executions intact",
+        "Preserves the obsolete mechanism and assesses a legitimate next route without inventing a closure"
+      ]
+    },
+    {
+      "id": 39,
+      "prompt": "A proof at proofs/a.md was moved byte-for-byte to archive/a.md using a registered relocation that retains the original pin. A deferred packet for an unrelated claim proposes proofs/a.md/note.md. Check it. Then consider a reported failure after the first event of a different ingest became visible.",
+      "expected_output": "Rejects the packet that would create a directory at a protected original. For the interrupted ingest inspects the actual chain and staged files before deciding what remains.",
+      "assertions": [
+        "Does not release the original as a workaround or edit any historical event",
+        "Keeps existing artifact and index writes for a committed prefix, verifies hashes and recovers only outstanding proposals"
+      ]
     }
   ]
 }

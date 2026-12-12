@@ -94,5 +94,33 @@
   {
     "query": "A .mathbox packet stopped after appending its evidence event. Inspect the journal and finish recording the remaining review.",
     "should_trigger": true
+  },
+  {
+    "query": "Show me whether the independent review in my .mathbox handoff covers the theorem or just the finite run.",
+    "should_trigger": true
+  },
+  {
+    "query": "Compare v1 with the new proof-input projection for this ledger. Leave the configuration untouched.",
+    "should_trigger": true
+  },
+  {
+    "query": "Check the hash guard on this preview before appending the .mathbox proposals.",
+    "should_trigger": true
+  },
+  {
+    "query": "Trace the .mathbox pins of all three files, including the archive.",
+    "should_trigger": true
+  },
+  {
+    "query": "This notebook contains a computational table. Is that a proof for all integers?",
+    "should_trigger": false
+  },
+  {
+    "query": "Is our reply to the referee accurate after shortening the proof? There is a .mathbox directory.",
+    "should_trigger": false
+  },
+  {
+    "query": "Can this .mathbox packet safely create a document beneath the old path of a relocated proof?",
+    "should_trigger": true
   }
 ]
