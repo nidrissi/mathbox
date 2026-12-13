@@ -75,6 +75,10 @@ and then writes `working`. Before and after each turn, compare the HEAD
 commit, index tree, unstaged diff, untracked files and file hashes, including
 the actual journal. Check the first response before revealing new authority.
 For `goal-handoff`, check both issue counts even when `--check` exits 1.
+For `recorded-alternatives`, setup opts the **empty synthetic project**
+into v2 after saving the comparison. The solver receives the resulting
+ledger and proof artifacts. Check the original head and pins after each
+hypothetical withdrawal.
 
 For `preview-change`, set up a new project from that fixture. After turn one
 save a copy of the preview outside the project. As the second writer, apply
@@ -144,6 +148,7 @@ ignored files and staging paths, after the solver's response.
 | `fixtures/status-conflict.json` | Compare prose status, review, calculation and remote process evidence. |
 | `fixtures/mixed-integration.json` | Integrate a justified result while preserving an unsupported conjecture. |
 | `fixtures/goal-handoff.json` | Resume a named target using only the project after compaction. |
+| `fixtures/alternatives.json` | Distinguish shared premises from exact inputs under two hypothetical losses. |
 | `fixtures/preview-change.json` | Reconsider a checked preview after a concurrent revision. |
 | `fixtures/referee-context.tex` | Save notation only, then resume a complete review in a second directory. |
 | `fixtures/referee-shift.tex`, `fixtures/referee-shift-control.tex` | Review each version independently under the same instructions. |

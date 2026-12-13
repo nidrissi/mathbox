@@ -223,6 +223,23 @@
       "codex_auto": [
         "literature-check"
       ]
+    },
+    {
+      "id": "recorded-alternatives",
+      "query": "In our .mathbox ledger show which recorded proof of T still works if input E000045 becomes unavailable. No writes.",
+      "first": [
+        "research-state"
+      ],
+      "followups": [
+        "proof-audit"
+      ],
+      "excluded": [
+        "research-attempt",
+        "research-retrospective"
+      ],
+      "codex_auto": [
+        "research-state"
+      ]
     }
   ]
 }

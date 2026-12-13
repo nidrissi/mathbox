@@ -51,8 +51,16 @@ def prepare(root, fixture):
         with tempfile.TemporaryDirectory() as work:
             proposals = Path(work) / "proposals.json"
             proposals.write_text(json.dumps(fixture["events"]), encoding="utf-8")
-            for args in (["init"], ["record-batch", str(proposals)]):
-                subprocess.run([*cmd, *args], cwd=root, check=True, stdout=subprocess.DEVNULL)
+            subprocess.run([*cmd, "init"], cwd=root, check=True, stdout=subprocess.DEVNULL)
+            if fixture.get("semantics") == "recorded-evidence-v2":
+                preview = Path(work) / "comparison.json"
+                preview.write_bytes(subprocess.check_output([*cmd, "--json", "migrate"], cwd=root))
+                subprocess.run([*cmd, "migrate", "--apply", "--expect-preview", preview],
+                               cwd=root, check=True, stdout=subprocess.DEVNULL)
+            elif "semantics" in fixture:
+                raise ValueError("unknown fixture projection")
+            subprocess.run([*cmd, "record-batch", str(proposals)], cwd=root, check=True,
+                           stdout=subprocess.DEVNULL)
     git("add", "--all")
     git("commit", "--quiet", "-m", "Synthetic baseline")
     write_files(root, fixture.get("staged", {}))

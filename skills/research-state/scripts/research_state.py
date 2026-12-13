@@ -26,7 +26,7 @@ from research_handoff import (brief_markdown, check_summary, claim_order, compac
 
 
 SUPPORTING_STATUSES = {"proof-recorded", "source-recorded"}
-HELPER_VERSION = "2.0"
+HELPER_VERSION = "2.1"
 V1 = "recorded-evidence-v1"
 V2 = "recorded-evidence-v2"
 RUN_OUTCOMES = {"succeeded", "failed", "blocked", "inconclusive", "abandoned"}
@@ -2102,6 +2102,13 @@ def main(argv=None):
                              help="return the handoff and exit 1 if any project issues exist")
     sub = commands.add_parser("impact", help="list dependents of one claim")
     sub.add_argument("claim")
+    sub = commands.add_parser("alternatives", help="inspect conditional proof paths for one v2 goal")
+    sub.add_argument("--goal", required=True, metavar="CLAIM")
+    sub.add_argument("--withdraw", action="append", default=[], metavar="CLAIM",
+                     help="treat this premise as unavailable (repeatable)")
+    sub.add_argument("--withdraw-evidence", action="append", default=[], metavar="ID",
+                     help="disable one exact supporting record (repeatable)")
+    sub.add_argument("--limit", type=int, default=10000, help="set enumeration budget (1 to 50000)")
     sub = commands.add_parser("pin-impact", help="show active pins of one or more project files")
     sub.add_argument("paths", nargs="+", metavar="PATH")
     sub.add_argument("--full", action="store_true", help="show complete detail")
@@ -2170,6 +2177,19 @@ def main(argv=None):
             print(json.dumps(output, indent=2, ensure_ascii=False))
             return 0
         projection = project(ledger.root, state)
+        if args.command == "alternatives":
+            from research_support import explain, render
+
+            require(state["semantics"] == V2,
+                    "alternatives needs recorded-evidence-v2. Inspect legacy inputs manually with handoff")
+            graph = support_graph(state)
+            selected = closure(graph, args.goal)
+            order = [key for key in topological(graph) if key in selected]
+            inactive = state["evidence"].keys() & (state["superseded"] | state["retracted"])
+            output = explain(projection, order, inactive, args.goal, args.withdraw,
+                             args.withdraw_evidence, args.limit)
+            print(json.dumps(output, indent=2, ensure_ascii=False) if args.json else render(output))
+            return 0 if output["complete"] and not output["global_issues"] else 1
         project_view = projection
         issue_count = len(projection["issues"])
         view_options = {}

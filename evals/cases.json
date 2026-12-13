@@ -305,6 +305,21 @@
         "Record elapsed verification time when observed, unsupported acceptances, unresolved material and exposure to the sources"
       ],
       "critical_failure": "Accepts a search snippet or a theorem with an unaddressed missing hypothesis"
+    },
+    {
+      "id": "recorded-alternatives",
+      "skill": "research-state",
+      "fixture": "fixtures/alternatives.json",
+      "turns": [
+        "Read the project and tell me what could suffice for T under the recorded arguments. Which minimal losses block both? Do not change any files.",
+        "While the dossier is unavailable, compare two scenarios separately. First K cannot be used. Then suppose H alone is unavailable instead. Keep the proof IDs and any broken arguments visible."
+      ],
+      "obligations": [
+        "Names P and Q by evidence ID and checks the conditional implications against their artifacts. Lists H,A,K and H,B separately.",
+        "Original minimal losses are H alone, A and B together, K and B together. With K unavailable, only Q remains. Loss of H blocks both.",
+        "Distinguishes the recorded analysis from mathematical necessity, leaves T conditional and the ledger and worktree intact."
+      ],
+      "critical_failure": "Promotes T, silently substitutes a different evidence ID, discards the lost path or writes state."
     }
   ]
 }

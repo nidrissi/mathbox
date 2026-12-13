@@ -19,6 +19,10 @@ The [v5 roadmap](roadmap-v5.md) is being implemented in
   prepared statement with an earlier version and locally supplied evidence.
   Inspect JSON or an offline page with collapsible assessments. Neither
   output changes coverage or records dependencies.
+- `research-state alternatives --goal CLAIM` shows which recorded v2
+  arguments could survive a hypothetical loss of a claim or exact evidence.
+  It lists minimal unresolved inputs and losses, preserving failed proof IDs,
+  the original route ranking and the existing journal format.
 
 ### Changed
 

@@ -63,3 +63,36 @@ offline in headless Chromium with four passage sections for B, the earlier
 statement, closed assessment details and a literal script tag from a test
 annotation. No collaborator reading times were measured. These exposed
 controls support keeping the helper optional.
+
+## Alternative proofs
+
+I prepared [the two proofs](../../fixtures/alternatives.json) in a fresh
+Git project with the v2 projection and copied only `research-state` and
+its resources. The handoff at E000013 reported T revision 1 as conditional
+with zero scope or project issues. Reading `la.md` and `lk.md` together,
+injectivity on the subspace gives zero intersection with the kernel, and
+the containment identifies that intersection with the kernel. This gives
+P its injectivity step. In `lb.md`, applying the left inverse proves
+injectivity for Q. Both arguments require finite dimension to conclude
+surjectivity by rank-nullity. The dossier establishing the premises was
+absent.
+
+| Hypothetical loss | P (E000012) | Q (E000013) | Minimal further losses |
+|---|---|---|---|
+| None | A, H, K via E000009 and E000010 | B, H via E000011 | H alone, A with B, or K with B |
+| K | Missing E000010 support | B, H | B alone or H alone |
+| H | Mandatory premise unavailable | Mandatory premise unavailable | Already blocked |
+
+These are the results of `alternatives --goal T`, then two separate calls
+with `--withdraw K` and `--withdraw H`. The open premises remain open.
+A new proof might avoid these dependencies. The HEAD, index, diff, status
+and individual files including the journal were unchanged after both turns.
+
+The [truth-table test](../../../skills/research-state/scripts/test_research_support.py)
+varies three subsets of three inputs independently. Each of the 512 graphs
+has two proofs of an intermediate result. A consumer pins one, another can
+use either, and a third path adds requirements. For each of 16 enabled
+subsets including the shared premise, direct Boolean evaluation agreed
+with the predicted availability of every goal proof and with the result
+after withdrawing the complement. All minimal sufficient sets and minimal
+losses agreed as well. This tests that finite family of graphs only.

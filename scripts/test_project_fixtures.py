@@ -55,6 +55,12 @@ class SyntheticProjects(unittest.TestCase):
                     self.assertEqual([r["id"] for r in view["attention"]], ["EXTRA"])
                     self.assertEqual(view["run_evidence"]["E000011"]["relation"], "matching-artifact")
                     self.assertEqual(view["claims"][0]["id"], "Z")
+                if case["id"] == "recorded-alternatives":
+                    view = self.cli("alternatives", "--goal", "T")
+                    self.assertEqual(view["minimal_inputs"], [["B", "H"], ["A", "H", "K"]])
+                    self.assertEqual(view["minimal_cuts"], [["H"], ["A", "B"], ["B", "K"]])
+                    self.assertEqual(view["claims"]["T"]["records"]["E000012"]["requires"],
+                                     ["E000009", "E000010"])
 
     def test_interleave_two_turns_and_check_the_actual_head(self):
         fixture = read(EVALS / "fixtures/preview-change.json")

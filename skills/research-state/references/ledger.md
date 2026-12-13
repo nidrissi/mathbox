@@ -435,6 +435,9 @@ the named evidence. Other arguments can still support the consumer. Its
 `blocked_by` lists mandatory claim blockers, which apply to **all** proofs.
 `impact`, `pin-impact` and goal selection follow active proof paths as well as
 mandatory dependencies, so inclusion alone does not establish necessity.
+Helper 2.1 adds the optional read-only
+[`alternatives --goal CLAIM`](alternatives.md) view on v2. Exit 1 there
+also covers incomplete enumeration. No change to the journal is needed.
 
 ## Reviews and corrections
 

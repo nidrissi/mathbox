@@ -130,5 +130,13 @@
   {
     "query": "Can this .mathbox packet safely create a document beneath the old path of a relocated proof?",
     "should_trigger": true
+  },
+  {
+    "query": "From the recorded proof inputs in .mathbox, would withdrawing E000081 break every proof of T?",
+    "should_trigger": true
+  },
+  {
+    "query": "Is Lemma K logically necessary? Invent a new proof of T without it. We have no ledger.",
+    "should_trigger": false
   }
 ]
