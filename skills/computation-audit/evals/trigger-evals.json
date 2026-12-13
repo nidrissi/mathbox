@@ -62,5 +62,17 @@
   {
     "query": "Attack the conjecture by searching for a counterexample up to n = 20 and record the route.",
     "should_trigger": false
+  },
+  {
+    "query": "Replay this exact cycle and separating cocycle from a finite homology calculation against both differentials.",
+    "should_trigger": true
+  },
+  {
+    "query": "Verify the claimed matrix rank using the supplied minor and product in the stated field.",
+    "should_trigger": true
+  },
+  {
+    "query": "Can you prove the rank-nullity theorem from scratch? There is no computation.",
+    "should_trigger": false
   }
 ]

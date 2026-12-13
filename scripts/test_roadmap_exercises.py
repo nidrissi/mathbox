@@ -42,3 +42,13 @@ class RoadmapExercises(unittest.TestCase):
         self.assertEqual(result["counts"], dict(S=16, K=64, R=118, J=133, B=64))
         self.assertEqual(set(result["witnesses"]), {"K without S", "R without K", "J without K"})
         self.assertTrue(result["witnesses"]["K without S"]["completions"])
+
+    def test_saved_uconf_pair_replays_without_sage(self):
+        pair = ROOT / "evals/results/roadmap-v5/uconf"
+        checker = ROOT / "skills/computation-audit/scripts/check_witness.py"
+        result = json.loads(subprocess.check_output([
+            sys.executable, "-I", "-B", checker, pair / "model.json", pair / "witness.json",
+            "--expected-sha256", "456c14c90faa148665af18e40dc3302162837500464c4df8ace721a5c957cd0a"]))
+        self.assertEqual(result["field"], "QQ")
+        self.assertEqual(result["degree"], 0)
+        self.assertEqual(result["homology_dimension_lower_bound"], 1)

@@ -14,6 +14,9 @@
 - Modular computations justify reconstruction or characteristic transfer.
 - Invariants/coinvariants and left/right actions use consistent conventions.
 - Dimensions, Euler characteristics, traces, or characters match known cases.
+- For a [replayable witness](witnesses.md), compare the original map
+  and basis order to the export, including adjacent zero maps. Check
+  the class by a pairing, or rank by both a minor and a factorization.
 
 ## Numerical computation
 

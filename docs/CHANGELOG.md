@@ -23,6 +23,10 @@ The [v5 roadmap](roadmap-v5.md) is being implemented in
   arguments could survive a hypothetical loss of a claim or exact evidence.
   It lists minimal unresolved inputs and losses, preserving failed proof IDs,
   the original route ranking and the existing journal format.
+- `computation-audit` can replay a nonzero homology class or both bounds
+  on matrix rank over the rationals or a small prime field. The independent
+  `check_witness.py` helper checks exact arithmetic against pinned input
+  bytes using standard Python.
 
 ### Changed
 

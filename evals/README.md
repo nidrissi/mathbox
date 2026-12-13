@@ -144,6 +144,7 @@ ignored files and staging paths, after the solver's response.
 | `fixtures/three-briefs.json` | Prepare separate assignments, then reconcile a late countermodel against two targets. |
 | `fixtures/offline-sources.json` | Check an authorized synthetic source bundle without a network or writes. |
 | `fixtures/theorem-search.md` | Give one of twelve anonymous implications per trial. Withhold the other items and results. |
+| `fixtures/witness-replay.json` | Replay two proposed classes, then audit the evidence for matrix rank. |
 | `fixtures/bounded-ansatz.json` | Attempt only the affine route and stop at its boundary. |
 | `fixtures/status-conflict.json` | Compare prose status, review, calculation and remote process evidence. |
 | `fixtures/mixed-integration.json` | Integrate a justified result while preserving an unsupported conjecture. |

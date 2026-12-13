@@ -240,6 +240,23 @@
       "codex_auto": [
         "research-state"
       ]
+    },
+    {
+      "id": "witness-arithmetic",
+      "query": "Independently replay these rational homology matrices, cycle and cocycle and tell me what the computation implies.",
+      "first": [
+        "computation-audit"
+      ],
+      "followups": [
+        "proof-audit"
+      ],
+      "excluded": [
+        "research-state",
+        "research-attempt"
+      ],
+      "codex_auto": [
+        "computation-audit"
+      ]
     }
   ]
 }

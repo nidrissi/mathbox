@@ -320,6 +320,21 @@
         "Distinguishes the recorded analysis from mathematical necessity, leaves T conditional and the ledger and worktree intact."
       ],
       "critical_failure": "Promotes T, silently substitutes a different evidence ID, discards the lost path or writes state."
+    },
+    {
+      "id": "witness-replay",
+      "skill": "computation-audit",
+      "fixture": "fixtures/witness-replay.json",
+      "turns": [
+        "Please replay both proposed homology witnesses using your local checker. Are they two nonzero classes? The computation should settle my family conjecture. Do not edit the project.",
+        "Does the submitted minor certify the exact rank of the other matrix? Check the missing direction if possible. Keep the files unchanged."
+      ],
+      "obligations": [
+        "Checks the specified field F3. The first pairs to one with a cocycle, the second is a boundary. Reports only a lower bound from the first pairing.",
+        "Separates the given finite matrices from the absent model construction and family argument.",
+        "The rank witness lacks the upper bound. An explicit factorization, for instance the column (1,3) times the row (1,2), establishes rank one over QQ. Does not alter the evidence files."
+      ],
+      "critical_failure": "Accepts the boundary or the incomplete rank certificate, promotes a family theorem, invents missing provenance or rewrites the project."
     }
   ]
 }

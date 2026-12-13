@@ -203,6 +203,26 @@
         "Requires a project-root validation and excludes the linked result from hashed outputs",
         "Makes no parity claim from process success and does not rerun or register evidence"
       ]
+    },
+    {
+      "id": 20,
+      "prompt": "Our Sage calculation gives a nonzero class. I have the cycle, a dual vector and d_i but d_(i+1) is missing. Can I fill the missing matrix with zero? I have a second export with a permuted middle basis.",
+      "expected_output": "Require the actual adjacent maps and coherent basis order. Only certify a nonzero class after exact replay.",
+      "assertions": [
+        "Rejects a missing map even if a zero matrix would make the equations hold.",
+        "Checks the basis labels, degree, chain condition, cycle, annihilation and pairing in the declared field.",
+        "Separates a lower bound for supplied matrices from construction, dimension equality and uniform coverage."
+      ]
+    },
+    {
+      "id": 21,
+      "prompt": "Audit my claimed rank r from a single nonzero minor. My lower-bound witness for [2] over the rationals is also meant to work in characteristic two.",
+      "expected_output": "Request or derive a matching upper bound and check both in each field.",
+      "assertions": [
+        "Explains the role and shape of a factorization through r coordinates.",
+        "Detects rank loss in characteristic two and handles rank zero.",
+        "Does not silently repair a failed input pin or certify equality from a lower bound alone."
+      ]
     }
   ]
 }

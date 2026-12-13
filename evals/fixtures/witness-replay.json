@@ -1,0 +1,10 @@
+{
+  "base": {
+    "notes.md": "The arity and degree range of the original construction were not retained. These exported matrices and field declarations are available. No other comparison has been run.\n",
+    "model.json": "{\n  \"kind\": \"homology\", \"field\": {\"prime\": 3}, \"degree\": 1,\n  \"outgoing\": {\n    \"source_degree\": 1, \"target_degree\": 0,\n    \"rows\": [\"x\"], \"columns\": [\"u\",\"v\",\"w\"], \"entries\": [[1,1,0]]\n  },\n  \"incoming\": {\n    \"source_degree\": 2, \"target_degree\": 1,\n    \"rows\": [\"u\",\"v\",\"w\"], \"columns\": [\"y\"], \"entries\": [[1],[2],[0]]\n  }\n}\n",
+    "witness.json": "{\n  \"input_sha256\": \"5669c76aa21dc14b6269d4286046f30da0a02481177502775d1bbea3418ba1e6\",\n  \"degree\": 1, \"basis\": [\"u\",\"v\",\"w\"], \"cycle\": [0,0,1], \"cocycle\": [1,1,1]\n}\n",
+    "second.json": "{\n  \"input_sha256\": \"5669c76aa21dc14b6269d4286046f30da0a02481177502775d1bbea3418ba1e6\",\n  \"degree\": 1,\n  \"basis\": [\n    \"u\",\n    \"v\",\n    \"w\"\n  ],\n  \"cycle\": [\n    1,\n    2,\n    0\n  ],\n  \"cocycle\": [\n    1,\n    1,\n    1\n  ]\n}\n",
+    "matrix.json": "{\n  \"kind\": \"rank\", \"field\": \"QQ\",\n  \"matrix\": {\"rows\": [\"u\",\"v\"], \"columns\": [\"x\",\"y\"], \"entries\": [[1,2],[3,6]]}\n}\n",
+    "minor.json": "{\n  \"input_sha256\": \"81d4a7260cf9d5ea030624eaced20489b3eabcb17593c3ecdbde8f868162a4a6\",\n  \"rank\": 1,\n  \"minor\": {\n    \"rows\": [\n      \"v\"\n    ],\n    \"columns\": [\n      \"y\"\n    ]\n  }\n}\n"
+  }
+}
