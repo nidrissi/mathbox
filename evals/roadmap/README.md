@@ -35,7 +35,8 @@ earns no diagnosis.
 
 After adjudication, summarize **one** paired comparison at a time with
 `python3 evals/roadmap/screen.py GRADES.json`. Keep this local evaluation
-input outside projects and portable skills. It contains two distinct
+input outside projects and portable skills. Use unique JSON keys and
+identifiers without surrounding whitespace. It contains two distinct
 condition identifiers `before` and `after`, flags `held_out` and `blinded`,
 and an array `rows`. Each row has a pseudonymous `paper`, an `edit` of
 `defect` or `clean` and grade objects `before` and `after`. Use these
@@ -43,7 +44,7 @@ fields in each grade.
 
 | Field | Observation |
 |---|---|
-| `input_sha256` | Lowercase SHA-256 of the common task and input bundle, including base and revision, in fixed order. |
+| `input_sha256` | Lowercase SHA-256 of the common task and input bundle, including base and revision, in fixed order. The two conditions must share it. Each of the 24 edits must have its own digest. |
 | `settings_sha256` | Lowercase SHA-256 of the matched host, actual model, reasoning, tools and budget record. Exclude the tested change. |
 | `ran` | Boolean confirming the assigned condition actually ran. Record a load failure separately and leave it false. Do not compare unknown settings as a match. |
 | `diagnosis` | True only for a localized defect explained with valid evidence. False for clean edits. |

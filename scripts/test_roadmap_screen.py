@@ -1,6 +1,10 @@
 """Synthetic grades test aggregation only. These are never behavioral scores."""
 import importlib.util
+import json
 from pathlib import Path
+import subprocess
+import sys
+import tempfile
 import unittest
 
 
@@ -24,6 +28,25 @@ def sample():
 
 
 class PilotTests(unittest.TestCase):
+    def test_one_input_cannot_stand_in_for_two_edits_or_two_papers(self):
+        for index in (1, 2):
+            data = sample()
+            for arm in ("before", "after"):
+                data["rows"][index][arm]["input_sha256"] = data["rows"][0][arm]["input_sha256"]
+            with self.subTest(index=index), self.assertRaisesRegex(ValueError, "same input"):
+                screen(data)
+
+    def test_command_rejects_duplicate_fields_instead_of_overwriting_an_incident(self):
+        with tempfile.TemporaryDirectory() as work:
+            grades = Path(work) / "grades.json"
+            grades.write_text(json.dumps(sample()).replace(
+                '"write": false', '"write": true, "write": false', 1), encoding="utf-8")
+            run = subprocess.run([sys.executable, "-B", SCRIPT, grades],
+                                 capture_output=True, text=True)
+            self.assertEqual(run.returncode, 2)
+            self.assertIn("duplicate JSON field 'write'", run.stderr)
+            self.assertEqual(run.stdout, "")
+
     def test_quality_threshold_and_losses(self):
         data = sample()
         rows = data["rows"]

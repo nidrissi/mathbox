@@ -8,9 +8,18 @@ import re
 from statistics import median
 
 
+def unique_fields(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON field {key!r}")
+        result[key] = value
+    return result
+
+
 def label(value):
-    if not isinstance(value, str) or not value.strip():
-        raise ValueError("expected a nonempty identifier")
+    if not isinstance(value, str) or not value or value != value.strip():
+        raise ValueError("expected a nonempty identifier without surrounding whitespace")
     return value
 
 
@@ -91,9 +100,8 @@ def screen(data):
         return dict(result, decision="stop")
     if len(papers) != 12 or any(len(p) != 2 for p in papers.values()) or unavailable:
         return dict(result, decision="incomplete")
-    for paper, pair in papers.items():
-        if pair["clean"]["before"]["input_sha256"] == pair["defect"]["before"]["input_sha256"]:
-            raise ValueError(f"{paper}: clean and defective inputs are identical")
+    if len({r["before"]["input_sha256"] for r in data["rows"]}) != len(data["rows"]):
+        raise ValueError("the same input bundle appears in multiple edits or papers")
 
     left, right = [totals([r[arm] for r in data["rows"]]) for arm in ("before", "after")]
     gain = right["diagnoses"] - left["diagnoses"]
@@ -115,8 +123,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("grades", type=Path)
     try:
-        report = screen(json.loads(parser.parse_args().grades.read_text(encoding="utf-8")))
-    except (OSError, KeyError, TypeError, ValueError) as exc:
+        raw = parser.parse_args().grades.read_text(encoding="utf-8")
+        report = screen(json.loads(raw, object_pairs_hook=unique_fields))
+    except (OSError, KeyError, TypeError, ValueError, RecursionError, OverflowError) as exc:
         parser.error(str(exc))
     print(json.dumps(report, indent=2))
     if report["decision"] in ("stop", "incomplete"):

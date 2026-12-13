@@ -34,6 +34,9 @@ what each check establishes.
   integer shifts hidden by parity.
   Computation audits and bounded attempts can test a reduced witness,
   restore orbit counts and reuse checked examples to separate predictions.
+- Contributors can reproduce the [development trials](../evals/results/roadmap-v5/README.md)
+  and [screen paired revision grades](../evals/roadmap/README.md) with
+  separate counts for diagnoses, false blockers and false assurances.
 
 ### Changed
 
