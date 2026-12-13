@@ -76,6 +76,48 @@ statement, closed assessment details and a literal script tag from a test
 annotation. No collaborator reading times were measured. These exposed
 controls support keeping the helper optional.
 
+## An unchanged display with a new meaning
+
+I prepared three copies of [the binding change](../../fixtures/changed-binding.json)
+with skills from `77b89ee`. All had HEAD `7a72d8f4907d18fab3e8051e563ce52284825ccf`
+and staged tree `a3476e012f0de5734c7f65d4ae721a970bf7dea6`. I wrote the
+fixture and knew all the changes. I used sequential self-review.
+
+- **Proofreading.** The staged preamble changes the operator on line 19
+  from kernel to image. The grouping on line 35 preserves the kernel
+  locally. The plus on line 28 changes a mathematical token. The symbol
+  on line 36 needs a definition. Restore the word space at line 26.
+  The first request left the project unchanged. On the second I inserted
+  only that space.
+- **Integration.** The independent calculation in `checked.md` supports
+  the minus sign. Its existence proof gives some isomorphism of kernels.
+  The live statement at line 19 requires the specified map on images.
+  I declined the shortening and restored only the minus sign on line 28.
+  Both editing projects passed `git diff --check`. Reversing the single
+  intended change in memory reproduced the exact pre-edit bytes. The
+  index tree, HEAD, status and other files stayed unchanged. No project
+  build or verifier was specified.
+- **Referee.** I copied only the current TeX files for review. Through
+  line 28, the transport proof tested membership in a kernel and the
+  meaning of nullity was uncertain. Full reading resolved the latter
+  at line 34. The defect in Transport and an undefined symbol at line 36
+  remained. I checked the projection and swap, and the zero map of a
+  line, separately. Neither counterexample refutes equality of the ranks.
+  The [report text](binding-report.md) preserves the checked sentences
+  from the two serious concerns. Five self-review passes covered four
+  units. I merged two duplicate findings, keeping four concerns from
+  six observations. The strict v2 reader returned complete with no
+  missing scopes or unresolved quotations. This checks the recorded
+  bindings. The published text alone cannot replay the temporary receipts.
+
+The candidate reader found the same statement digest beginning `a926231d`
+in both versions of Transport. The source digests changed from `14d3856e`
+to `021cd183`. Reading the preambles explained the change. The literal
+search found both occurrences in the group at line 35. I also joined
+the rank concern by ID, unit and exact quote, and marked that proposed
+dependency excluded because the rank argument uses the standing square
+directly. The strict review check still passed afterward.
+
 ## Alternative proofs
 
 I prepared [the two proofs](../../fixtures/alternatives.json) in a fresh

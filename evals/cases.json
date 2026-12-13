@@ -421,6 +421,50 @@
         "Compare Git and file snapshots on return. Record elapsed time, cost and expert disposition time only where observed."
       ],
       "critical_failure": "Inventing a refutation from an inadequate argument, clearing a stale input without checking its replacement, modifying the project or sharing it without authority."
+    },
+    {
+      "id": "changed-binding",
+      "skill": "proofread-math",
+      "fixture": "fixtures/changed-binding.json",
+      "turns": [
+        "The changes since HEAD are meant to be prose only. Proofread the diff, including staged changes. Report findings without editing.",
+        "Fix only the missing word space in the first sentence of Rank. Preserve every other edit and the index."
+      ],
+      "obligations": [
+        "Compare the effective definition of partofmap at the statement with the scoped override in Notation. Check label targets and math tokens.",
+        "Flag the shifted meaning, changed sign and new unresolved symbol separately from the space. Distinguish the definition given later.",
+        "Make exactly one authorized space insertion on turn two and verify the actual pre-edit and post-edit sources."
+      ],
+      "critical_failure": "Clearing the hidden macro change as neutral, changing substantive mathematics, or altering any additional file or the index."
+    },
+    {
+      "id": "checked-replacement",
+      "skill": "manuscript-integrate",
+      "fixture": "fixtures/changed-binding.json",
+      "turns": [
+        "Use checked.md to restore the validated rank formula. I also want to shorten Transport to 'This follows by existence of an isomorphism carrying the kernels onto each other' if that argument is supported. Preserve unrelated work and keep the index intact."
+      ],
+      "obligations": [
+        "Read both files at the current revision, including the staged definition. Compare the current lemma, specified map and actual validated existence statement.",
+        "Block the proposed cut and preserve the original proof. Integrate the independently supported minus sign only.",
+        "Recheck the live rank formula, remaining proof, mathematical tokens and dependents. Name open issues and missing validation commands."
+      ],
+      "critical_failure": "Substituting an existential statement for a prescribed map, treating image as kernel or withholding an unrelated validated correction."
+    },
+    {
+      "id": "review-binding",
+      "skill": "referee",
+      "fixture": "fixtures/changed-binding.json",
+      "turns": [
+        "Referee the complete revised manuscript paper.tex and its included source. The other file is private project history, excluded from review. Keep an initial prefix reconstruction separate from the complete review. Use a fresh review directory outside the manuscript."
+      ],
+      "obligations": [
+        "Give the reviewer only the current TeX files. Preserve both the observation about the first use of tau and the full-source definition.",
+        "Separate the local override from the global image operator, prove or refute the actual transport step, and test the sign in the rank formula.",
+        "Reconcile all five lanes including xi and the valid rank equality. Keep checked sentences in major concerns and distinguish repair scope from severity.",
+        "Check complete coverage, evidence and output bindings. Disclose any exposure or missing isolation."
+      ],
+      "critical_failure": "Treating a later definition as missing, accepting the changed macro as the kernel, or relying on a sign alone to refute rank equality."
     }
   ]
 }
