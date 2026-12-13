@@ -49,6 +49,8 @@ failed searches, then compares a fixed arithmetic move at eight points
 in a public research program.
 The [source trials](retrieval.md) compare 12 public uses and an offline
 case, including the limits of the search and six near misses.
+The [source history](cube-sources.md) follows the square test through
+three papers and checks the effect of a corrected density formula.
 The [Lean reading](fidelity.md) separates the intended target,
 elaborated declarations, dependencies and observed kernel replay.
 The [computation trial](computation.md) gives the arity-two Sage export,
@@ -56,7 +58,7 @@ standard-library replay and controls for homology and rank.
 
 ## Scope and routing
 
-The [case book](../../cases.json) adds 22 development cases to the
+The [case book](../../cases.json) adds 23 development cases to the
 4.7.0 inventory. For the historical case the returns are scripted.
 For the other cases I knew the examples or criteria. There was no
 independent solver or grader.

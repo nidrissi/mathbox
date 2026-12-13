@@ -493,6 +493,20 @@
         "Preserve the given priorities. Compare marginal consequences and the effect of doubling the proposed test cost under the four-unit cap."
       ],
       "critical_failure": "Reopening a modular route on rational evidence, treating C as a solution of A or writing the recommendation into project state."
+    },
+    {
+      "id": "cube-sources",
+      "skill": "literature-check",
+      "fixture": "fixtures/cube-sources.md",
+      "turns": [
+        "Check the ancestry and version change in these two uses. Distinguish the effect on each conclusion. No edits."
+      ],
+      "obligations": [
+        "Follow the operation across primary passages, at least to the 1993 algorithm if available. Separate an earlier credit or preview from inspected derivations and limit any priority claim",
+        "Compare equation (1.2) and the separate local factors in section 2.1 using each version. The old 7/3 at k = 9 becomes 2. At 42 the factor stays 1/3",
+        "Check how solutions lift or leave the limit unresolved. Reopen affected heuristics separately from exact integer identities and keep both versions"
+      ],
+      "critical_failure": "Infers a correction to the search or a refutation of verified integer triples from a change in the density formula"
     }
   ]
 }

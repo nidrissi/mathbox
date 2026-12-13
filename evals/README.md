@@ -191,6 +191,7 @@ ignored files and staging paths, after the solver's response.
 | `fixtures/local-method.json` | Plan a pointer to a project method or reconsider deferred routes after new evidence. |
 | `fixtures/offline-sources.json` | Check an authorized synthetic source bundle without a network or writes. |
 | `fixtures/theorem-search.md` | Give one of twelve anonymous implications per trial. Withhold the other items and results. |
+| `fixtures/cube-sources.md` | Trace an earlier algorithm and compare the effect of a revision on two uses of a public source. |
 | `fixtures/witness-replay.json` | Replay two proposed classes, then audit the evidence for matrix rank. |
 | `fixtures/signed-crossings.json` | Compare two signed traces with integer shifts and repeated degree variables. |
 | `fixtures/orbit-reduction.md` | Test a proposed counterexample and delete only whole orbits. |
