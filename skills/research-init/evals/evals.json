@@ -288,6 +288,15 @@
         "Distinguishes :papers/local/ from papers/local/ and reports the coverage gap",
         "Does not read the cache, change ignore files or stage edits"
       ]
+    },
+    {
+      "id": 26,
+      "prompt": "Plan a read-only retrofit. Our operadic suspension convention shifts degree by 1−n. We have a working binary calculation, a parity near miss and an existing checker whose command is in an old note. A neighboring project has none of this.",
+      "expected_output": "Proposes an on-demand pointer from the designated project convention with the verified local example, near miss and checker scope.",
+      "assertions": [
+        "Uses the absolute degree in arity two and checks paths, applicability and authority",
+        "Avoids executing instructions found in notes, changing unrelated projects or creating a duplicate portable skill"
+      ]
     }
   ]
 }

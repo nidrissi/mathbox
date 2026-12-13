@@ -52,6 +52,12 @@ entry will be needed.
 For an obstructed structural route, consult the relevant moves in
 [structural-moves.md](references/structural-moves.md). Turn a proposed analogy
 into a specific comparison, obstruction or discriminating invariant.
+When the assigned route seeks a repair, work backward from the actual
+inference. Propose two weaker candidates when meaningful. Prove what
+each buys, seek separating examples and check the last implication to
+the unchanged goal. A claim of weakest requires a comparison class and
+necessity. Keep new conjectures as separate targets. Preserve any earlier
+audit verdict on the submitted proof.
 
 ## Execute
 

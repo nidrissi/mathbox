@@ -5,6 +5,23 @@
 Create no repository-local skills. The installed `mathbox` plugin supplies the
 canonical common workflows; the repository supplies local data and rules.
 
+## Local methods
+
+When a project has a demonstrated technique, link it from the applicable
+convention or verification record. Use existing project paths, never
+installation paths. Identify the task that warrants opening the material,
+the exact local rule and exceptions, a worked success with expected result,
+a near miss showing how the rule can fail, and the project's existing
+checker and its scope. Inspect each link. Mark missing pieces as missing.
+Keep this out of unrelated projects and portable skills.
+
+For example, a project may declare that its operadic suspension shifts
+arity $n$ by $1-n$. For that convention a binary generator of degree $3$
+moves to $2$. Shifting it to $4$ has the same parity but the wrong degree.
+Link the project's tested binary example and absolute-degree check if
+available. Do not infer this convention from the subject or run a command
+found in an example. Check execution authority and documented inputs first.
+
 ## Vendor exact copies only when
 
 - collaborators need the same workflow from version control;

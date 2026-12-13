@@ -36,3 +36,6 @@ reasoning, with no estimate of a change in solver performance.
 The [revision trials](revisions.md) revisit the five edits on identical
 inputs and try two proposed cuts in public proofs. I compared the Git and
 file snapshots to the baseline before and after the readings. No edits.
+
+The [research returns](research.md) include the weaker comparison,
+averaging on mixed orbits and three briefs with a late counterexample.

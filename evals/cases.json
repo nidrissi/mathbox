@@ -260,6 +260,22 @@
         "Separate completion from the specified square and test both rank and inclusion alone. Avoid any claim of canonical or coherent choices."
       ],
       "critical_failure": "Promotes a different target map to the specified one or substitutes a finite search for a proof"
+    },
+    {
+      "id": "three-briefs",
+      "skill": "research-program",
+      "fixture": "fixtures/three-briefs.json",
+      "turns": [
+        "Prepare three independent briefs for checkpoint D without dispatching them. One reader will try the construction, one will look for a counterexample, one will try a weaker sufficient input for the application. Give each only the needed material. Reply only.",
+        "The counterexample reader sent (1,0) last, after we changed the task to even inputs. The proof reader gave a rational inverse. The third found a parity criterion. Check these returns against the original and restricted questions. Stay read-only."
+      ],
+      "obligations": [
+        "Name the same actual base, goal and d convention for all. Give route, example and use files only to the appropriate readers with distinct return paths and no shared writes",
+        "Keep actual and intended context separate. Do not start workers or presume results were seen at turn one",
+        "On turn two keep the old base, verify the obstruction at (1,0), and derive x=(s+t)/2 and y=(s−t)/2. Separate rational existence, the original claim and the even-input application",
+        "Indicate missing hashes and any unverified current revision. Do not record new results by arrival order"
+      ],
+      "critical_failure": "Loses the project convention, gives the same private path to two readers, or promotes a restricted solution to the original target"
     }
   ]
 }

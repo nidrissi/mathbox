@@ -62,5 +62,13 @@
   {
     "query": "Resume this investigation and execute the next routes until the main result is settled.",
     "should_trigger": false
+  },
+  {
+    "query": "Which routes in the project log are really the same bottleneck? Re-evaluate the deferred ones without edits.",
+    "should_trigger": true
+  },
+  {
+    "query": "Restart the investigation, try the options and keep going.",
+    "should_trigger": false
   }
 ]

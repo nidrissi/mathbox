@@ -23,6 +23,12 @@ The [v5 roadmap](roadmap-v5.md) is being implemented in
   the reviewer checked and distinguish impact from repair effort.
   `proofread-math` and `manuscript-integrate` check effective macro
   definitions, references and bindings after authorized edits.
+- Research programs test whether proposed subgoals imply the original goal,
+  compare predictions and prepare separate assignments with explicit inputs.
+  Attempts can derive weaker sufficient conditions and separating examples.
+  Retrospectives compare shared obstacles, changed evidence and route costs.
+  `research-init` can link a local method with a worked example, near miss
+  and existing check without copying the skill.
 
 ## [4.7.0] — 2026-12-13 — Research handoffs and revision review
 

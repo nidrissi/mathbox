@@ -178,6 +178,24 @@
         "Names the specific records needing correction and an appropriate next bounded decision",
         "Avoids creating a dashboard, ledger entry, retrospective file or new research program"
       ]
+    },
+    {
+      "id": 17,
+      "prompt": "Review our route log. A asks for a natural section on the one-object group category, B an equivariant right inverse of the same map, C a linear section. D awaits a theorem in characteristic three. A new rational proof is available. What should resume?",
+      "expected_output": "Matches A with B after checking the action and map. C can solve a distinct problem. D needs a verified transfer.",
+      "assertions": [
+        "Gives evidence locators and a possible disanalogy, with exact coefficients and scope",
+        "Does not reopen any route or edit the ledger"
+      ]
+    },
+    {
+      "id": 18,
+      "prompt": "What next? The highest-scoring route is a third proof of a supported auxiliary lemma. Another independently tests the missing square. Reconsider if that test costs twice as much.",
+      "expected_output": "Keeps the baseline scores and compares unique reach with overlap under both costs.",
+      "assertions": [
+        "States what skipping each route leaves unresolved and why the test can take priority",
+        "Avoids fabricated probabilities, changed evidence labels or automatic scheduling"
+      ]
     }
   ]
 }

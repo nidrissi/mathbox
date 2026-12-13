@@ -56,3 +56,45 @@ and artifact hashes. The coordinator reconciles results and appends state
 sequentially after checking actual artifacts; arrival order does not establish
 ancestry or supersession. A branch failing does not stop the other routes or the
 research program.
+
+## Separate assignments
+
+When separate work is requested, prepare one short brief per reader. Exchange
+files or text within the allowed boundary. No provider needs to launch
+another. If preparing briefs only, stop before dispatch. A file list
+documents intended access. For isolation give each reader a separate copy
+containing only its allowed inputs and an empty private return location.
+
+For example, at one frozen base let the common target be “Does a linear
+section of this equivariant surjection guarantee an equivariant section
+over the given field?” All three readers get the same map, action, field,
+definitions, allowed operations, conventions, budget and evidence standard.
+Substitute actual paths and hashes for the example names below.
+
+| Reader | Additional input | Task and stopping condition | Private return |
+|---|---|---|---|
+| P | proposed construction | Derive the section identities or stop at the first missing one. | `P/proof.md` |
+| N | admissible example family | Check a countermodel against every hypothesis or return the tested range. | `N/model.md` |
+| W | downstream proof step | Find and prove a weaker sufficient input for that use or isolate the missing bridge. | `W/input.md` |
+
+Inventory mandatory definitions, selected earlier arguments and deliberately
+withheld history separately. Tell each reader which context it lacks and
+how to request a missing source. Record what was actually delivered,
+including supplements, exposure and versions. A missing sign convention
+can block a comparison even when the proof text is complete. Compare repeated
+input bytes only alongside coverage and detected errors on matching tasks.
+
+Each return keeps the base, actual inputs, limits, falsifier or proof and
+artifact digests. Freeze returns before comparison. Only the coordinator
+updates shared state. Check mathematics and new conflicts at the current
+revision, preserving a late result's original base. Separate results from
+different checkpoints. Consider a third reading only for a specific
+unresolved disagreement or a test of additional value.
+
+For a requested historical trial, freeze the state *before* resolution.
+Remove future history, filenames giving away the solution and old verdicts.
+Log what could leak and when. Give only the informed arm the failed routes.
+Match resources and collect one new move and falsifier per arm before
+revealing the later proof. Credit another sound approach. Report verified
+new information, duplicate work and unsupported promotions separately.
+Workspace isolation cannot rule out earlier model exposure.

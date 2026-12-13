@@ -23,6 +23,12 @@ conventions in a target contract. If the supplied conjecture has several
 plausible meanings, work on common implications while resolving the material
 ambiguity from sources or the user.
 
+If sources cannot decide between readings that change the work, ask one
+question illustrated by the difference. For instance, identities between
+the spaces of the arrows $1$ and $0$ on a line give objectwise isomorphisms
+but no natural comparison. State which requirement changes and keep working
+on the shared part. Resolve routine choices directly.
+
 Record what would count as a proof or a counterexample and what would only be
 partial progress. Retain this contract after compaction and user status queries.
 Resume from the [current checkpoint](references/handoff.md). Reopen the
@@ -57,8 +63,17 @@ Different vocabulary for the same missing lemma is one route. Prefer routes
 with different failure mechanisms; include a serious attempt to falsify the
 target when a counterexample would settle it.
 
+Before investing in joint subgoals, **try the last implication**. Assume
+their exact conclusions provisionally, instantiate all maps, parameters and
+ranges, and derive the original target. Name any remaining bridge and test it
+first if it controls the plan. Discharge every provisional assumption in the
+final argument. Keep a useful weaker conclusion under a separate target.
+
 For each route, state the central mathematical move, its first uncertain
 implication, the cheapest discriminating check, and success/failure criteria.
+Compare their predictions on the same small input. Choose the cheapest
+case where predicted outcomes disagree. Leave an unknown prediction open.
+If none disagree, test the shared bottleneck or seek a new discriminator.
 Treat alternatives as routes and jointly required lemmas as dependencies;
 identify a route's resolved sub-obligation without changing its owner.
 Run the decisive check, then pursue the promising route to a substantive
@@ -68,12 +83,16 @@ program protocol. Apply the one-route boundary to each work package. Execute the
 breadth requested, including independent deliverables that remain useful after
 the target is resolved.
 
-For parallel work, assign an owner, base checkpoint and disjoint write scope;
+For authorized parallel work, follow the [separate assignment example](references/handoff.md#separate-assignments).
+Assign an owner, base checkpoint and disjoint write scope;
 require actual inputs and hashes in each return. The coordinator checks and
 reconciles proposed updates and handles persistence as described below.
 Preserve incompatible evidence; arrival order establishes no supersession.
 
 Allocate effort by expected information gain, relevance to the goal and cost.
+Compare what becomes unreachable by skipping each route with what a
+competitor already covers. Revisit deferred routes against their concrete
+resumption conditions, keeping the decision separate from the match.
 Do not fabricate success probabilities. Attack high-impact uncertain
 dependencies before polishing downstream consequences. Formulate auxiliary
 lemmas that remove shared bottlenecks. Transfer techniques across fields only

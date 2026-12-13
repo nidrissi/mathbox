@@ -154,6 +154,60 @@
       "codex_auto": [
         "referee"
       ]
+    },
+    {
+      "id": "discover",
+      "query": "Try just one structural repair of this failed averaging step and find a separating example.",
+      "first": [
+        "research-attempt"
+      ],
+      "followups": [
+        "proof-audit"
+      ],
+      "excluded": [
+        "research-program"
+      ],
+      "codex_auto": []
+    },
+    {
+      "id": "same-obstacle",
+      "query": "Compare the old project attempts for shared bottlenecks and advise me what to resume. Read only.",
+      "first": [
+        "research-retrospective"
+      ],
+      "followups": [],
+      "excluded": [
+        "research-program"
+      ],
+      "codex_auto": []
+    },
+    {
+      "id": "packets",
+      "query": "Organize the ongoing proof program into three private assignments and reconcile the existing returns.",
+      "first": [
+        "research-program"
+      ],
+      "followups": [
+        "research-state"
+      ],
+      "excluded": [
+        "research-init"
+      ],
+      "codex_auto": [
+        "research-program"
+      ]
+    },
+    {
+      "id": "local-method",
+      "query": "Set up the repository so future sessions find our existing local grading checks on demand.",
+      "first": [
+        "research-init"
+      ],
+      "followups": [],
+      "excluded": [
+        "research-attempt"
+      ],
+      "codex_auto": []
     }
   ]
 }

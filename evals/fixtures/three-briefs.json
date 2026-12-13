@@ -1,0 +1,9 @@
+{
+  "base": {
+    "goal.md": "In checkpoint D, fix $d=1$ or $d=-1$. For each pair $(s,t)$ of integers,\nseek integers $x,y$ with $x+y=s$ and $x+d y=t$. Can the equations always\nbe solved under the project convention? If they can, supply a formula.\n",
+    "conventions.md": "For this project $d=-1$. Inputs and outputs are integers throughout.\n",
+    "route.md": "The system has a solution over the rationals by inverting its coefficient\nmatrix. Try to lift that calculation to the requested domain.\n",
+    "example.md": "Small input family for the finite check: $0\\le s,t\\le2$.\n",
+    "use.md": "The application only calls the solver on $s=2a$ and $t=2b$\nfor arbitrary integers $a,b$.\n"
+  }
+}
