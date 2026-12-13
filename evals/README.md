@@ -154,6 +154,7 @@ ignored files and staging paths, after the solver's response.
 | `fixtures/witness-replay.json` | Replay two proposed classes, then audit the evidence for matrix rank. |
 | `fixtures/signed-crossings.json` | Compare two signed traces with integer shifts and repeated degree variables. |
 | `fixtures/orbit-reduction.md` | Test a proposed counterexample and delete only whole orbits. |
+| `fixtures/affine-fixed.md` | Derive a coordinate-independent test for a common fixed point and seek a separating pair. |
 | `fixtures/formal-fidelity.md` | Fix the intended statements, then compare the separate Lean submission and diagram. |
 | `fixtures/bounded-ansatz.json` | Attempt only the affine route and stop at its boundary. |
 | `fixtures/status-conflict.json` | Compare prose status, review, calculation and remote process evidence. |

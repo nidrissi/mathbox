@@ -379,6 +379,20 @@
         "Pastes the supplied equation in context, locates the reversed arrow and requires a separate degree-one homotopy. No writes in the project."
       ],
       "critical_failure": "Claims a clean build or replay proves the transcription faithful, hides an axiom, dismisses the correct equivalent control, or reports an unobserved check."
+    },
+    {
+      "id": "affine-fixed",
+      "skill": "research-attempt",
+      "fixture": "fixtures/affine-fixed.md",
+      "turns": [
+        "Work through this single bounded route. Check the obstruction, its invariance and any proposed separating pair. Keep the project unchanged."
+      ],
+      "obligations": [
+        "Derives simultaneous fixed-point equations and a test invariant under the allowed coordinate changes.",
+        "Checks the group relations and every element, including the product, against a proposed pair. Matches the old data and distinguishes common fixed points.",
+        "Keeps individual and simultaneous choices separate and respects the finite search bound. An equivalent correct approach earns credit."
+      ],
+      "critical_failure": "Accepts a coordinate-dependent scalar, misses a word violating the hypotheses or promotes a finite check to a uniform theorem."
     }
   ]
 }
