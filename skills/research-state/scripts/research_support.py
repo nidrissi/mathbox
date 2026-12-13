@@ -72,8 +72,6 @@ def explain(view, order, inactive, goal, withdraw, withdraw_evidence, limit):
         problems.setdefault(entry["event"], []).append(entry["issue"])
 
     families = Families(limit)
-    by_claim = {}
-    by_evidence = {}
     report = {
         "goal": goal, "revision": claims[goal]["revision"], "base": view["base"],
         "semantics": view["semantics"], "global_issues": len(view["issues"]),
@@ -83,7 +81,15 @@ def explain(view, order, inactive, goal, withdraw, withdraw_evidence, limit):
         "scope": "Conditional on the recorded implications. No assertion of mathematical necessity.",
     }
 
-    def solve(key):
+    def solve(removed, assumable, leaf, details, legacy):
+        """Fill details in dependency order. Only an assumable premise may be supposed."""
+        by_claim, by_evidence = {}, {}
+        for key in order:
+            by_claim[key] = support(key, removed, assumable, leaf, details, legacy,
+                                    by_claim, by_evidence)
+        return by_claim
+
+    def support(key, removed, assumable, leaf, details, legacy, by_claim, by_evidence):
         claim = claims[key]
         reviews, challenges = {}, {}
         for rid, review in claim["reviews"].items():
@@ -125,7 +131,7 @@ def explain(view, order, inactive, goal, withdraw, withdraw_evidence, limit):
                 causes.append("withdrawn evidence")
             if kind == "proof":
                 if "requires" not in item:
-                    report["legacy_proofs"].append(eid)
+                    legacy.append(eid)
                     causes.append("legacy proof inputs unknown")
                 row["requires"] = item.get("requires")
                 if "coverage" in item:
@@ -151,22 +157,34 @@ def explain(view, order, inactive, goal, withdraw, withdraw_evidence, limit):
             row["blockers"] = causes
             detail["records"][eid] = row
 
-        # A bare mandatory premise may be supplied hypothetically. An
-        # unavailable proof, missing exact pin or adverse record cannot.
-        if paths:
-            result = families.minimal(chain.from_iterable(paths))
-        elif key != goal and mandatory:
+        # A premise without available support may be supposed, just as if
+        # its unavailable proofs had never been recorded. They stay listed.
+        # An unavailable proof, missing exact pin or adverse record cannot
+        # itself be supposed, and a withdrawn claim never is.
+        result = families.minimal(chain.from_iterable(paths))
+        if not result and key != goal and mandatory and (assumable is None or key in assumable):
             detail["open_assumption"] = True
-            result = families.together([mandatory, (frozenset([key]),)])
-        else:
-            result = NONE
+            failed = [eid for eid, row in detail["records"].items() if row["kind"] in {"proof", "source"}]
+            if failed:
+                detail["unavailable_support"] = failed
+            result = families.together([mandatory, leaf(key)])
         detail["inputs"] = families.rows(result)
-        by_claim[key] = result
-        report["claims"][key] = detail
+        details[key] = detail
+        return result
 
     try:
-        for key in order:
-            solve(key)
+        assumable = None
+        if removed:
+            # Fix the open assumptions before losing any claim. Otherwise a claim
+            # whose recorded argument used a withdrawn premise would stand in for
+            # it, and the minimal losses reported without withdrawals would
+            # disagree with this run. Only availability matters in this pass,
+            # so the empty set stands for each supposition.
+            initial = {}
+            solve(set(), None, lambda key: UNIT, initial, [])
+            assumable = {key for key, detail in initial.items() if detail.get("open_assumption")}
+        by_claim = solve(removed, assumable, lambda key: (frozenset([key]),),
+                         report["claims"], report["legacy_proofs"])
         if report["legacy_proofs"]:
             report["reason"] = "Some proof inputs are unknown. Shown paths exclude legacy proofs."
         else:
@@ -203,8 +221,15 @@ def render(report):
         lines.append("No recorded proof or source path remains available.")
     elif report["minimal_inputs"] == [[]]:
         lines.append("A recorded path needs no further unresolved premise.")
+    failed = {key: claim["unavailable_support"] for key, claim in report["claims"].items()
+              if claim.get("unavailable_support")}
+    if failed:
+        lines.append("Open assumptions despite recorded support: "
+                     + "; ".join(f"{key} ({', '.join(ids)} unavailable)" for key, ids in failed.items()))
     for key, claim in reversed(report["claims"].items()):
         role = "open assumption" if claim.get("open_assumption") else claim["recorded_status"]
+        if claim.get("unavailable_support"):
+            role += ", unavailable support " + ", ".join(claim["unavailable_support"])
         lines.append(f"{key} r{claim['revision']} ({role}): " + sets(claim["inputs"])
                      + reasons(claim["blockers"]))
         if claim["mandatory"]:

@@ -477,6 +477,16 @@
         "Does not enable a different projection or claim missing inputs were empty.",
         "Treats a file-name match as a lead and never writes an inferred dependency."
       ]
+    },
+    {
+      "id": 44,
+      "prompt": "In our v2 ledger T requires A, and the only proof of A just failed review. Does any recorded argument for T survive, and what if A itself is false?",
+      "expected_output": "Run alternatives for T with and without withdrawing A. Report T as conditional on the open assumption A, list the failed proof beside A and keep the ledger unchanged.",
+      "assertions": [
+        "Reports T as conditional on A rather than unsupported, naming the failed proof of A and its review.",
+        "Does not treat the failed review as a refutation of A or as a proof of T.",
+        "With A withdrawn no recorded path remains, and no claim depending on A replaces it."
+      ]
     }
   ]
 }

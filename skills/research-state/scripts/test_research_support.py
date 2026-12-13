@@ -17,14 +17,18 @@ def subsets(names):
     return [frozenset(s) for n in range(len(names) + 1) for s in combinations(names, n)]
 
 
-def generated(left, right, extra):
-    """Two competing arguments for I. One T proof pins the first, another uses either."""
+def generated(left, right, extra, failed=frozenset()):
+    """Two competing arguments for I. One T proof pins the first, another uses either.
+
+    Each record named in failed carries an issue, like a stale or rejected proof.
+    """
     claims = {}
 
     def add(cid, mandatory=(), **proofs):
         claims[cid] = dict(event_id="claim_" + cid, revision=1, dependencies=list(mandatory),
                            status="synthetic", reviews={}, evidence={
-                               eid: dict(kind="proof", issues=[], requires=sorted(pins))
+                               eid: dict(kind="proof", issues=["synthetic"] if eid in failed else [],
+                                         requires=sorted(pins))
                                for eid, pins in proofs.items()})
 
     for name in "ABCH":
@@ -39,42 +43,68 @@ def generated(left, right, extra):
 
 
 class TruthTables(unittest.TestCase):
+    def check_specification(self, left, right, extra, failed=frozenset()):
+        def ok(eid):
+            return eid not in failed
+
+        def supplied(keys, enabled):
+            return all(key in enabled and ok("input_" + key) for key in keys)
+
+        # I is supposed only if no recorded argument for it survives before
+        # any withdrawal. Losing A never lets I stand in for A's argument.
+        proved = any(ok(side) and all(ok("input_" + key) for key in keys)
+                     for side, keys in (("left", left), ("right", right)))
+        names = frozenset("ABCH") | (frozenset() if proved else frozenset("I"))
+        assignments = subsets(sorted(names))
+        table = {}
+        for enabled in assignments:
+            h = "H" in enabled
+            first = ok("left") and supplied(left, enabled)
+            either = first or ok("right") and supplied(right, enabled)
+            i = either or not proved and "I" in enabled
+            table[enabled] = {"pinned": ok("pinned") and h and first,
+                              "free": ok("free") and ok("any_I") and h and i
+                              and supplied(extra, enabled),
+                              "longer": ok("longer") and h and first and supplied("ABC", enabled)}
+
+        # Evaluate the Boolean specification directly on every assignment.
+        # Remove one member at a time to test minimality, independently of
+        # any operations on sufficient sets or hitting sets in the solver.
+        def satisfied(allowed):
+            return any(table[allowed].values())
+
+        def boundary(predicate):
+            return {s for s in assignments if predicate(s)
+                    and all(not predicate(s - {x}) for x in s)}
+
+        view = generated(left, right, extra, failed)
+        order = list(view["claims"])
+        report = explain(view, order, set(), "T", [], [], 10000)
+        self.assertTrue(report["complete"])
+        self.assertEqual(report["claims"]["I"].get("open_assumption", False), not proved)
+        self.assertEqual(set(map(frozenset, report["minimal_inputs"])), boundary(satisfied))
+        self.assertEqual(set(map(frozenset, report["minimal_cuts"])),
+                         boundary(lambda losses: not satisfied(names - losses)))
+        for enabled, expected in table.items():
+            direct = explain(view, order, set(), "T", names - enabled, [], 10000)
+            self.assertEqual(bool(direct["minimal_inputs"]), satisfied(enabled))
+            for eid, ok_now in expected.items():
+                inputs = report["claims"]["T"]["records"][eid]["inputs"]
+                self.assertEqual(any(set(row) <= enabled for row in inputs), ok_now)
+                self.assertEqual(bool(direct["claims"]["T"]["records"][eid]["inputs"]), ok_now)
+
     def test_every_enabled_subset_on_512_dags(self):
-        names = frozenset("ABCH")
-        assignments = subsets("ABCH")
         for left, right, extra in product(subsets("ABC"), repeat=3):
-            view = generated(left, right, extra)
-            order = list(view["claims"])
-            table = {}
-            for enabled in assignments:
-                h = "H" in enabled
-                either = left <= enabled or right <= enabled
-                table[enabled] = {"pinned": h and left <= enabled,
-                                  "free": h and either and extra <= enabled,
-                                  "longer": h and left <= enabled and names <= enabled}
+            self.check_specification(left, right, extra)
 
-            # Evaluate the Boolean specification directly on every assignment.
-            # Remove one member at a time to test minimality, independently of
-            # any operations on sufficient sets or hitting sets in the solver.
-            def satisfied(allowed):
-                return any(table[allowed].values())
-
-            def boundary(predicate):
-                return {s for s in assignments if predicate(s)
-                        and all(not predicate(s - {x}) for x in s)}
-
-            report = explain(view, order, set(), "T", [], [], 10000)
-            self.assertTrue(report["complete"])
-            self.assertEqual(set(map(frozenset, report["minimal_inputs"])), boundary(satisfied))
-            self.assertEqual(set(map(frozenset, report["minimal_cuts"])),
-                             boundary(lambda losses: not satisfied(names - losses)))
-            for enabled, expected in table.items():
-                direct = explain(view, order, set(), "T", names - enabled, [], 10000)
-                self.assertEqual(bool(direct["minimal_inputs"]), satisfied(enabled))
-                for eid, ok in expected.items():
-                    inputs = report["claims"]["T"]["records"][eid]["inputs"]
-                    self.assertEqual(any(set(row) <= enabled for row in inputs), ok)
-                    self.assertEqual(bool(direct["claims"]["T"]["records"][eid]["inputs"]), ok)
+    def test_failed_support_supposes_the_premise_on_every_withdrawal(self):
+        records = ["input_A", "left", "right", "any_I", "pinned"]
+        for failed in subsets(records):
+            for left, right in product(subsets("AB"), repeat=2):
+                for extra in [frozenset(), frozenset("B")]:
+                    with self.subTest(failed=sorted(failed), left=sorted(left), right=sorted(right),
+                                      extra=sorted(extra)):
+                        self.check_specification(left, right, extra, failed)
 
     def test_unresolved_pins_rejected(self):
         view = generated([], [], [])
@@ -181,8 +211,10 @@ class SupportJournalTests(unittest.TestCase):
         path = self.root / "input.md"
         path.write_text("changed")
         stale = self.call(exit_code=1)
-        self.assertEqual(stale["minimal_inputs"], [])
+        self.assertEqual(stale["minimal_inputs"], [["A"]])
         self.assertEqual(stale["claims"]["A"]["recorded_status"], "stale")
+        self.assertTrue(stale["claims"]["A"]["open_assumption"])
+        self.assertEqual(stale["claims"]["A"]["unavailable_support"], [p])
         self.assertTrue(stale["claims"]["A"]["records"][p]["blockers"])
         path.write_text("input.md")
         witness = self.record(proposal("evidence", claim="A", kind="counterexample",
@@ -196,6 +228,34 @@ class SupportJournalTests(unittest.TestCase):
         self.assertEqual(self.call()["minimal_inputs"], [])
         self.record(review(witness, "fail"))
         self.assertEqual(self.call()["minimal_inputs"], [[]])
+
+    def test_unavailable_support_leaves_the_premise_open(self):
+        self.upgrade()
+        self.record(claim("A"))
+        self.record(claim("T", "A"))
+        p = self.record(proof("A", requires=[]))
+        pinned = self.record(proof("T", requires=[p]))
+        free = self.record(proof("T", requires=[]))
+        self.assertEqual(self.call()["minimal_inputs"], [[]])
+        supposed = self.call("--withdraw-evidence", p)
+        self.assertEqual(supposed["minimal_inputs"], [["A"]])
+        self.assertEqual(supposed["claims"]["A"]["unavailable_support"], [p])
+        self.assertEqual(supposed["claims"]["T"]["records"][pinned]["inputs"], [])
+        rid = self.record(review(p, "fail"))
+        failed = self.call()
+        self.assertEqual(failed["minimal_inputs"], [["A"]])
+        self.assertEqual(failed["minimal_cuts"], [["A"]])
+        self.assertIn(f"fail review {rid}", failed["claims"]["A"]["records"][p]["blockers"])
+        self.assertEqual(failed["claims"]["T"]["records"][free]["inputs"], [["A"]])
+        self.assertIn(f"unavailable exact evidence {p}",
+                      failed["claims"]["T"]["records"][pinned]["blockers"])
+        text = self.call(human=True)
+        self.assertIn(f"Open assumptions despite recorded support: A ({p} unavailable)", text)
+        self.assertIn(f"A r1 (open assumption, unavailable support {p}): {{A}}", text)
+        self.assertIn(f"  {p} proof: none (fail review {rid})", text)
+        lost = self.call("--withdraw", "A")
+        self.assertEqual(lost["minimal_inputs"], [])
+        self.assertNotIn("open_assumption", lost["claims"]["A"])
 
     def test_same_claim_computation_supplies_only_a_bridge(self):
         self.upgrade()

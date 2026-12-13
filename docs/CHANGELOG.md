@@ -24,7 +24,9 @@ what each check establishes.
 - `research-state alternatives --goal CLAIM` shows which recorded v2
   arguments could survive a hypothetical loss of a claim or exact evidence.
   It lists minimal unresolved inputs and losses, preserving failed proof IDs,
-  the original route ranking and the existing journal format.
+  the original route ranking and the existing journal format. A premise
+  whose recorded proofs are all stale, failed or withdrawn stays an open
+  assumption, shown with those records.
 - `computation-audit` can replay a nonzero homology class or both bounds
   on matrix rank over the rationals or a small prime field. The independent
   `check_witness.py` helper checks exact arithmetic against pinned input

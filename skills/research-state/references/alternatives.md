@@ -16,8 +16,9 @@ python3 "$TOOL" --root PROJECT --json alternatives --goal T --withdraw-evidence 
 Use IDs from the project. Compare the same head, revisions and artifacts.
 Repeat either withdrawal option to combine losses in one scenario. A claim
 loss disables every record for that premise. An evidence loss disables only
-that supporting record, including uses of its exact ID. Both leave the
-ledger untouched. To challenge a counterexample, inspect its hypotheses
+that supporting record, including uses of its exact ID. If it was the
+premise's last available support, the premise stays as an open assumption.
+Both leave the ledger untouched. To challenge a counterexample, inspect its hypotheses
 and evidence under the [ordinary review rules](ledger.md#reviews-and-corrections).
 
 ## Example
@@ -41,11 +42,15 @@ that argument in P.
 ## Interpret the result
 
 - All proofs and sources for a claim require its mandatory dependencies.
-  A mandatory premise with no active proof or source can be an **open
-  assumption**, along with its prerequisites. An unsupported goal itself
-  supplies no path. A proof with a stale artifact, a failed or conditional
-  review or an inactive exact input stays unavailable. Read the blockers
-  on the claim and the individual record. A current counterexample record
+  A premise without an available proof or source is an **open assumption**,
+  along with its prerequisites. Its unavailable records stay listed beside
+  it, so a failed proof never leaves a premise worse off than no proof.
+  Open assumptions are fixed before any claim is withdrawn. A withdrawn
+  claim is never assumed, and neither is a claim whose recorded argument
+  used it. An unsupported goal itself supplies no path. A proof with a
+  stale artifact, a failed or conditional review or an inactive exact input
+  stays unavailable, including as an exact input to another proof. Read
+  the blockers on the claim and the individual record. A current counterexample record
   blocks the claim unless it has a failed review. Inspect disputed records
   separately. Missing evidence alone cannot refute a claim.
 - A proof's `requires` names exact records. An alternative only helps where
@@ -62,8 +67,9 @@ that argument in P.
 - In JSON, `minimal_inputs: [[]]` means some recorded path needs no further
   unresolved premise. Then `minimal_cuts: []` because no loss of an open
   premise blocks that path. With no available path the values are reversed.
-  Read `claims` for exact IDs, per-record `inputs` and blockers. The
-  recorded status describes the actual ledger before hypothetical losses.
+  Read `claims` for exact IDs, per-record `inputs` and blockers. An open
+  assumption has `open_assumption: true` and lists any `unavailable_support`.
+  The recorded status describes the actual ledger before hypothetical losses.
 - `--limit N` bounds enumeration, including intermediate candidates and
   output rows. Each set costs its size, at least one unit. The default is
   10,000 and the maximum is 50,000. Incomplete results show completed rows
