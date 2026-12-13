@@ -52,3 +52,16 @@ class RoadmapExercises(unittest.TestCase):
         self.assertEqual(result["field"], "QQ")
         self.assertEqual(result["degree"], 0)
         self.assertEqual(result["homology_dimension_lower_bound"], 1)
+
+    def test_orbit_exercise(self):
+        trial = exercise("orbits.py")
+        self.assertEqual([row["labeled"] for row in trial["coverage"]], [1, 1, 3, 9, 21, 81, 351])
+        self.assertEqual(trial["coverage"][5]["free_only"], 40)
+        self.assertIn([1, 1], trial["coverage"][3]["omitted_types"])
+        self.assertEqual(trial["reductions"]["kept"], [1, 1])
+        self.assertEqual([(row["type"], row["keep"]) for row in trial["reductions"]["trace"]],
+                         [([1, 2], True), ([0, 2], False), ([1, 1], True),
+                          ([0, 1], False), ([1, 0], False)])
+        for key, count in (("increasing_size", 5), ("prediction_per_cost", 7)):
+            self.assertLessEqual(trial[key]["spent"], trial[key]["budget"])
+            self.assertEqual(len(trial[key]["failed_implications"]), count)

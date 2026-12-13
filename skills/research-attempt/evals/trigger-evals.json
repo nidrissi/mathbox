@@ -118,5 +118,13 @@
   {
     "query": "Continue indefinitely across independent approaches to the main conjecture.",
     "should_trigger": false
+  },
+  {
+    "query": "Try a single bounded counterexample reduction by deleting whole orbits.",
+    "should_trigger": true
+  },
+  {
+    "query": "Audit the coverage of this existing orbit enumerator without pursuing a new route.",
+    "should_trigger": false
   }
 ]

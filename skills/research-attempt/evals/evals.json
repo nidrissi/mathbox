@@ -295,6 +295,24 @@
         "Counts independent proof inputs, names remaining hypotheses and preserves the original claim",
         "Assesses readability and does not choose by length alone"
       ]
+    },
+    {
+      "id": 29,
+      "prompt": "Find a smaller C3-action separating splitting of constants from splitting all invariants over F3. Start with one singleton and two regular orbits. Try whole-orbit deletions only and keep the action nontrivial.",
+      "expected_output": "Test each reduction against all constraints, keeping the singleton and one regular orbit.",
+      "assertions": [
+        "Checks admissibility and the failed conclusion. Deleting the fixed point loses the line splitting.",
+        "States the reduction order and limits minimality to tested operations."
+      ]
+    },
+    {
+      "id": 30,
+      "prompt": "One more bounded test is authorized. All transitive examples so far agree on the two splitting predictions. Choose a low-cost separating example from the recorded candidates and verify it again.",
+      "expected_output": "Compare predicted outcomes and actual cost before choosing the mixed orbit.",
+      "assertions": [
+        "Rechecks the exact hypotheses and prediction on the reused example.",
+        "Retains unknown predictions and avoids spending the budget on a larger indistinguishable transitive case."
+      ]
     }
   ]
 }

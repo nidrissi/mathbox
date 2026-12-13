@@ -74,5 +74,17 @@
   {
     "query": "Can you prove the rank-nullity theorem from scratch? There is no computation.",
     "should_trigger": false
+  },
+  {
+    "query": "Audit these enumerated group actions for omitted stabilizers and recheck the proposed counterexample.",
+    "should_trigger": true
+  },
+  {
+    "query": "Check my computational Koszul signs against these two serialized crossing traces.",
+    "should_trigger": true
+  },
+  {
+    "query": "Find a new general splitting criterion from this failed averaging proof, in one bounded research attempt.",
+    "should_trigger": false
   }
 ]

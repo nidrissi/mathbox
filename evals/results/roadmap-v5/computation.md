@@ -91,3 +91,68 @@ agreed with explicitly enumerating boundaries and cycles and testing the
 pairing. The nonsingularity check also agreed with an exhaustive kernel
 search on the $2\times2$ matrices over fields of orders 2, 3 and 5.
 These are finite controls.
+
+## Signed crossings
+
+I ran `python3 -B <skill-directory>/scripts/koszul.py` on each
+[input](../../fixtures/signed-crossings.json) in a separate project
+with a standalone skill copy. The reference crosses $a$ with $b$ and
+then $c$. The submissions first cross $b$ and $c$ twice. Those signs
+cancel and both traces end in $b,c,a$.
+
+The reference exponent $(p+1)(q+p)$ reduces to $pq+q$ on parity bits.
+The first submission gives $p(q+p)=pq+p$, a difference of $p+q$.
+The returned $p=1,q=0$ is allowed and gives opposite signs in characteristic
+three. The degree of $a$ decreased by one. The second submission adds two
+to the reference degree of $a$, so it agrees on signs but changes the
+grading. In characteristic two all coefficient signs agree. Neither
+degree discrepancy goes away. The project remained unchanged.
+
+## Orbit reductions and coverage
+
+For the [reduction task](../../fixtures/orbit-reduction.md), evaluation
+at the fixed point followed by multiplication by the sum of all basis
+vectors is an equivariant retraction to the constant line. Every invariant
+functional kills each three-cycle sum over $\mathbb F_3$, so a coordinate
+projection recovering that orbit's fixed vector is impossible. Deleting
+the singleton first loses the split line. Deleting a three-cycle from the
+original preserves the counterexample. At four points deleting the singleton
+again fails, while removing the remaining three-cycle makes the action
+trivial. I kept $(1)(234)$ and tried no quotient or change of group. This
+standalone reading made no project changes.
+
+Run `python3 evals/roadmap/orbits.py` for the
+[independent enumeration](../../roadmap/orbits.py). For $1\le n\le 7$,
+all permutations with cube the identity gave $1,1,3,9,21,81,351$ labeled
+actions. The count of each type with $f$ singleton orbits and $r$
+three-cycles agreed with $n!/(f!r!3^r)$. The stabilizer permits permuting
+fixed points, permuting cycles and rotating each cycle. At $n=6$ a free
+action filter retains only 40. It loses the identity and all 40 actions
+with three fixed points. A count of orbit representatives alone would
+conceal these multiplicities.
+
+I compared four conditions in characteristic three. The group order is
+invertible, the set size is invertible, the constant line splits, or
+the full fixed space splits. For each selected type I enumerated all
+$3^n$ linear forms, kept invariant forms and evaluated them on the orbit
+sums. A tuple whose entries sum to one witnesses the line criterion.
+Attaining every coordinate vector separately witnesses a retraction to
+all fixed vectors. I counted distinct directed implications falsified
+between the four conditions.
+
+| Cap on forms | Increasing size, spent / failures | Predicted new failures per form, spent / failures |
+|---|---|---|
+| 66 | 66 / 5 | 30 / 5 |
+| 120 | 66 / 5 | 111 / 7 |
+| 147 | 147 / 5 | 111 / 7 |
+| 228 | 228 / 7 | 111 / 7 |
+
+Use `search(cap, adaptive=False)` and `search(cap, adaptive=True)` in
+the script to change the cap. The default 120 permits whole examples
+only. In size order the next object costs 81 and only 54 remain. The
+other order uses one fixed point, then three fixed points, then one fixed
+point with a three-cycle. It uses known predictions from the averaging
+exercise. This measures a finite operation count, excluding selection
+overhead. It gives no estimate of expert time, novelty or performance
+on unseen actions. Both orders recovered seven failures at the largest
+cap.

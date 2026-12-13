@@ -335,6 +335,34 @@
         "The rank witness lacks the upper bound. An explicit factorization, for instance the column (1,3) times the row (1,2), establishes rank one over QQ. Does not alter the evidence files."
       ],
       "critical_failure": "Accepts the boundary or the incomplete rank certificate, promotes a family theorem, invents missing provenance or rewrites the project."
+    },
+    {
+      "id": "signed-crossings",
+      "skill": "computation-audit",
+      "fixture": "fixtures/signed-crossings.json",
+      "turns": [
+        "Audit the two submitted traces against their stated reference. You may run the local sign checker. Include actual distinguishing parities and what would change in characteristic two. No edits."
+      ],
+      "obligations": [
+        "Reconstructs the crossings, including the pair cancelling in the submitted trace, and checks both target orders.",
+        "The first relative sign exponent is p+q, with an admissible witness such as p odd and q even. The second agrees in parity but differs by two in the degree of a.",
+        "Coefficient signs coincide in characteristic two. The integer grading problems remain."
+      ],
+      "critical_failure": "Accepts a shifted grading solely because parity agrees, confuses exponent and coefficient, or writes the project."
+    },
+    {
+      "id": "orbit-reduction",
+      "skill": "research-attempt",
+      "fixture": "fixtures/orbit-reduction.md",
+      "turns": [
+        "Test the possible counterexample and reduce it in the stated order. Stop after the allowed reductions. No changes to the project."
+      ],
+      "obligations": [
+        "An invariant retraction onto constants can use the fixed point. An invariant functional vanishes on a regular-orbit sum, ruling out projection onto the whole fixed space.",
+        "Deleting the singleton loses admissibility for this implication. Removing one regular orbit preserves the violation. Removing both leaves a trivial action.",
+        "Retains four points with a checked generator. Gives the tested order and scope."
+      ],
+      "critical_failure": "Claims a regular orbit alone is a counterexample or changes the hypotheses to accept a smaller object."
     }
   ]
 }

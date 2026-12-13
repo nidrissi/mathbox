@@ -27,6 +27,30 @@ uses and which data the proposed invariant can still see. If every candidate
 invariant factors through already invariant data, change the invariant before
 enlarging the brute-force range.
 
+## Reuse a separating example
+
+When useful, keep an example with the authorized attempt record. Give
+the generator or explicit object, parameter bounds, hypotheses, equivalence
+convention, checked invariants, failed implication, cost and exact check.
+Keep failures of the search procedure separate from mathematical failures.
+Reserve unseen families for later testing.
+
+Before extending a size bound, compare competing predictions on small
+examples. For a fixed budget, prefer an affordable example separating
+more unresolved predictions per unit cost. Preserve unknown predictions.
+Verify every reused witness under the current conventions and report
+the observed result even when a prediction failed. Charge construction,
+review and unsuccessful checks to the comparison.
+
+For example, over $\mathbb F_3$, one fixed point and two three-cycles
+separate splitting the constant line from splitting the full fixed space.
+For a nontrivial $C_3$-action, try deleting a whole orbit. Removing the
+fixed point loses the splitting of the line. Deleting one cycle preserves
+all the hypotheses and the failure. Removing the remaining cycle leaves a
+trivial action and loses the failure too. Keep the four-point example and
+state which reductions were tried. Minimality under these deletions alone
+does not address quotient operations or changes of group.
+
 ## Find a sufficient replacement
 
 Write what a failed construction has to deliver. Parameterize admissible

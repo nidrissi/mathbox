@@ -67,6 +67,9 @@ audit verdict on the submitted proof.
   explicit comparison theorem before it can decide the route.
 - Search actively for counterexamples, boundary cases, convention failures,
   circularity, and missing hypotheses.
+- When reducing a witness or selecting a past example, use the
+  [example checks](references/structural-moves.md#reuse-a-separating-example).
+  Retest every hypothesis and the precise failure after each change.
 - Check nullary/unary or minimum-parameter cases and absolute degrees whenever
   a unit, augmentation, suspension or induction boundary is involved.
 - Do not repair a failed type, sign, variance, normalization, or completion
