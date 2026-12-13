@@ -42,6 +42,9 @@ averaging on mixed orbits and three briefs with a late counterexample.
 For a different family, the [affine prediction](affine-prediction.md)
 precedes the [finite tests and proofs](affine.md) that settle the two
 proposed cases and determine the minimum dimension at each prime.
+The [historical exercise](history.md) tests delivery with and without
+failed searches, then compares a fixed arithmetic move at eight points
+in a public research program.
 The [source trials](retrieval.md) compare 12 public uses and an offline
 case, including the limits of the search and six near misses.
 The [Lean reading](fidelity.md) separates the intended target,

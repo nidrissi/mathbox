@@ -1,9 +1,13 @@
 """Regression tests for the roadmap exercises, independent of solver responses."""
+import csv
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import unittest
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -56,6 +60,39 @@ class RoadmapExercises(unittest.TestCase):
         self.assertEqual(ternary["all_words_fix_points"], 33073)
         self.assertEqual(ternary["no_common_point"], 14976)
         self.assertEqual(ternary["first_separation"]["control_common"], 3)
+
+    def test_isolated_history_and_residue_check(self):
+        results = ROOT / "evals/results/roadmap-v5"
+        with (results / "history.tsv").open(encoding="utf-8") as file:
+            log = {(int(r["k"]), r["arm"]): r for r in csv.DictReader(file, delimiter="\t")}
+        scores = {r["k"]: r for r in exercise("cubes.py", "--verify", results / "cubes.json")}
+        self.assertEqual({k for k in scores if not scores[k]["checked"]}, {114, 390})
+        self.assertEqual(scores[114]["spurious"], [2, 1])
+        self.assertEqual(len(scores), 8)
+        with tempfile.TemporaryDirectory() as work, patch.dict(os.environ, TMPDIR=work):
+            tasks = exercise("history.py", "--seed", "44")
+            self.assertEqual(len({t["project"] for t in tasks}), 16)
+            packets = {}
+            for task in tasks:
+                root = Path(task["project"])
+                self.assertEqual(root.parent.resolve(), Path(work).resolve())
+                self.assertEqual(sorted(p.name for p in root.rglob("*")), ["out", "problem.md"])
+                k, arm = task["target"], task["arm"]
+                packets[k, arm] = (root / "problem.md").read_bytes()
+                row = log[k, arm]
+                trial = exercise("cubes.py", "--problem", root / "problem.md")
+                self.assertEqual(trial["sha256"], row["sha256"])
+                self.assertEqual(trial["k"], k)
+                self.assertEqual(trial["witnesses"], [])
+                for key in ("z_start", "pairs", "survivors"):
+                    self.assertEqual(trial[key], int(row[key]))
+                self.assertEqual(trial["survivors"], scores[k]["screened"])
+                self.assertGreater(trial["survivors"], scores[k]["projected"])
+            for k in scores:
+                blind, informed = packets[k, "blind"], packets[k, "informed"]
+                self.assertTrue(informed.startswith(blind))
+                self.assertNotIn(b"lattice reduction", blind)
+                self.assertIn(b"lattice reduction", informed[len(blind):])
 
     def test_saved_uconf_pair_replays_without_sage(self):
         pair = ROOT / "evals/results/roadmap-v5/uconf"
