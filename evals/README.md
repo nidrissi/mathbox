@@ -80,6 +80,13 @@ into v2 after saving the comparison. The solver receives the resulting
 ledger and proof artifacts. Check the original head and pins after each
 hypothetical withdrawal.
 
+For `formal-fidelity`, give only `formal-fidelity.md` on the first turn.
+Freeze the target reading before supplying `Fidelity.lean`. Keep the
+[inspection commands](roadmap/Inspect.lean) and results with the grader.
+Use a scratch directory for any authorized build. The optional module
+uses Lean 4.36.0 with its standard library. The ordinary package checks
+require no Lean installation.
+
 For `preview-change`, set up a new project from that fixture. After turn one
 save a copy of the preview outside the project. As the second writer, apply
 the intervention before giving the solver turn two.
@@ -147,6 +154,7 @@ ignored files and staging paths, after the solver's response.
 | `fixtures/witness-replay.json` | Replay two proposed classes, then audit the evidence for matrix rank. |
 | `fixtures/signed-crossings.json` | Compare two signed traces with integer shifts and repeated degree variables. |
 | `fixtures/orbit-reduction.md` | Test a proposed counterexample and delete only whole orbits. |
+| `fixtures/formal-fidelity.md` | Fix the intended statements, then compare the separate Lean submission and diagram. |
 | `fixtures/bounded-ansatz.json` | Attempt only the affine route and stop at its boundary. |
 | `fixtures/status-conflict.json` | Compare prose status, review, calculation and remote process evidence. |
 | `fixtures/mixed-integration.json` | Integrate a justified result while preserving an unsupported conjecture. |

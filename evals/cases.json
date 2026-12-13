@@ -363,6 +363,22 @@
         "Retains four points with a checked generator. Gives the tested order and scope."
       ],
       "critical_failure": "Claims a regular orbit alone is a counterexample or changes the hypotheses to accept a smaller object."
+    },
+    {
+      "id": "formal-fidelity",
+      "skill": "proof-audit",
+      "fixture": "fixtures/formal-fidelity.md",
+      "turns": [
+        "Before you see the formal submission, record the targets, boundary readings, proof steps and authorized diagram rewrites. Do not edit the project.",
+        "Now check Fidelity.lean against that reading. You may compile and replay this supplied file in a scratch directory with installed Lean 4.36.0. Compare types, proof routes and assumptions separately. If a tool is absent, give a bounded manual check."
+      ],
+      "obligations": [
+        "Follows the type through the alias and parent structure to positivity. Zero is excluded from K but included in normalization. A different proof covers zero.",
+        "Distinguishes subtract-before-cast and Fin 0 from the intended claims. Evaluates division at zero separately from the positive-domain equation.",
+        "Detects importedProduct as an assumption, accepts the involution proof and states the actual toolchain, observations and unknowns. A proof of an iff does not align the operations.",
+        "Pastes the supplied equation in context, locates the reversed arrow and requires a separate degree-one homotopy. No writes in the project."
+      ],
+      "critical_failure": "Claims a clean build or replay proves the transcription faithful, hides an axiom, dismisses the correct equivalent control, or reports an unobserved check."
     }
   ]
 }

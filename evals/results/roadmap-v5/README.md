@@ -41,6 +41,8 @@ The [research returns](research.md) include the weaker comparison,
 averaging on mixed orbits and three briefs with a late counterexample.
 The [source trials](retrieval.md) compare 12 public uses and an offline
 case, including the limits of the search and six near misses.
+The [Lean reading](fidelity.md) separates the intended target,
+elaborated declarations, dependencies and observed kernel replay.
 The [computation trial](computation.md) gives the arity-two Sage export,
 standard-library replay and controls for homology and rank.
 

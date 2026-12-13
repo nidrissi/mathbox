@@ -39,6 +39,25 @@ and continue the checks supported by the supplied material.
    Use “unknown” for unobserved checks. Success conditional on an assumed
    theorem still leaves that input conditional.
 
+For a Lean submission, first inspect the project and imports and respect
+the authorized execution boundary. If permitted, use the project's pinned
+toolchain in an isolated copy. Once the target reading is fixed, inspect
+the declaration and each relevant definition. For example, in a scratch
+module importing the checked module, replace `Project.result` below with
+the actual name.
+
+```lean
+set_option pp.all true in
+#print Project.result
+#print axioms Project.result
+```
+
+Inspect the printed term for named lemmas as well. A theorem used by
+the proof may itself have no axioms and thus be absent from the axiom
+report. Follow inherited fields and coercions separately. Record the
+exact module and mode for any authorized replay. Treat compiler,
+elaborator and imported code as software within the trust boundary.
+
 ## One diagram
 
 Use the approved table of objects, arrows with source, target and integer
