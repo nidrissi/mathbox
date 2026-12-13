@@ -27,7 +27,9 @@ authorized, supply a file like this.
 python3 -B <skill-directory>/scripts/koszul.py trace.json
 ```
 
-- Give up to 64 distinct occurrence names. A variable names an unshifted
+- Use at most 1 MiB of UTF-8 JSON with unique keys. Give up to 64 distinct
+  occurrence names. Each occurrence or degree variable name may have
+  up to 128 characters. A variable names an unshifted
   integer degree. Reuse a variable for equal degrees or use `null` for
   base degree zero. Each side declares every shift as a signed integer.
   Characteristic is zero or a prime up to $2^{31}-1$.
@@ -45,8 +47,9 @@ python3 -B <skill-directory>/scripts/koszul.py trace.json
   no other term. Verify that the objects admit that assignment. A formal
   difference over arbitrary parities may disappear on the allowed inputs.
   The command reports a comparison even when signs or shifts differ.
-  Inspect the returned crossings, `shift_changes`, `total_degree_change`
-  and `same_coefficient_sign`. Recheck that the traces match the source.
+  Inspect both orders, the returned crossings, `shift_changes`,
+  `total_degree_change` and `same_coefficient_sign`. Recheck that the
+  traces match the source.
 
 ## Challenge an enumeration
 

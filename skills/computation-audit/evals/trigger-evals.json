@@ -84,6 +84,10 @@
     "should_trigger": true
   },
   {
+    "query": "The signs agree but the implementation swapped two occurrences. Audit the exported permutations and integer shifts.",
+    "should_trigger": true
+  },
+  {
     "query": "Find a new general splitting criterion from this failed averaging proof, in one bounded research attempt.",
     "should_trigger": false
   }

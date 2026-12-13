@@ -52,12 +52,15 @@ def compare(data):
         Field({"prime": char})
     source, target = basis(data["source"]), basis(data["target"])
     require(set(source) == set(target), "the two orders must contain the same occurrences")
+    # A name may be printed at every crossing. Bound the expanded trace as well as the input.
+    require(all(len(x) <= 128 for x in source), "occurrence names exceed 128 characters")
     variables = data["variables"]
     fields(variables, *source)
     names = set()
     for var in variables.values():
         if var is not None:
-            require(isinstance(var, str) and var and var == var.strip(), "invalid degree variable")
+            require(isinstance(var, str) and 1 <= len(var) <= 128 and var == var.strip(),
+                    "expected a degree variable of up to 128 characters")
             names.add(var)
     reference, left = trace(data["reference"], variables, source, target)
     submitted, right = trace(data["submitted"], variables, source, target)
@@ -69,7 +72,8 @@ def compare(data):
         # A least-degree term has no proper subterm in the difference.
         # Setting exactly its variables to one therefore evaluates to one.
         witness = {name: int(name in difference[0]) for name in sorted(names)}
-    return {"characteristic": char, "variables": variables, "reference": left, "submitted": right,
+    return {"characteristic": char, "variables": variables, "source": source, "target": target,
+            "reference": left, "submitted": right,
             "shift_changes": change, "total_degree_change": sum(change.values()),
             "relative_exponent": difference, "distinguishing_parities": witness,
             "same_coefficient_sign": char == 2 or not difference,

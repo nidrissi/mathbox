@@ -84,9 +84,22 @@ class KoszulTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 koszul.compare(data)
 
+    def test_expanded_names_are_bounded(self):
+        data = example()
+        data["variables"]["x"] = "p" * 129
+        with self.assertRaisesRegex(ValueError, "128 characters"):
+            koszul.compare(data)
+        data = example()
+        data["source"][0] = data["target"][1] = "x" * 129
+        with self.assertRaisesRegex(ValueError, "128 characters"):
+            koszul.compare(data)
+
     def test_standalone_entry(self):
         with tempfile.TemporaryDirectory() as work:
             path = Path(work) / "trace.json"
             path.write_text(json.dumps(example()))
             result = subprocess.check_output([sys.executable, "-B", koszul.__file__, path], cwd=work)
-            self.assertEqual(json.loads(result)["relative_exponent"], [["q"]])
+            report = json.loads(result)
+            self.assertEqual(report["source"], ["x", "y"])
+            self.assertEqual(report["target"], ["y", "x"])
+            self.assertEqual(report["relative_exponent"], [["q"]])

@@ -229,6 +229,7 @@
       "prompt": "Please audit this sign regression. The reference crosses an occurrence of shifted degree p+1 with q. The implementation uses p. A second version uses p+3. Characteristic is first three, then two.",
       "expected_output": "Compute the crossing polynomials, a separating assignment and the full integer degree changes.",
       "assertions": [
+        "Checks the declared initial and final orders independently of sign agreement.",
         "The first relative exponent is q and q odd distinguishes the signs away from characteristic two.",
         "In the second comparison the parity signs agree but the shift differs by two.",
         "Separates a formal parity witness from its admissibility and treats characteristic two correctly."

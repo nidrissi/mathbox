@@ -27,8 +27,9 @@ The [v5 roadmap](roadmap-v5.md) is being implemented in
   on matrix rank over the rationals or a small prime field. The independent
   `check_witness.py` helper checks exact arithmetic against pinned input
   bytes using standard Python.
-- `computation-audit` can compare two Koszul sign calculations, identify
-  distinguishing parities and expose integer shifts hidden by parity.
+- `computation-audit` can compare two Koszul sign calculations, check
+  permutation endpoints, identify distinguishing parities and expose
+  integer shifts hidden by parity.
   Computation audits and bounded attempts can test a reduced witness,
   restore orbit counts and reuse checked examples to separate predictions.
 
