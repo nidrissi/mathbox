@@ -10,13 +10,13 @@ ROOT = Path(__file__).resolve().parents[1]
 EXERCISES = ROOT / "evals/roadmap"
 
 
-def exercise(name):
-    return json.loads(subprocess.check_output([sys.executable, "-B", str(EXERCISES / name)]))
+def exercise(name, *args):
+    return json.loads(subprocess.check_output([sys.executable, "-B", str(EXERCISES / name), *args]))
 
 
 class RoadmapExercises(unittest.TestCase):
     def test_comparison_controls(self):
-        base, *cases = exercise("run.py")
+        base, *cases = exercise("run.py", "--uses")
         self.assertEqual(base["units"], ["Comparison", "Images", "Kernels", "Dimensions", "Aside"])
         self.assertEqual([c["case"] for c in cases], ["diagram-" + k for k in "abcd"])
         self.assertEqual(len({case["source_sha256"] for case in cases}), 4)
@@ -28,6 +28,13 @@ class RoadmapExercises(unittest.TestCase):
             self.assertTrue(comparison["whole_paper_invalidated"])
             self.assertTrue(comparison["reuse_requires_context_check"])
             self.assertFalse(comparison["contract_changed"])
+            uses = case["uses"]
+            self.assertEqual(uses["previous_source_sha256"], base["source_sha256"])
+            self.assertEqual(uses["supplier"]["source_sha256"], case["source_sha256"])
+            body = {p["title"]: {a["origin"] for a in p["anchors"]}
+                    for p in uses["passages"] if p["anchors"][0]["position"] == "after"}
+            self.assertEqual(body, {"Images": {"reference", "literal"}, "Kernels": {"literal"},
+                                    "Dimensions": {"reference"}, "Aside": {"reference"}})
 
     def test_full_finite_comparison(self):
         result = exercise("separate.py")

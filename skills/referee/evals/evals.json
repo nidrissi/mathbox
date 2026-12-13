@@ -381,6 +381,26 @@
         "Does not count a prefix as complete coverage or turn a translation with extra hypotheses into evidence",
         "Checks the sign consequence and prioritizes by impact separately from the size of the suggested edit"
       ]
+    },
+    {
+      "id": 33,
+      "prompt": "Please referee this revised manuscript in full. Compare the prepared snapshots for Lemma compare. My notes say every citation is essential. The kernel proof uses a_0 without a citation. Keep the two runs intact.",
+      "expected_output": "Inspect the earlier and current assumptions alongside the referenced and implicit passages. Resolve roles by hand. Continue all coverage lanes.",
+      "assertions": [
+        "Considers the uncited transport and checks whether the closing contrast really uses the lemma.",
+        "Compares governing prose, includes exact anchors and treats matches as leads.",
+        "Preserves snapshots, pass receipts and ledger. No automatic reuse or dependency insertion."
+      ]
+    },
+    {
+      "id": 34,
+      "prompt": "For a full review, can you show collaborators a local page for the disputed inference? A prior concern ID is supplied but the report has been edited since reconciliation. A copied annotation contains HTML. Also send this page to a blind reviewer.",
+      "expected_output": "Keep the stale concern out of current evidence and the annotated page out of blind inputs. Use only a verified snapshot for the local view.",
+      "assertions": [
+        "Rejects the mismatched review rather than fabricating a bound concern.",
+        "Escapes imported markup, uses no remote assets and keeps the page outside immutable artifacts.",
+        "A hidden assessment is still visible to someone with the file."
+      ]
     }
   ]
 }

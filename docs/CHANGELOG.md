@@ -13,6 +13,13 @@ manifests have their own schema versions, independent of the plugin version.
 The [v5 roadmap](roadmap-v5.md) is being implemented in
 [#44](https://github.com/nidrissi/mathbox/pull/44).
 
+### Added
+
+- The optional `referee` helper `proof_uses.py` compares candidate uses of a
+  prepared statement with an earlier version and locally supplied evidence.
+  Inspect JSON or an offline page with collapsible assessments. Neither
+  output changes coverage or records dependencies.
+
 ### Changed
 
 - `proof-audit` now pairs a disputed inference with its source passage and

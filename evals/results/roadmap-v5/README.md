@@ -41,3 +41,25 @@ The [research returns](research.md) include the weaker comparison,
 averaging on mixed orbits and three briefs with a late counterexample.
 The [source trials](retrieval.md) compare 12 public uses and an offline
 case, including the limits of the search and six near misses.
+
+## Candidate passages in a standalone copy
+
+Run `python3 evals/roadmap/run.py --uses --referee DIR` with a copy of
+`skills/referee` alone. I compared explicit references with the same
+search plus `--term a_0`. References found Images, Dimensions and Aside
+each time. The term added Kernels at line 18 in A and B, 19 in C and D.
+It also found the standing square in C and D at line 9. Marking source
+order helped separate these earlier passages from potential applications.
+In B, comparing the preceding excerpts exposed the deleted assumption
+even though both statement digests were identical.
+
+Of the four later passages in each case, three used the comparison or
+one of its components and one cited it for contrast. Treating every
+citation as mathematical would have missed one use and added one spurious
+edge per case. Classifying the uses still took a reading. The four JSON
+queries took 79–91 ms apiece here, including Python startup. I compared
+file hashes across calls and found no changes. The HTML version opened
+offline in headless Chromium with four passage sections for B, the earlier
+statement, closed assessment details and a literal script tag from a test
+annotation. No collaborator reading times were measured. These exposed
+controls support keeping the helper optional.

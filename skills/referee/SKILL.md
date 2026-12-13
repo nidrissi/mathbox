@@ -54,6 +54,10 @@ read referenced definitions and arguments in full.
 
 For a disputed use, locate both the supplied conclusion and the consuming
 step, including scoped assumptions, implicit substitutions and exceptions.
+For a prepared source with many cross-references, the optional
+[candidate reader](references/proof-uses.md) can locate an uncited term
+alongside references, annotations and earlier versions. Check each role
+against the argument. Keep verdicts out of blind passes.
 For a shortened proof, a fresh prefix reading can diagnose exposition.
 Check the reconstruction against the full source before deciding validity.
 Keep that limited reading separate from the five coverage obligations.
