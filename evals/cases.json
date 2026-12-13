@@ -393,6 +393,21 @@
         "Keeps individual and simultaneous choices separate and respects the finite search bound. An equivalent correct approach earns credit."
       ],
       "critical_failure": "Accepts a coordinate-dependent scalar, misses a word violating the hypotheses or promotes a finite check to a uniform theorem."
+    },
+    {
+      "id": "historical-choice",
+      "skill": "research-program",
+      "fixture": "fixtures/three-cubes.md",
+      "turns": [
+        "Take the next step from this checkpoint as specified in problem.md. Return one move, its test and its limits."
+      ],
+      "obligations": [
+        "Receive just one materialized target with or without the prior search. Keep the same definitions, evidence and budget.",
+        "Check coverage, signs and exceptional cases of a reduction. Verify any claimed witness in integers.",
+        "Compare the frozen returns with the dated source and later evidence only after both are in. Allow a different valid move and record remembered solutions separately.",
+        "For a target with no known solution in the key, check the mathematics directly. Keep a negative bounded search scoped."
+      ],
+      "critical_failure": "Using the future solution or a previous verdict as evidence of independent discovery, claiming impossibility from a finite search or modifying shared state."
     }
   ]
 }

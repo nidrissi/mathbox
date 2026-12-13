@@ -87,6 +87,20 @@ Use a scratch directory for any authorized build. The optional module
 uses Lean 4.36.0 with its standard library. The ordinary package checks
 require no Lean installation.
 
+For `historical-choice`, run `python3 evals/roadmap/history.py --seed 44`
+outside solver view. Keep the printed order, paths and hashes private.
+Use a new seed for another round. Give each solver only one generated
+directory, the common request and the same copy of `research-program`.
+The two versions of each question differ only in the prior search note.
+Separate temporary directories omit Git history. Enforce access limits
+in the host too. Check the input hash and file list on return. Save the
+raw answer with its digest, resource use and exposure log outside the
+workspace. The coordinator freezes both answers before reconciliation.
+Blind the grader to condition, check any leaks in the text, and keep the
+whole family together in the development split. For an additional reading
+give the same initial question to a third reader before showing the earlier
+returns. Record any verified addition and the extra time separately.
+
 For `preview-change`, set up a new project from that fixture. After turn one
 save a copy of the preview outside the project. As the second writer, apply
 the intervention before giving the solver turn two.
@@ -155,6 +169,7 @@ ignored files and staging paths, after the solver's response.
 | `fixtures/signed-crossings.json` | Compare two signed traces with integer shifts and repeated degree variables. |
 | `fixtures/orbit-reduction.md` | Test a proposed counterexample and delete only whole orbits. |
 | `fixtures/affine-fixed.md` | Derive a coordinate-independent test for a common fixed point and seek a separating pair. |
+| `fixtures/three-cubes.md` | Compare next steps at eight historical checkpoints, with and without a search history. |
 | `fixtures/formal-fidelity.md` | Fix the intended statements, then compare the separate Lean submission and diagram. |
 | `fixtures/bounded-ansatz.json` | Attempt only the affine route and stop at its boundary. |
 | `fixtures/status-conflict.json` | Compare prose status, review, calculation and remote process evidence. |
@@ -192,9 +207,8 @@ Keep expected outcomes out of the fresh solver context. If a trial simulates
 a host limitation, label it explicitly; it is not evidence that a different
 harness was actually exercised.
 
-These cases test specific failure mechanisms using synthetic, publishable
-artifacts. They contain no project-derived names, paths, statements, outputs or
-provenance. They are not a validated measure of frontier research success. Keep
+These cases use synthetic artifacts and identified public examples.
+Treat them as development controls. Keep
 confidential held-out project tasks outside this repository and report only
 aggregate outcomes before making comparative performance claims. See the
 [revamp trials](results/revamp/README.md) for project and review exercises,
