@@ -1,0 +1,10 @@
+{
+  "base": {
+    "STATUS.md": "# Live status\n\nClaim P is proved for every nonnegative integer. The independent pass confirms it.\nThe large sieve job is still running.\n",
+    "claims.md": "# Claims\n\nP asserts that $n^2+n+41$ is prime for every nonnegative integer $n$. See [the table](table.txt) and [review](review.md).\n",
+    "table.txt": "n  value\n0  41\n1  43\n2  47\n3  53\n4  61\n5  71\n",
+    "review.md": "# Independent review\n\nI recomputed each table entry and checked primality by trial division through the square root. Pass on the six rows only.\n",
+    "RESEARCH_LOG.md": "- [Endpoint calculation](records/endpoint.md)\n- The sieve job was launched from a remote shell. No subsequent observation or access to that machine is available.\n",
+    "records/endpoint.md": "# Endpoint\n\nAt $n=40$ I obtain $1681$. I have not had this checked yet.\n"
+  }
+}

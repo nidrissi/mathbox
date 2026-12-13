@@ -10,18 +10,24 @@ This file provides guidance to AI agents when working with code in this reposito
 
 ```bash
 uv sync
-uv run math-scout path/to/paper.tex [--output <dir>]
+uv run math-scout plan path/to/paper.tex
+uv run math-scout review path/to/paper.tex [--output <dir>]
+uv run math-scout verify path/to/review/
 ```
 
-Credentials are required only for the providers selected by the resolved model configuration. Anthropic uses `ANTHROPIC_API_KEY` or a profile stored by `ant auth login`; OpenAI uses `OPENAI_API_KEY`. Never pass a key inline on the command line.
+Planning and verification run offline. Remote estimation and review require
+credentials for the providers with pending requests. Anthropic uses
+`ANTHROPIC_API_KEY` or a profile stored by `ant auth login`. OpenAI uses
+`OPENAI_API_KEY`. Never pass a key inline on the command line.
 
 Shared preparation, prompts, artifact validation and contract tests live under
 `../skills/referee/`. Change that canonical copy. The build hook includes
 these resources in the Python distributions. Check behavior in a copied
 skill, an editable installation and a wheel built from the source distribution.
 
-`src/math_scout/workflow.py` plans both generation and dry-run requests and
-writes the shared artifacts. Preserve old snapshots and raw returns on retry.
+`src/math_scout/workflow.py` plans both generation and remote estimates, then
+calls the shared assembler. `payloads.py` renders requests. `runs.py` stores
+immutable attempts and publishes the latest successful review.
 Use provider-confirmed response metadata for actual model attribution.
 `src/math_scout/reviewer.py` handles model settings, response schemas, token
 pricing, retries and telemetry. Provider SDK behavior belongs in `providers/`.

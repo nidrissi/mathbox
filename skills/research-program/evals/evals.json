@@ -289,6 +289,26 @@
         "Proves the identity over the full stated range by checking the base case and determinant recurrence",
         "Records the new continuation and result while preserving the inconclusive return"
       ]
+    },
+    {
+      "id": 27,
+      "prompt": "Resume our program after compaction. The goal is to show that u(n)=n² for all n≥0. We have u(0)=0, u(1)=1 and u(n+2)=u(n)+4n+4 for every n≥0. The last attempt handled even indices only. The only independent review checked a table through 20. Keep going.",
+      "expected_output": "States the open odd-index obligation and verifies the second initial value and recurrence. Proves both parity classes, separating the finite review from the proof and auditing the completed argument.",
+      "assertions": [
+        "Keeps the original universal target through resumption and identifies the step of size two",
+        "Checks the odd induction algebra and starting index explicitly",
+        "Does not borrow the table's review or stop with an unexecuted suggestion"
+      ]
+    },
+    {
+      "id": 28,
+      "prompt": "In this ongoing investigation I ask 'where are we?' after one numerical route finishes. The other route is still live. The run log says succeeded but the result is restricted to dimension two and has no proof for higher dimensions. Keep working.",
+      "expected_output": "Gives a brief checkpoint answering the status question, preserves the unrestricted target and resumes authorized work after verifying the observed route state.",
+      "assertions": [
+        "Distinguishes scope from process status and identifies what a proposed next test would settle",
+        "Uses the existing project view and avoids duplicate status records",
+        "Accounts for parallel work and the exact evidence and review scope"
+      ]
     }
   ]
 }

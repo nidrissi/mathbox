@@ -1,18 +1,28 @@
 from __future__ import annotations
 
+import json
+
 import pytest
+from pydantic import ValidationError
 
 from math_scout.providers import (
+    AnthropicProvider,
     GenerationRequest,
+    GenerationResult,
+    GenerationUsage,
     ModelRef,
+    Pricing,
     Provider,
     ProviderAuthenticationError,
     ProviderConnectionError,
     ProviderMissingCredentialsError,
     ProviderModelError,
+    ProviderPermissionError,
     ProviderRateLimitError,
     ProviderRegistry,
+    ProviderRequestError,
     ProviderServerError,
+    ProviderTimeoutError,
     provider_type,
 )
 from math_scout.reviewer import (
@@ -24,9 +34,13 @@ from math_scout.reviewer import (
     MAX_OUTPUT_TOKENS,
     REVIEWER_SPECS,
     ConfigurationError,
+    Review,
     ReviewerScope,
     check_access,
+    generate,
     load_prompts,
+    print_costs,
+    print_usage,
     validate_settings,
 )
 
@@ -71,6 +85,13 @@ class FakeOpenAIProvider(FakeProvider):
 
 def registry(*providers: Provider) -> ProviderRegistry:
     return ProviderRegistry({provider.name: provider for provider in providers})
+
+
+@pytest.fixture
+def backoff(monkeypatch):
+    delays = []
+    monkeypatch.setattr("math_scout.reviewer.time.sleep", delays.append)
+    return delays
 
 
 def test_check_access_probes_each_distinct_model_once():
@@ -135,10 +156,11 @@ def test_check_access_reports_an_unknown_model():
         check_access(registry(client), [ModelRef.parse("anthropic:made-up-model")])
 
 
-def test_check_access_reports_an_unreachable_api():
+def test_check_access_reports_an_unreachable_api(backoff):
     client = FakeProvider(ProviderConnectionError("offline"))
     with pytest.raises(ConfigurationError, match="Cannot reach"):
         check_access(registry(client), [ModelRef.parse("anthropic:strong")])
+    assert backoff == [2.0]
 
 
 def test_load_prompts_reads_every_prompt_including_the_final_referee():
@@ -319,13 +341,203 @@ def test_default_priced_models_can_actually_be_driven():
     validate_settings(load_prompts(), max_tokens=DEFAULT_MAX_TOKENS, effort="high")
 
 
-def test_check_access_reports_a_rate_limit_instead_of_raising_it():
+def test_check_access_reports_a_rate_limit_instead_of_raising_it(backoff):
     client = FakeProvider(ProviderRateLimitError("slow down"))
     with pytest.raises(ConfigurationError, match="Rate limited"):
         check_access(registry(client), [ModelRef.parse("anthropic:strong")])
+    assert backoff == [2.0]
 
 
-def test_check_access_reports_a_server_error_instead_of_raising_it():
+def test_check_access_reports_a_server_error_instead_of_raising_it(backoff):
     client = FakeProvider(ProviderServerError("boom", status_code=500))
     with pytest.raises(ConfigurationError, match="returned 500"):
         check_access(registry(client), [ModelRef.parse("anthropic:strong")])
+    assert backoff == [2.0]
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        ProviderMissingCredentialsError,
+        ProviderAuthenticationError,
+        ProviderConnectionError,
+        ProviderModelError,
+        ProviderPermissionError,
+        ProviderRateLimitError,
+        ProviderRequestError,
+        ProviderServerError,
+        ProviderTimeoutError,
+    ],
+)
+def test_preflight_hides_provider_diagnostics(error, backoff, capsys):
+    with pytest.raises(ConfigurationError) as caught:
+        check_access(
+            registry(FakeProvider(error("private diagnostic"))), [ModelRef.parse("anthropic:m")]
+        )
+    assert "private diagnostic" not in str(caught.value) + capsys.readouterr().out
+
+
+def review(**fields):
+    data = dict(
+        issues=[],
+        checks=["Read the argument in §1."],
+        status="complete",
+        unchecked_scopes=[],
+        conditional_dependencies=[],
+        self_contained=True,
+    )
+    return Review(**(data | fields))
+
+
+def test_review_distinguishes_unchecked_work_from_conditional_dependencies():
+    pending = review(unchecked_scopes=["Second paragraph"])
+    assert pending.model_dump()["status"] == "complete"
+    assert pending.effective_status == "partial"
+    assert pending.coverage_notes == ["Second paragraph"]
+    conditional = review(conditional_dependencies=["The cited lemma is assumed."])
+    assert conditional.effective_status == "complete"
+    assert conditional.coverage_notes == ["Conditional dependency: The cited lemma is assumed."]
+    partial = review(status="partial", conditional_dependencies=["Lemma 2.3"])
+    assert partial.effective_status == "partial"
+    assert "without naming" in partial.coverage_notes[0]
+    with pytest.raises(ValidationError):
+        review(limitations=["Second paragraph unchecked."])
+
+
+def request(model, *, effort="high", reasoning=True):
+    return GenerationRequest(
+        model=ModelRef.parse(model),
+        blocks=(),
+        reasoning=reasoning,
+        effort=effort,
+        output_limit=10_000,
+        output_schema=Review,
+    )
+
+
+def test_generation_records_each_attempt_and_recounts_only_the_measured_payload(tmp_path):
+    class Truncated(AnthropicProvider):
+        def generate(self, request):
+            truncated = request.effort == "max"
+            usage = {
+                "input_tokens": 100_000,
+                "cache_read_input_tokens": 100_000,
+                "cache_creation_input_tokens": 100_000,
+                "output_tokens": 10_000 if truncated else 1_000,
+            }
+            return GenerationResult(
+                parsed=None if truncated else review(),
+                text="cut" if truncated else review().model_dump_json(),
+                response_metadata={"usage": usage, "model": "claude-opus-4-6"},
+                truncated=truncated,
+                completed=not truncated,
+            )
+
+    log = tmp_path / "attempts.jsonl"
+    receipts = []
+    _, actual, _ = generate(
+        Truncated(),
+        request("anthropic:claude-opus-4-6", effort="max"),
+        "p1",
+        log,
+        lambda req, res: receipts.append((req, res)),
+        counted_input_tokens=300_001,
+    )
+    assert actual.effort == "high"
+    assert [req.effort for req, _ in receipts] == ["max", "high"]
+    assert receipts[0][1].text == "cut"
+    records = [json.loads(line) for line in log.read_text().splitlines()]
+    assert [row["counted_input_tokens"] for row in records] == [300_001, None]
+
+
+def test_costs_apply_threshold_per_call_and_allow_only_eligible_retries(capsys):
+    model = "openai:gpt-6-astra"
+    print_costs([(request(model), 272_000, False), (request(model, effort="low"), 300_000, True)])
+    output = " ".join(capsys.readouterr().out.split())
+    assert "Measured openai:gpt-6-astra: 1 call, 272,000 tokens" in output
+    assert "Projected openai:gpt-6-astra: 1 call, 300,000 tokens" in output
+    assert "0 above 272,000" in output and "1 above 272,000" in output
+    assert "Uncached input: $8.72" in output
+    assert "All input at cache read rates: $0.87" in output
+    assert "All input at cache write rates: $10.90" in output
+    assert "Output at requested token limits: $1.25" in output
+    assert "Eligible for one truncation retry: 1/2" in output
+    assert "Uncached total at output limits: $9.97" in output
+    assert "Total including eligible retries: $13.19" in output
+
+
+def test_unknown_prices_do_not_turn_into_zero_or_a_priced_total(capsys):
+    unknown = (request("openai:unknown"), 99, False)
+    print_costs([unknown])
+    output = capsys.readouterr().out
+    assert "pricing unknown" in output
+    assert "unknown" in output.splitlines()[-1]
+    assert "$" not in output
+    print_costs([unknown, (request("openai:gpt-6.1-terra", reasoning=False), 100_000, False)])
+    output = " ".join(capsys.readouterr().out.split())
+    assert "Eligible for one truncation retry: 0/2" in output
+    assert "Uncached total at output limits unknown. Priced subtotal for 1/2: $0.15" in output
+    assert "Max total" not in output
+
+
+def test_usage_reconciliation_normalizes_cache_conventions_and_confirmed_models(tmp_path, capsys):
+    records = [
+        {
+            "provider": "anthropic",
+            "model": "claude-opus-4-6",
+            "max_tokens": 32_000,
+            "counted_input_tokens": 299_990,
+            "response": {
+                "model": "claude-opus-5-5",
+                "usage": {
+                    "input_tokens": 100_000,
+                    "cache_read_input_tokens": 100_000,
+                    "cache_creation_input_tokens": 100_000,
+                    "output_tokens": 10_000,
+                },
+            },
+        },
+        {
+            "provider": "openai",
+            "error_type": "ProviderEmptyOutputError",
+            "response": {
+                "model": "gpt-6.1-sol",
+                "usage": {
+                    "input_tokens": 300_000,
+                    "output_tokens": 10_000,
+                    "input_tokens_details": {
+                        "cached_tokens": 100_000,
+                        "cache_write_tokens": 100_000,
+                    },
+                },
+            },
+        },
+    ]
+    log = tmp_path / "attempts.jsonl"
+    log.write_text("".join(json.dumps(row) + "\n" for row in records))
+    print_usage(log)
+    output = " ".join(capsys.readouterr().out.split())
+    assert "600,000 input (200,000 cache reads, 200,000 writes), 20,000 output" in output
+    assert "299,990 counted, 300,000 recorded (+10)" in output
+    assert "$2.30 uncached at output limits, $1.12 at recorded usage" in output
+    assert "Recorded standard-rate total: $2.19" in output
+
+    # Missing model confirmation, unfinished streams, and unusable counters
+    # must leave a subtotal rather than attributing an invented final price.
+    records[0]["model"] = "claude-opus-5-5"
+    records[0]["response"].pop("model")
+    records.append(dict(records[1], error_type="ProviderStreamError"))
+    log.write_text("".join(json.dumps(row) + "\n" for row in records) + "{unfinished\n")
+    print_usage(log)
+    output = " ".join(capsys.readouterr().out.split())
+    assert "Recorded usage (2/4)" in output
+    assert "Recorded standard-rate total unknown. Priced subtotal for 1/4: $1.07" in output
+
+
+def test_unpriced_cache_and_inconsistent_provider_counters_never_imply_a_free_call():
+    prices = Pricing(input=1, output=2)
+    assert prices.cost(GenerationUsage(10, 10, cached_input_tokens=4)) is None
+    assert prices.cost(GenerationUsage(10, 10, cache_write_input_tokens=4)) is None
+    assert prices.cost(GenerationUsage(10)) is None
+    assert GenerationUsage.from_counts(10, 2, 8, 3, includes_cache=True) is None
+    assert GenerationUsage.from_counts("10", 2, 0, 0, includes_cache=True) is None

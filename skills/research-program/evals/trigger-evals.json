@@ -74,5 +74,21 @@
   {
     "query": "Explain why this spectral sequence degenerates.",
     "should_trigger": false
+  },
+  {
+    "query": "Resume the open program from this checkpoint and continue through alternatives until the original goal is settled.",
+    "should_trigger": true
+  },
+  {
+    "query": "We have the even case. Pursue all remaining routes to the full theorem.",
+    "should_trigger": true
+  },
+  {
+    "query": "Take just the assigned recurrence check and stop when it is done.",
+    "should_trigger": false
+  },
+  {
+    "query": "Summarize existing progress read-only and recommend next routes without executing them.",
+    "should_trigger": false
   }
 ]

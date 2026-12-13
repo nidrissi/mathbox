@@ -8,6 +8,7 @@ cache error; 3 an unexpected internal failure.
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager, ExitStack
 import datetime as dt
 import hashlib
 import json
@@ -25,7 +26,6 @@ CACHE_RELATIVE = CACHE_ROOT / "literature"
 SCHEMA_VERSION = 1
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 ARXIV_VERSION_RE = re.compile(r"^(.*?)(v\d+)?$", re.IGNORECASE)
-IGNORE_PROBE = "0" * 64
 
 EXIT_OK = 0
 EXIT_INVALID = 1
@@ -60,170 +60,216 @@ def readable_digest(path: Path) -> str | None:
         return None
 
 
-def atomic_copy(source: Path, destination: Path) -> None:
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    fd, temporary = tempfile.mkstemp(prefix=f".{destination.name}.", dir=destination.parent)
+def git_run(root: Path, *args: str, stdin: bytes | None = None) -> subprocess.CompletedProcess:
     try:
-        with os.fdopen(fd, "wb") as output, source.open("rb") as input_stream:
-            shutil.copyfileobj(input_stream, output)
-            output.flush()
-            os.fsync(output.fileno())
-        os.replace(temporary, destination)
-    except BaseException:
-        try:
-            os.unlink(temporary)
-        except FileNotFoundError:
-            pass
-        raise
+        return subprocess.run(
+            ["git", "-C", str(root), *args], input=stdin,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10, check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise CacheError(f"cannot verify Git ignore coverage: {error}") from error
 
 
-def atomic_json(data: dict, destination: Path) -> None:
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    fd, temporary = tempfile.mkstemp(prefix=f".{destination.name}.", dir=destination.parent)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as output:
-            json.dump(data, output, indent=2, ensure_ascii=False, sort_keys=True)
-            output.write("\n")
-            output.flush()
-            os.fsync(output.fileno())
-        os.replace(temporary, destination)
-    except BaseException:
+def has_git_marker(root: Path) -> bool:
+    for candidate in (root, *root.parents):
+        marker = candidate / ".git"
+        if not os.path.lexists(marker):
+            continue
+        if candidate == root or marker.is_symlink() or not marker.is_dir():
+            return True
+        # An empty placeholder in an ancestor such as a temporary filesystem
+        # cannot contain a worktree's index or configuration.
         try:
-            os.unlink(temporary)
-        except FileNotFoundError:
-            pass
-        raise
+            if any(marker.iterdir()):
+                return True
+        except OSError:
+            return True
+    return False
 
 
 def git_toplevel(root: Path) -> Path | None:
     try:
-        process = subprocess.run(
-            ["git", "-C", str(root), "rev-parse", "--show-toplevel"],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
-            text=True,
-            timeout=10,
-            check=False,
-        )
-    except (FileNotFoundError, subprocess.TimeoutExpired):
+        result = git_run(root, "rev-parse", "--show-toplevel")
+    except CacheError:
+        if has_git_marker(root):
+            raise
         return None
-    return Path(process.stdout.strip()).resolve() if process.returncode == 0 else None
+    if result.returncode:
+        if has_git_marker(root):
+            raise CacheError("cannot verify Git ignore coverage for the literature cache")
+        return None
+    top = Path(os.fsdecode(result.stdout).removesuffix("\n")).resolve()
+    if not root.is_relative_to(top):
+        raise CacheError("cache directory is outside the containing Git repository")
+    return top
+
+
+def ignore_query(root: Path, path: Path) -> bytes:
+    # check-ignore interprets leading colons as pathspec magic even on NUL
+    # input, and rejects --literal-pathspecs. Keep each argument relative.
+    return b"./" + os.fsencode(path.relative_to(root).as_posix())
 
 
 def git_ignore_source(root: Path, path: Path) -> str | None:
-    """Return the ignore-rule file excluding path, or None if Git does not ignore it."""
-    try:
-        process = subprocess.run(
-            ["git", "-C", str(root), "check-ignore", "-v", "--", str(path)],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
-            text=True,
-            timeout=10,
-            check=False,
-        )
-    except (FileNotFoundError, subprocess.TimeoutExpired):
+    """Describe the directory rule even when individual files are tracked."""
+    name = ignore_query(root, path)
+    result = git_run(root, "check-ignore", "--no-index", "-v", "-z", "--stdin", stdin=name + b"\0")
+    if result.returncode == 1 and not result.stdout:
         return None
-    if process.returncode != 0:
-        return None
-    line = process.stdout.strip().splitlines()
-    return line[0].split(":", 1)[0] if line else ""
+    fields = result.stdout.split(b"\0")
+    if result.returncode or len(fields) != 5 or not fields[2] or fields[3] != name:
+        raise CacheError(f"cannot verify Git ignore coverage for {path}")
+    return None if fields[2].startswith(b"!") else os.fsdecode(fields[0])
 
 
-def has_git_marker(root: Path) -> bool:
-    return any((candidate / ".git").exists() for candidate in (root, *root.parents))
+def indexed_coverage(root: Path, cache: Path, source: str | None) -> tuple[bool, int]:
+    """Match research-init's directory check without relying on another installed skill."""
+    relative = cache.relative_to(root)
+    rules = [(parent / ".gitignore").as_posix() for parent in relative.parents]
+    staged = git_run(root, "--literal-pathspecs", "ls-files", "--stage", "-z", "--",
+                     *rules, relative.as_posix())
+    if staged.returncode:
+        raise CacheError(f"cannot inspect the Git index for {cache}")
+    blobs = {}
+    count = 0
+    for entry in filter(None, os.fsdecode(staged.stdout).split("\0")):
+        meta, _, name = entry.partition("\t")
+        if name in rules:
+            _, digest, stage = meta.split()
+            blobs[name] = digest if stage == "0" else None
+        else:
+            count += 1
+    # A tracked ancestor rule that changed locally could hide a different
+    # checkout's exception. Verify every applicable tracked rule against its blob.
+    if source not in blobs or any((root / name).is_symlink() or not (root / name).is_file()
+                                  for name in blobs):
+        return False, count
+    hashes = git_run(root, "hash-object", "--", *blobs)
+    if hashes.returncode:
+        raise CacheError("cannot check project ignore files against the Git index")
+    return os.fsdecode(hashes.stdout).split() == list(blobs.values()), count
 
 
 def cache_paths(root: Path) -> tuple[Path, Path]:
     root = root.expanduser().resolve()
     if not root.is_dir():
         raise CacheError(f"project root is not a directory: {root}")
-    return root, root / CACHE_RELATIVE
+    cache = root / CACHE_RELATIVE
+    for directory in (cache.parent, cache, cache / "pdf", cache / "text", cache / "records"):
+        if directory.is_symlink() or os.path.lexists(directory / ".git"):
+            raise CacheError(f"refusing a symlink or nested repository in the cache: {directory}")
+    return root, cache
 
 
-def ignore_status(root: Path, cache: Path) -> dict:
-    """Describe Git ignore coverage, separating the cache's own rule from the project's.
-
-    `ignored` is the effective answer for cache content. `repository_rule` is true
-    only when a rule outside the cache directory covers it, which is the durable
-    invariant a project is expected to track in its own `.gitignore`.
-    """
-    git_root = git_toplevel(root)
+def ignore_status(git_root: Path | None, cache: Path) -> dict:
+    """Report directory-wide protection separately from exact write checks."""
     if git_root is None:
-        if has_git_marker(root):
-            return {
-                "git_repository": True, "verified": False, "ignored": False,
-                "rule_source": None, "repository_rule": False,
-            }
-        return {
-            "git_repository": False, "verified": True, "ignored": True,
-            "rule_source": None, "repository_rule": False,
-        }
-
-    cache_root = cache.parent
-    try:
-        relative_root = cache_root.relative_to(git_root).as_posix()
-    except ValueError as error:
-        raise CacheError("cache directory is outside the containing Git repository") from error
-
-    # A `.gitignore` never applies to its own directory, so a match on the cache
-    # root can only come from a rule the project itself supplied.
-    directory_source = git_ignore_source(git_root, cache_root)
-    content_source = git_ignore_source(git_root, cache / "pdf" / f"{IGNORE_PROBE}.pdf")
-    external = content_source is not None and not content_source.startswith(f"{relative_root}/")
-    return {
-        "git_repository": True,
-        "verified": True,
-        "ignored": content_source is not None,
-        "rule_source": content_source,
-        "repository_rule": bool(directory_source) or external,
-    }
+        return {"git_root": None, "ignored": None, "rule_source": None,
+                "repository_rule": None, "tracked_entries": None}
+    source = git_ignore_source(git_root, cache)
+    tracked, count = indexed_coverage(git_root, cache, source)
+    verified = source is not None or cache.is_dir()
+    return {"git_root": git_root, "ignored": bool(source) if verified else None,
+            "rule_source": source, "repository_rule": tracked if verified else None,
+            "tracked_entries": count}
 
 
 def ignore_fields(status: dict) -> dict:
-    """Reporting fields shared by every command."""
     fields = {
+        "git_repository": status["git_root"] is not None,
         "git_ignored": status["ignored"],
         "git_ignore_source": status["rule_source"],
         "git_ignore_repository_rule": status["repository_rule"],
+        "git_tracked_entries": status["tracked_entries"],
     }
-    if status["git_repository"] and status["ignored"] and not status["repository_rule"]:
-        fields["warnings"] = [
-            f"the cache is ignored only by its own {CACHE_ROOT.as_posix()}/.gitignore; "
-            f"add /{CACHE_ROOT.name}/ to the repository .gitignore"
-        ]
+    warnings = []
+    if "error" in status:
+        fields["git_repository"] = None
+        warnings.append(status["error"])
+    if status["ignored"] is not None and not status["repository_rule"]:
+        reason = (f"only local coverage from {status['rule_source']}" if status["ignored"]
+                  else "no directory-wide Git ignore rule")
+        warnings.append(f"{reason} for {CACHE_RELATIVE.as_posix()}. "
+                        f"If authorized, add /{CACHE_ROOT.name}/ to the tracked project .gitignore")
+    if status["tracked_entries"]:
+        noun = "entry" if status["tracked_entries"] == 1 else "entries"
+        warnings.append(f"Git already tracks {status['tracked_entries']} cache {noun}. "
+                        "Review the index before sharing the repository")
+    if warnings:
+        fields["warnings"] = warnings
     return fields
 
 
-def assert_ignored(root: Path, destination: Path) -> None:
-    """Refuse to write a cache artifact Git would track, including one already indexed."""
-    git_root = git_toplevel(root)
+def assert_ignored(git_root: Path | None, destinations: list[Path]) -> None:
+    """Require Git to exclude the exact names, consulting both rules and index."""
+    for path in destinations:
+        if path.is_symlink():
+            raise CacheError(f"refusing a symlinked cache artifact: {path}")
     if git_root is None:
         return
-    if git_ignore_source(git_root, destination) is None:
-        raise CacheError(
-            f"refusing to write {destination} because Git does not ignore it; "
-            f"add /{CACHE_ROOT.name}/ to the repository .gitignore and untrack "
-            "any cached artifact already in the index"
-        )
+    names = [ignore_query(git_root, path) for path in destinations]
+    # Non-verbose output lists only ignored names. Verbose mode also reports
+    # negations as successful matches. --no-index would hide force-added files.
+    result = git_run(git_root, "check-ignore", "-z", "--stdin", stdin=b"\0".join(names) + b"\0")
+    if result.returncode not in (0, 1):
+        raise CacheError("cannot verify Git ignore coverage for cache destinations")
+    ignored = set(result.stdout.split(b"\0"))
+    for name in names:
+        if name not in ignored:
+            path = os.fsdecode(name)
+            indexed = git_run(git_root, "--literal-pathspecs", "ls-files", "-z", "--", path)
+            if indexed.returncode:
+                raise CacheError(f"cannot inspect the Git index for {path}")
+            reason = ("The path is already tracked in the Git index" if indexed.stdout
+                      else "Review the applicable ignore rules and any negations")
+            raise CacheError(
+                f"refusing to write {path} because Git does not ignore it. {reason}"
+            )
 
 
-def initialize(root: Path) -> tuple[Path, dict]:
-    """Create the cache. Only `init` and `add` may call this."""
+@contextmanager
+def staged_files(git_root: Path | None, destinations: list[Path]):
+    """Check all empty staging files before any retained bytes are written."""
+    with ExitStack() as cleanup:
+        staged = {}
+        for destination in destinations:
+            handle = tempfile.NamedTemporaryFile(prefix=f".{destination.name}.",
+                                                 dir=destination.parent, delete=False)
+            cleanup.callback(Path(handle.name).unlink, missing_ok=True)
+            staged[destination] = cleanup.enter_context(handle)
+        assert_ignored(git_root, [Path(handle.name) for handle in staged.values()])
+        yield staged
+        for handle in staged.values():
+            handle.flush()
+            os.fsync(handle.fileno())
+            handle.close()
+        assert_ignored(git_root, list(staged))
+        for destination, handle in staged.items():
+            os.replace(handle.name, destination)
+
+
+def initialize(root: Path, *, for_add: bool = False) -> tuple[Path, dict]:
+    """Create the cache. Only init and add may call this."""
     root, cache = cache_paths(root)
+    git_root = git_toplevel(root)
     cache.parent.mkdir(parents=True, exist_ok=True)
     ignore_file = cache.parent / ".gitignore"
+    if ignore_file.is_symlink():
+        raise CacheError(f"refusing a symlinked cache ignore file: {ignore_file}")
     if not ignore_file.exists():
-        ignore_file.write_text("*\n", encoding="utf-8")
+        if git_root is not None:
+            indexed = git_run(git_root, "--literal-pathspecs", "ls-files", "-z", "--",
+                              ignore_file.relative_to(git_root).as_posix())
+            if indexed.returncode or indexed.stdout:
+                raise CacheError(f"cannot safely create a local cache ignore file: {ignore_file}")
+        with ignore_file.open("x", encoding="utf-8") as stream:
+            stream.write("*\n")
     cache.mkdir(parents=True, exist_ok=True)
-
-    status = ignore_status(root, cache)
-    if not status["verified"]:
-        raise CacheError("cannot verify Git ignore coverage for the literature cache")
-    if status["git_repository"] and not status["ignored"]:
-        raise CacheError(
-            f"refusing to store sources because Git does not ignore {cache}; "
-            f"add /{CACHE_ROOT.name}/ to the repository .gitignore"
-        )
+    status = ignore_status(git_root, cache)
+    # init has no actual files to test. add can also honor narrower file rules
+    # when every specific destination and staging file passes its own check.
+    if not for_add and status["ignored"] is False:
+        raise CacheError(f"refusing to store sources without directory-wide Git coverage of {cache}")
     for name in ("pdf", "text", "records"):
         (cache / name).mkdir(exist_ok=True)
     return cache, status
@@ -232,7 +278,12 @@ def initialize(root: Path) -> tuple[Path, dict]:
 def open_cache(root: Path) -> tuple[Path, dict, bool]:
     """Locate an existing cache without creating or writing anything."""
     root, cache = cache_paths(root)
-    return cache, ignore_status(root, cache), (cache / "records").is_dir()
+    try:
+        status = ignore_status(git_toplevel(root), cache)
+    except CacheError as error:
+        # A Git failure blocks retention but does not prevent a read-only audit.
+        status = dict(ignore_status(None, cache), error=str(error))
+    return cache, status, (cache / "records").is_dir()
 
 
 def normalize_identifier(raw: str) -> str:
@@ -282,6 +333,8 @@ def metadata_arxiv_version(value: str | None) -> str | None:
 
 
 def read_record(path: Path) -> dict:
+    if path.is_symlink():
+        raise CacheError(f"refusing a symlinked cache record: {path}")
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
@@ -331,7 +384,7 @@ def command_version(executable: str) -> str | None:
     try:
         process = subprocess.run(
             [executable, "-v"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-            text=True, timeout=10, check=False,
+            text=True, errors="replace", timeout=10, check=False,
         )
     except (OSError, subprocess.TimeoutExpired):
         return None
@@ -339,55 +392,30 @@ def command_version(executable: str) -> str | None:
     return output[0][:300] if output else None
 
 
-def extract_text(
-    pdf: Path, supplied_text: Path | None, disabled: bool, supplied_tool: str | None = None
-) -> tuple[Path | None, dict]:
-    if supplied_text is not None:
-        supplied_text = supplied_text.expanduser().resolve()
-        if not supplied_text.is_file():
-            raise CacheError(f"supplied text is not a file: {supplied_text}")
-        return supplied_text, {
-            "status": "available", "tool": supplied_tool or "supplied", "command": None,
-        }
-    if disabled:
-        return None, {"status": "not-requested", "tool": None, "command": None}
-
-    executable = shutil.which("pdftotext")
-    if executable is None:
-        return None, {"status": "unavailable", "tool": "pdftotext", "command": ["pdftotext", "-layout"]}
-    temporary = tempfile.NamedTemporaryFile(prefix="literature-cache-", suffix=".txt", delete=False)
-    temporary.close()
-    target = Path(temporary.name)
+def extract_text(executable: str, pdf: Path, output) -> dict:
+    """Direct extraction into an already checked, private cache staging file."""
+    provenance = {
+        "status": "failed", "tool": "pdftotext", "tool_version": command_version(executable),
+        "command": ["pdftotext", "-layout", "<pdf>", "-"],
+    }
     try:
         process = subprocess.run(
-            [executable, "-layout", str(pdf), str(target)],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            timeout=300,
-            check=False,
+            [executable, "-layout", str(pdf), "-"], stdout=output,
+            stderr=subprocess.PIPE, text=True, errors="replace", timeout=300, check=False,
         )
-        success = process.returncode == 0 and target.is_file()
-        provenance = {
-            "status": "available" if success else "failed",
-            "tool": "pdftotext",
-            "tool_version": command_version(executable),
-            "command": ["pdftotext", "-layout", "<pdf>", "<text>"],
-        }
-        if not success:
-            provenance["error"] = (
-                process.stderr.strip() or f"exit status {process.returncode}; no text produced"
-            )[:500]
-            target.unlink(missing_ok=True)
-            return None, provenance
-        return target, provenance
+        if process.returncode == 0:
+            provenance["status"] = "available"
+        else:
+            provenance["error"] = (process.stderr.strip() or f"exit status {process.returncode}")[:500]
     except (OSError, subprocess.TimeoutExpired) as error:
-        target.unlink(missing_ok=True)
-        return None, {
-            "status": "failed", "tool": "pdftotext",
-            "command": ["pdftotext", "-layout", "<pdf>", "<text>"],
-            "error": str(error)[:500],
-        }
+        provenance["error"] = str(error)[:500]
+    return provenance
+
+
+def copy_source(source: Path, output) -> None:
+    with source.open("rb") as stream:
+        shutil.copyfileobj(stream, output)
+    output.flush()
 
 
 def merge_scalar(record: dict, key: str, new_value: str | None, replace: bool = False) -> None:
@@ -422,7 +450,7 @@ def ingest(args: argparse.Namespace) -> dict:
         raise CacheError("conflicting arXiv identifier and --version")
 
     root = Path(args.root)
-    cache, status = initialize(root)
+    cache, status = initialize(root, for_add=True)
     pdf = Path(args.pdf).expanduser().resolve()
     if not pdf.is_file():
         raise CacheError(f"PDF is not a file: {pdf}")
@@ -433,6 +461,8 @@ def ingest(args: argparse.Namespace) -> dict:
     record_path = cache / "records" / f"{digest}.json"
     destination_pdf = cache / "pdf" / f"{digest}.pdf"
     destination_text = cache / "text" / f"{digest}.txt"
+    git_root = status["git_root"]
+    assert_ignored(git_root, [record_path, destination_pdf])
     existed = record_path.exists()
     if existed:
         record = read_record(record_path)
@@ -475,44 +505,52 @@ def ingest(args: argparse.Namespace) -> dict:
     record["retention_bases"] = list(dict.fromkeys(bases + [args.retention_basis]))
     record["date_checked"] = args.date_checked or utc_today()
 
-    assert_ignored(root, destination_pdf)
-    if not destination_pdf.exists():
-        atomic_copy(pdf, destination_pdf)
-    elif sha256_file(destination_pdf) != digest:
+    new_pdf = not destination_pdf.exists()
+    if not new_pdf and sha256_file(destination_pdf) != digest:
         raise CacheError(f"cached PDF has unexpected content: {destination_pdf}")
     record["pdf"] = {"path": str(destination_pdf.relative_to(cache)), "sha256": digest}
 
-    temporary_extraction = False
-    text_source: Path | None = None
-    provenance: dict
-    existing_text = record.get("text")
-    if existing_text and not args.text:
-        text_source = None
-        provenance = record.get("extraction", {"status": "available"})
-    else:
-        text_source, provenance = extract_text(
-            pdf, Path(args.text) if args.text else None, args.no_extract, args.text_tool
-        )
-        temporary_extraction = (
-            text_source is not None and provenance.get("command") is not None
-            and provenance.get("tool") == "pdftotext"
-        )
+    supplied = Path(args.text).expanduser().resolve() if args.text else None
+    if supplied and not supplied.is_file():
+        raise CacheError(f"supplied text is not a file: {supplied}")
+    existing = record.get("text")
+    extractor = None if supplied or existing or args.no_extract else shutil.which("pdftotext")
+    if existing or supplied or extractor:
+        assert_ignored(git_root, [destination_text])
 
-    try:
-        if text_source is not None:
-            assert_ignored(root, destination_text)
-            text_digest = sha256_file(text_source)
-            atomic_copy(text_source, destination_text)
+    # Preflight the entire operation, then publish the metadata last.
+    destinations = [destination_pdf] if new_pdf else []
+    if supplied or extractor:
+        destinations.append(destination_text)
+    destinations.append(record_path)
+    with staged_files(git_root, destinations) as staged:
+        if new_pdf:
+            copy_source(pdf, staged[destination_pdf])
+            if sha256_file(Path(staged[destination_pdf].name)) != digest:
+                raise CacheError("PDF changed while being cached")
+        if supplied:
+            copy_source(supplied, staged[destination_text])
+            provenance = {"status": "available", "tool": args.text_tool or "supplied", "command": None}
+        elif existing:
+            provenance = record.get("extraction", {"status": "available"})
+        elif args.no_extract:
+            provenance = {"status": "not-requested", "tool": None, "command": None}
+        elif extractor:
+            retained = Path(staged[destination_pdf].name) if new_pdf else destination_pdf
+            provenance = extract_text(extractor, retained, staged[destination_text])
+            if provenance["status"] != "available":
+                del staged[destination_text]  # discard partial output on extraction failure
+        else:
+            provenance = {"status": "unavailable", "tool": "pdftotext", "command": ["pdftotext", "-layout"]}
+        if destination_text in staged:
             record["text"] = {
                 "path": str(destination_text.relative_to(cache)),
-                "sha256": text_digest,
+                "sha256": sha256_file(Path(staged[destination_text].name)),
             }
         record["extraction"] = provenance
         record["updated_at"] = utc_now()
-        atomic_json(record, record_path)
-    finally:
-        if temporary_extraction and text_source is not None:
-            text_source.unlink(missing_ok=True)
+        staged[record_path].write((json.dumps(record, indent=2, ensure_ascii=False,
+                                               sort_keys=True) + "\n").encode("utf-8"))
 
     return {
         "action": "updated" if existed else "added",
@@ -707,7 +745,7 @@ def verify_cache(args: argparse.Namespace) -> tuple[dict, bool]:
         if not target.is_dir():
             continue
         for path in sorted(target.iterdir()):
-            if path.is_file() and path.name not in seen:
+            if path.is_file() and path.name != ".gitignore" and path.name not in seen:
                 issues.append({"path": str(path.relative_to(cache)), "issue": "orphaned artifact"})
 
     result = {
@@ -757,7 +795,8 @@ def print_human(result: dict) -> None:
         print(f"identifiers: {', '.join(record.get('identifiers', [])) or '(none)'}")
         print(f"extraction: {record.get('extraction', {}).get('status', 'unknown')}")
     else:
-        print(f"initialized {result['cache']} (Git ignored: {result['git_ignored']})")
+        coverage = "directory ignored by Git" if result["git_ignored"] else "outside Git"
+        print(f"initialized {result['cache']} ({coverage})")
     print_warnings(result)
 
 
@@ -828,7 +867,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print_human(result)
         return EXIT_OK if success else EXIT_INVALID
-    except CacheError as error:
+    except (CacheError, OSError) as error:
         if getattr(args, "format", "text") == "json":
             print(json.dumps({"error": str(error)}, ensure_ascii=False))
         else:

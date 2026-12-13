@@ -1,7 +1,7 @@
 ---
 name: proof-audit
 description: >-
-  Adversarially audit an existing mathematical claim, proof, derivation, diagram, or theorem dependency for correctness. Use to verify, check, stress-test, type-check or find gaps in a single claim, proof or dependency. Do not use for a whole-manuscript referee report, inventing a substantially new proof route, or merely copyediting prose.
+  Audit an existing mathematical claim, proof, derivation, diagram or theorem dependency. Verify, stress-test, type-check or find gaps in a focused argument. Also review a bounded mathematical revision, including a proposed cut, changed hypotheses, the clarity of a specific argument, or a reply checked against the paper. Do not use for a whole-manuscript review, inventing a new proof route, integrating validated results or merely copyediting prose.
 ---
 
 # Mathematical proof audit
@@ -12,6 +12,11 @@ by changing definitions, conventions, or scope.
 For a referee-style assessment of an entire manuscript, use the available
 `referee` skill. This skill remains responsible for focused mathematical
 obligations delegated by that review.
+
+For a bounded revision, deletion, exposition question about an argument
+or reply checked against the text, start with [revision review](references/revision.md).
+Apply the audit below to disputed implications and give one answer to the
+author's question. Keep grammar and typographical work with `proofread-math`.
 
 ## Establish the target
 
@@ -133,7 +138,9 @@ supports only evidence asserting that scope.
 Before saving a durable record, proof, report or authored JSON, follow
 [attribution.md](references/attribution.md).
 
-Lead with the normalized claim and the verdict for the audit target. Include a
+For a revision use the consolidated output in the revision guide. Keep the
+claim cards, graph and obligation checks available for disputed steps.
+For a focused audit lead with the normalized claim and its verdict. Include a
 separate assessment when both the claim and its submitted argument are in scope.
 Then give:
 

@@ -55,6 +55,13 @@ class InspectorTests(unittest.TestCase):
         # Resolve so path guards still match when the temporary directory sits
         # behind a symlink (for example /var -> /private/var on macOS).
         self.root = Path(self.temporary.name).resolve()
+        # A caller's Git hook may export its own index or worktree.
+        env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+        env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
+                   GIT_CEILING_DIRECTORIES=str(self.root.parent))
+        isolated = patch.dict(os.environ, env, clear=True)
+        isolated.start()
+        self.addCleanup(isolated.stop)
 
     def tearDown(self):
         self.temporary.cleanup()

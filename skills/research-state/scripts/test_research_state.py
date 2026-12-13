@@ -704,8 +704,10 @@ class ResearchStateTests(unittest.TestCase):
         expected = {"event_id": continuation, "next_question": next_question, "reason": reason}
         self.assertEqual(handoff["routes"][0]["continuation"], expected)
         self.assertEqual(json.loads(run("next", "--goal", "A"))[0]["continuation"], expected)
-        self.assertIn(f"- R: ready; resolves A\n  Continue ({continuation}): {next_question}; "
-                      f"reason: {reason}\n", run("handoff", "--goal", "A"))
+        brief = run("handoff", "--goal", "A")
+        self.assertIn(f"- R: ready; resolves A\n  - Continue from {continuation} above.", brief)
+        self.assertIn(f"{reason}\n  - **Next** {next_question}", brief)
+        self.assertEqual(brief.count(next_question), 1)
         full = run("handoff", "--goal", "A", "--full")
         self.assertIn(f"  Continuation {continuation}: {next_question}\n"
                       f"  Continuation reason: {reason}\n", full)

@@ -1,0 +1,74 @@
+"""Materialize a synthetic project in a new temporary Git repository.
+
+Only give solvers the project and the current task. Keep the fixture map,
+answer key, and any later turns outside their working directory.
+"""
+import argparse
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+
+def write_files(root, files):
+    for name, content in files.items():
+        path = Path(name)
+        if (not path.parts or path.is_absolute() or ".." in path.parts
+                or any(part.lower() == ".git" for part in path.parts)):
+            raise ValueError(f"unsafe project path {name!r}")
+        target = root / path
+        if content is None:
+            target.unlink()
+        else:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(content.encode("utf-8"))
+
+
+def git_env():
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull,
+               GIT_AUTHOR_DATE="2001-01-01T00:00:00Z", GIT_COMMITTER_DATE="2001-01-01T00:00:00Z")
+    return env
+
+
+def prepare(root, fixture):
+    """Build the base, index and working copy in that order. Never run fixture code."""
+    if any(root.iterdir()):
+        raise ValueError("use a new empty directory")
+    env = git_env()
+
+    def git(*args):
+        subprocess.run(["git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                        *args], cwd=root, env=env, check=True, stdout=subprocess.DEVNULL)
+
+    git("init", "--quiet")
+    write_files(root, fixture["base"])
+    if "events" in fixture:
+        helper = Path(__file__).resolve().parents[1] / "skills/research-state/scripts/research_state.py"
+        cmd = [sys.executable, "-B", str(helper), "--root", str(root)]
+        with tempfile.TemporaryDirectory() as work:
+            proposals = Path(work) / "proposals.json"
+            proposals.write_text(json.dumps(fixture["events"]), encoding="utf-8")
+            for args in (["init"], ["record-batch", str(proposals)]):
+                subprocess.run([*cmd, *args], cwd=root, check=True, stdout=subprocess.DEVNULL)
+    git("add", "--all")
+    git("commit", "--quiet", "-m", "Synthetic baseline")
+    write_files(root, fixture.get("staged", {}))
+    git("add", "--all")
+    write_files(root, fixture.get("working", {}))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("fixture", type=Path, help="project JSON file containing a base file map")
+    args = parser.parse_args()
+    fixture = json.loads(args.fixture.read_text(encoding="utf-8"))
+    root = Path(tempfile.mkdtemp(prefix="mathbox-project-"))
+    prepare(root, fixture)
+    print(root)
+
+
+if __name__ == "__main__":
+    main()

@@ -10,13 +10,14 @@ research and manuscript review.
   own. [Skill list](#skills)
 - **Math Scout CLI (`math-scout`)** reviews LaTeX manuscripts through Anthropic,
   OpenAI, or both and produces a first-pass referee report. It shares manuscript
-  preparation, five review lanes, and a review directory format with the
+  preparation, five review lanes, receipt assembly and offline verification with the
   Mathbox `referee` skill. [Quick start](#math-scout) · [CLI guide](math-scout/README.md)
 
-These are research workflows and safeguards, not a computer algebra system or
-a replacement for mathematical review.
+Both tools help organize the evidence. Check the underlying mathematics before
+relying on a conclusion.
 
-[Changelog](docs/CHANGELOG.md) · [v3 design](docs/design-v3.md) ·
+[Changelog](docs/CHANGELOG.md) · [Upgrade guide](docs/upgrade.md) ·
+[Design review](docs/revamp.md) · [v3 design](docs/design-v3.md) ·
 [v3 validation](docs/validation-v3.md) ·
 [Referee validation](docs/referee-validation.md) ·
 [Evaluation protocol](evals/README.md)
@@ -28,15 +29,25 @@ a replacement for mathematical review.
 
 ### Math Scout
 
-Use `uvx` to estimate the cost of reviewing a paper. Math Scout requires
-Python 3.11 or newer and credentials for the providers you select.
-[Credential setup](math-scout/README.md#credentials)
+In this checkout, use Python 3.11+ and start by inspecting the review plan
+locally. Run these commands from the repository root with the manuscript path
+relative to `math-scout/`.
 
 ```bash
-uvx math-scout paper.tex --dry-run
+cd math-scout
+uv sync --locked
+uv run math-scout plan path/to/paper.tex
 ```
 
-Remove `--dry-run` to run the review. [Math Scout on PyPI](https://pypi.org/project/math-scout/) ·
+Planning and `verify review/` need no credentials. `estimate paper.tex --remote`
+and `review paper.tex` can send manuscript text to the listed providers.
+Check the [privacy details](math-scout/README.md#privacy) and
+[credential setup](math-scout/README.md#credentials) first.
+
+**Upgrading from Scout 0.7.0** · That release sends text for token counting
+on `--dry-run`. This checkout maps `--dry-run` to offline planning. Use
+`math-scout --help` to check the commands available in your installation.
+[Math Scout on PyPI](https://pypi.org/project/math-scout/) ·
 [Usage and options](math-scout/README.md#usage)
 
 ### Claude Code
@@ -181,11 +192,11 @@ Mathbox does not install SageMath, LaTeX, or other project dependencies.
 |---|---|---|
 | [`research-program`](skills/research-program/) | pursue a substantial goal across distinct routes, continue after failed attempts, or close out a program or phase | automatic |
 | [`research-attempt`](skills/research-attempt/) | pursue one bounded proof, counterexample, reduction, source, or computation route | explicit |
-| [`research-state`](skills/research-state/) | track claim revisions, evidence freshness, dependency impact and ledger handoffs | automatic |
+| [`research-state`](skills/research-state/) | track exact proof inputs, review scope, claim revisions, file impact and ledger handoffs | automatic |
 | [`research-init`](skills/research-init/) | set up or migrate a research repository's agent architecture | explicit |
 | [`research-retrospective`](skills/research-retrospective/) | review a project read-only and choose the next bounded routes | explicit |
 | [`referee`](skills/referee/) | assess an entire manuscript across five review dimensions and reconcile a calibrated referee report | automatic |
-| [`proof-audit`](skills/proof-audit/) | decide whether an existing claim or proof is correct and isolate the exact gap | automatic |
+| [`proof-audit`](skills/proof-audit/) | check a proof, trace a proposed cut or compare a revision and referee reply with the live text | automatic |
 | [`literature-check`](skills/literature-check/) | verify what an external source proves, check a bounded novelty claim, or cache a source locally | automatic |
 | [`computation-audit`](skills/computation-audit/) | design, run, or audit a computation that supports a claim | automatic |
 | [`manuscript-integrate`](skills/manuscript-integrate/) | transfer an already validated result into the authoritative LaTeX manuscript | explicit |
@@ -207,6 +218,8 @@ authorization. See the [routing evaluation protocol](evals/README.md#routing-pro
 
 ### Safeguards
 
+- [Revision review](skills/proof-audit/references/revision.md) checks deleted steps, unchanged uses and reply accuracy. Asking whether to edit leaves the manuscript untouched.
+- [Research handoffs](skills/research-state/references/handoff.md) distinguish individual proof reviews, computation bounds and pending parallel work.
 - [Computation](skills/computation-audit/SKILL.md) supports only its audited assertion and range.
 - [Proof audits](skills/proof-audit/SKILL.md) inspect raw evidence and preserve unresolved gaps.
 - [Proofreading](skills/proofread-math/SKILL.md) changes only conservative local errors.
@@ -224,9 +237,8 @@ host exposes to the authoring agent, never from a requested model, display
 nickname or presumed default. Live files such as status dashboards, registries
 and history indexes carry none. Delegated and reused work keeps its own
 attribution; a synthesis records its author. Referee JSON uses
-`model_assignment.actual_model`. Historical artifacts, imported sources,
-deterministic helper output and ledger schemas are unchanged, and no model
-collector or hook is added. Each skill carries the identical rule in
+`model_assignment.actual_model`. Preserve historical attributions. Deterministic
+helper output and ledger events carry no model authorship. Each skill carries the identical rule in
 `references/attribution.md`.
 
 ### Example prompts
@@ -237,6 +249,7 @@ and `/` in Antigravity as the prefix before the skill name.
 ```text
 $mathbox:research-program Pursue this conjecture through distinct proof and counterexample routes. Preserve the original goal and continue after failed attempts.
 $mathbox:research-state Check which claims depend on Lemma K, which evidence is stale, and what to attack next.
+$mathbox:proof-audit Does the edited lemma justify the unchanged examples and the new reply? Review only.
 $mathbox:research-init Plan a migration of this repository's AGENTS.md and live status; preserve history and inspect ledger pins before editing.
 $mathbox:referee Referee this entire manuscript and reconcile mathematical, notation, claim and exposition findings against the full source.
 ```
@@ -252,6 +265,20 @@ them.
 - [Literature cache](skills/literature-check/references/source-cache.md): authorized, ignored local PDFs/text with metadata and hash checks.
 - [Repository inspector](skills/research-init/SKILL.md): read-only inventory before setup or migration.
 - [Manuscript preparation](skills/referee/references/preparation.md): immutable lexical snapshots and conservative reuse candidates.
+- [Review assembly](skills/referee/references/assembly.md) binds each observation to its scope, checks quotations and produces a verifiable coverage inventory.
+
+To try the goal view from this checkout, create an isolated synthetic project
+and inspect the proof, its finite computation and the pending run.
+
+```bash
+project=$(python3 evals/prepare_project.py evals/fixtures/goal-handoff.json)
+python3 skills/research-state/scripts/research_state.py --root "$project" handoff --goal Z --check
+```
+
+Exit 1 is expected for this example. An unrelated record has gone stale.
+The requested proof still has its original bytes. Only the finite table has
+an independent review. Add `--compact` for JSON or use
+`--json handoff --goal Z` to see the full projection.
 
 ## Repository layout
 

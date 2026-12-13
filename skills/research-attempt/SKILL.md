@@ -1,15 +1,15 @@
 ---
 name: research-attempt
 description: >-
-  Run one bounded, auditable mathematical research route: a proof attempt, reduction, counterexample search, or a computational or source-based attack. Use when the user explicitly asks to attack a research question or invokes this skill. Do not use to audit an existing proof, computation or source alone, or for a sustained multi-route investigation that continues after failed approaches, routine editing, explanation, or an unchanged verification rerun.
+  Run one bounded mathematical route such as a proof attempt, reduction, counterexample search, computational test or source-based attack. Use for a single requested or delegated attempt with a stopping condition. Exclude audits of existing evidence alone, sustained investigations that continue through failed approaches, routine editing, explanation and unchanged verification reruns.
 ---
 
 # Bounded mathematical research attempt
 
 Pursue one route to a durable result, precise obstruction or next implication.
-A bounded package does not end a broader authorized investigation. Continue with
-available `research-program`, or directly if unavailable. Honor existing
-authority. Do not turn the log into a transcript.
+Honor the assigned stopping condition. Return a delegated attempt to its
+coordinator. For a broader investigation continue under the existing
+`research-program` authority, or directly if unavailable. Keep the log concise.
 
 ## Resolve project context
 
@@ -17,10 +17,10 @@ Read applicable instructions and current summary; search large files for the
 target rather than loading them wholesale. Resolve designated paths, or use
 [project-context.md](references/project-context.md); paths are project-relative,
 never skill-relative. Follow history entry points to relevant route indexes.
-Use available `research-state` for brief checks and registered-goal handoffs,
-inspecting relevant contracts, reviews and dependency closure before trusting
-labels. If unavailable, inspect prose evidence directly. Clean bookkeeping is
-not mathematical verification.
+With a registered goal, use available `research-state` for
+`handoff --goal CLAIM --check`. Inspect the relevant contracts, exact review
+targets, proof inputs and route continuation. If unavailable, inspect prose
+evidence directly. Verify the underlying mathematics before trusting labels.
 
 ## Open the route
 
@@ -125,7 +125,8 @@ known continuation remains executable within its stated scope.
 Before saving a durable record, proof, report or authored JSON, follow
 [attribution.md](references/attribution.md).
 
-Exploration may remain scratch work. Create durable records when the route
+Exploration may remain scratch work. Honor read-only requests and assigned
+write scope. When persistence is authorized, create durable records when the route
 produces reusable mathematics, a counterexample, a corrected dependency, a
 material blocker, a convention decision, or a claim-supporting computation.
 
@@ -160,7 +161,11 @@ material blocker, a convention decision, or a claim-supporting computation.
 ## Verify and report
 
 Run the narrowest relevant documented check, then broader checks only when their
-risk trigger applies. Report:
+risk trigger applies. Lead with the same short checkpoint used on resumption
+and in a program. Give the target, changed result and scope, evidence and its
+review, remaining obstruction and next decisive test. Identify what that test
+distinguishes. Carry existing IDs and paths. Keep unknowns explicit.
+Include the following details as needed for a reproducible return.
 
 1. target, route, planned stopping point and actual stopping reason;
 2. attempt outcome, evidence label, route disposition and continuations;

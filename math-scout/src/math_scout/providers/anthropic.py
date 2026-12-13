@@ -6,7 +6,7 @@ from collections.abc import Callable
 from typing import Any
 
 import anthropic
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel
 
 from .base import (
     EFFORT_LEVELS,
@@ -18,7 +18,6 @@ from .base import (
     Provider,
     ProviderAuthenticationError,
     ProviderConnectionError,
-    ProviderEmptyOutputError,
     ProviderError,
     ProviderMissingCredentialsError,
     ProviderModelError,
@@ -27,8 +26,12 @@ from .base import (
     ProviderRefusalError,
     ProviderRequestError,
     ProviderServerError,
+    ProviderStreamError,
     ProviderTimeoutError,
+    input_token_count,
     native_response_metadata,
+    parse_response_text,
+    suppress_sdk_payload_warnings,
 )
 
 _ALL_EFFORTS = frozenset(EFFORT_LEVELS)
@@ -156,6 +159,8 @@ class AnthropicProvider(Provider):
             if exc.status_code >= 500:
                 return ProviderServerError(str(exc), status_code=exc.status_code)
             return ProviderRequestError(str(exc))
+        if isinstance(exc, anthropic.APIError):
+            return ProviderRequestError(str(exc))
         return exc
 
     def _invoke(self, fn: Callable[[], Any]) -> Any:
@@ -168,7 +173,7 @@ class AnthropicProvider(Provider):
             raise normalized from exc
 
     @staticmethod
-    def _system(request: GenerationRequest) -> list[dict[str, Any]]:
+    def _blocks(request: GenerationRequest, role: str) -> list[dict[str, Any]]:
         return [
             {
                 "type": "text",
@@ -176,15 +181,16 @@ class AnthropicProvider(Provider):
                 **({"cache_control": {"type": "ephemeral"}} if block.cacheable else {}),
             }
             for block in request.blocks
-            if block.role == "system"
+            if block.role == role
         ]
 
-    @staticmethod
-    def _messages(request: GenerationRequest) -> list[dict[str, Any]]:
-        content = [
-            {"type": "text", "text": block.text} for block in request.blocks if block.role == "user"
-        ]
-        return [{"role": "user", "content": content}]
+    @classmethod
+    def _system(cls, request: GenerationRequest) -> list[dict[str, Any]]:
+        return cls._blocks(request, "system")
+
+    @classmethod
+    def _messages(cls, request: GenerationRequest) -> list[dict[str, Any]]:
+        return [{"role": "user", "content": cls._blocks(request, "user")}]
 
     @staticmethod
     def _output_format(schema: type[BaseModel]) -> dict[str, Any]:
@@ -211,88 +217,103 @@ class AnthropicProvider(Provider):
         }
 
     def preflight(self, model: str) -> None:
-        self._invoke(
+        response = self._invoke(
             lambda: self.client.messages.count_tokens(
                 model=model,
                 messages=[{"role": "user", "content": "ping"}],
             )
         )
+        input_token_count(response)
 
     def generate(self, request: GenerationRequest) -> GenerationResult:
-        def call():
-            with self.client.messages.stream(**self._generation_kwargs(request)) as stream:
-                # The SDK copies only the usage fields it knows from message_delta into
-                # the final message, so collect the rest here. Delta counts are totals.
-                delta_usage: dict[str, Any] = {}
-                for event in stream:
-                    if event.type == "message_delta":
-                        delta_usage.update(
-                            (name, value)
-                            for name, value in event.usage.to_dict(mode="json").items()
-                            if value is not None
-                        )
-                return stream.get_final_message(), delta_usage, stream.request_id
+        # The SDK copies only known fields from message_delta to the message.
+        # Preserve future usage fields too. Delta counts are totals.
+        delta_usage: dict[str, Any] = {}
 
-        response, delta_usage, request_id = self._invoke(call)
-        metadata = native_response_metadata(response, request_id=request_id)
-        if delta_usage:
-            metadata["usage"] = {**metadata.get("usage", {}), **delta_usage}
+        def capture(message, request_id):
+            metadata = native_response_metadata(message, request_id=request_id)
+            if message is None:
+                return None, metadata
+            if delta_usage:
+                metadata["usage"] = {**(metadata.get("usage") or {}), **delta_usage}
+            text = "".join(
+                block.text
+                for block in getattr(message, "content", None) or []
+                if getattr(block, "type", None) == "text"
+                and isinstance(getattr(block, "text", None), str)
+            )
+            return text or None, metadata
+
+        def call():
+            with (
+                suppress_sdk_payload_warnings(),
+                self.client.messages.stream(**self._generation_kwargs(request)) as stream,
+            ):
+                started = False
+                try:
+                    for event in stream:
+                        if event.type == "message_start":
+                            started = True
+                        elif event.type == "message_delta":
+                            delta_usage.update(
+                                (name, value)
+                                for name, value in event.usage.to_dict(mode="json").items()
+                                if value is not None
+                            )
+                        elif event.type == "message_stop":
+                            return event.message, stream.request_id
+                    # get_final_message can return an unfinished snapshot at EOF.
+                    if started:
+                        raise RuntimeError("Missing message_stop")
+                    return stream.get_final_message(), stream.request_id
+                except Exception as exc:
+                    message = stream.current_message_snapshot if started else None
+                    text, metadata = capture(message, stream.request_id)
+                    raise ProviderStreamError(
+                        "Anthropic stream ended without a final message.",
+                        response_metadata=metadata,
+                        raw_text=text,
+                    ) from exc
+
+        response, request_id = self._invoke(call)
+        text, metadata = capture(response, request_id)
         stop_reason = getattr(response, "stop_reason", None)
         if stop_reason == "refusal":
-            raise ProviderRefusalError("Anthropic refused the request.", response_metadata=metadata)
+            raise ProviderRefusalError(
+                "Anthropic refused the request.", response_metadata=metadata, raw_text=text
+            )
         truncated = stop_reason == "max_tokens"
-        texts = [
-            block.text
-            for block in getattr(response, "content", [])
-            if getattr(block, "type", None) == "text"
-        ]
-        text = "".join(texts) or None
-        parsed = None
-        if not truncated and request.output_schema is not None and text is not None:
-            try:
-                parsed = request.output_schema.model_validate_json(text)
-            except ValidationError as exc:
-                raise ProviderEmptyOutputError(
-                    "Anthropic returned structured output that does not match the schema.",
-                    response_metadata=metadata,
-                    raw_text=text,
-                ) from exc
-        if not truncated and request.output_schema is not None and parsed is None:
-            raise ProviderEmptyOutputError(
-                "Anthropic returned no parsed structured output.", response_metadata=metadata
-            )
-        if not truncated and request.output_schema is None and text is None:
-            raise ProviderEmptyOutputError(
-                "Anthropic returned no text output.", response_metadata=metadata
-            )
-        usage = getattr(response, "usage", None)
-        normalized_usage = None
-        if usage is not None:
-            normalized_usage = GenerationUsage(
-                input_tokens=getattr(usage, "input_tokens", None),
-                output_tokens=getattr(usage, "output_tokens", None),
-                cached_input_tokens=getattr(usage, "cache_read_input_tokens", None),
-                cache_write_input_tokens=getattr(usage, "cache_creation_input_tokens", None),
+        if not truncated and stop_reason not in ("end_turn", "stop_sequence"):
+            raise ProviderRequestError(
+                "Anthropic message did not complete.", response_metadata=metadata, raw_text=text
             )
         return GenerationResult(
-            parsed=parsed,
+            parsed=None if truncated else parse_response_text(request, text, metadata),
             text=text,
             completed=not truncated,
             truncated=truncated,
-            usage=normalized_usage,
+            usage=self.usage(metadata),
             response_metadata=metadata,
         )
 
+    @staticmethod
+    def usage(metadata: dict[str, Any]) -> GenerationUsage | None:
+        usage = metadata.get("usage")
+        if not isinstance(usage, dict):
+            return None
+        return GenerationUsage.from_counts(
+            usage.get("input_tokens"),
+            usage.get("output_tokens"),
+            usage.get("cache_read_input_tokens"),
+            usage.get("cache_creation_input_tokens"),
+            includes_cache=False,
+        )
+
     def count_tokens(self, request: GenerationRequest) -> int:
-        kwargs: dict[str, Any] = {
-            "model": request.model.model,
-            "system": self._system(request),
-            "messages": self._messages(request),
-        }
-        if request.output_schema is not None:
-            kwargs["output_config"] = {"format": self._output_format(request.output_schema)}
+        kwargs = self._generation_kwargs(request)
+        del kwargs["max_tokens"]
         response = self._invoke(lambda: self.client.messages.count_tokens(**kwargs))
-        return response.input_tokens
+        return input_token_count(response)
 
     @classmethod
     def pricing(cls, model: str) -> Pricing | None:

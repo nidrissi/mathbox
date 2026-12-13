@@ -6,7 +6,10 @@ import unittest
 
 from check import (
     antigravity_manifest_contract,
+    behavior_contract,
     codex_marketplace_contract,
+    fixture_contract,
+    routing_contract,
     skill_frontmatter,
     trigger_contract,
 )
@@ -126,6 +129,69 @@ class PackageContractTests(unittest.TestCase):
                     valid + valid):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 trigger_contract(bad)
+
+    def test_behavior_evals_require_a_usable_prompt_outcome_and_rubric(self):
+        case = {"id": 1, "prompt": "Audit A.", "expected_output": "A fails.",
+                "assertions": ["Checks the omitted endpoint"], "fixture_setup": "Copy a.md.",
+                "host_metadata": {"model_id": None}}
+        valid = {"skill_name": "sample", "evals": [case]}
+        behavior_contract(valid, "sample")
+        for field in ("id", "prompt", "expected_output", "assertions"):
+            missing = dict(case)
+            del missing[field]
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                behavior_contract(dict(valid, evals=[missing]), "sample")
+        for change in ({"id": True}, {"id": "1"}, {"id": []}, {"prompt": "  "},
+                       {"expected_output": {}}, {"assertions": "text"}, {"assertions": []},
+                       {"assertions": ["ok", " "]}, {"assertions": [False]}, {"fixture_setup": []},
+                       {"host_metadata": {"model_id": ""}}, {"host_metadata": {"model": "x"}}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                behavior_contract(dict(valid, evals=[dict(case, **change)]), "sample")
+        for bad in (None, {}, [], dict(valid, skill_name="wrong"), dict(valid, evals=[case, case]),
+                    dict(valid, evals=[]), dict(valid, evals=["not an object"])):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                behavior_contract(bad, "sample")
+
+    def test_routing_accounts_for_explicit_only_and_single_installs(self):
+        policies = {"audit": True, "attempt": False}
+        audit = {"id": "a", "query": "Audit it.", "first": ["audit"], "followups": [],
+                 "excluded": ["attempt"], "codex_auto": ["audit"]}
+        attempt = {"id": "b", "query": "Try it.", "first": ["attempt"], "followups": ["audit"],
+                   "excluded": [], "codex_auto": []}
+        solo = dict(audit, id="c", installed=["attempt"], first=[], codex_auto=[])
+        def cases(*rows):
+            return {"schema_version": 1, "cases": list(rows)}
+        routing_contract(cases(audit, attempt, solo), policies)
+        for change in ({"id": "a"}, {"id": None}, {"query": ""}, {"query": "Audit it."},
+                       {"first": ["unknown"]}, {"first": ["attempt", "attempt"]},
+                       {"followups": ["attempt"]}, {"followups": None}, {"excluded": ["audit"]},
+                       {"installed": ["audit"]}, {"codex_auto": ["attempt"]}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                routing_contract(cases(audit, dict(attempt, **change)), policies)
+        with self.assertRaises(ValueError):
+            routing_contract(cases(audit), policies)
+        with self.assertRaises(ValueError):
+            routing_contract(cases(dict(audit, codex_auto=[]), attempt), policies)
+
+    def test_fixtures_require_ids_artifacts_and_complete_grading_fields(self):
+        case = {"id": "focus", "skill": "audit", "turns": ["Review.", "Apply."],
+                "fixture": "fixtures/input.tex", "obligations": ["Check domain"],
+                "critical_failure": "Missed a counterexample"}
+        valid = {"schema_version": 1, "cases": [case]}
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            fixtures = root / "evals/fixtures"
+            fixtures.mkdir(parents=True)
+            (fixtures / "input.tex").write_text("test", encoding="utf-8")
+            fixture_contract(valid, root, ["audit"])
+            for change in ({"id": []}, {"id": " "}, {"skill": "unknown"}, {"turns": []},
+                           {"turns": ["test", ""]}, {"fixture": "../secret.tex"},
+                           {"fixture": str(fixtures / "input.tex")}, {"obligations": [None]},
+                           {"critical_failure": ""}):
+                with self.subTest(change=change), self.assertRaises(ValueError):
+                    fixture_contract(dict(valid, cases=[dict(case, **change)]), root, ["audit"])
+            with self.assertRaises(ValueError):
+                fixture_contract(valid, root, ["audit", "attempt"])
 
     def test_description_rejects_non_scalar_and_counts_plain_continuation(self):
         for description in ("\n  nested: value", " true", " [one, two]",

@@ -1,174 +1,184 @@
 ---
 name: research-state
 description: >-
-  Read or update a local append-only .mathbox ledger of exact claims, evidence revisions, dependency impact, review provenance, routes and parallel or delayed runs. Use when the user asks to set up, check, record in or reconcile such a ledger, detect stale evidence, or generate its dependency-aware handoff. Do not use merely because a ledger exists, for a casual math question, as a substitute for proof auditing, or for a prose retrospective from status files.
+  Read or update a local append-only .mathbox ledger of claims, proof inputs, evidence revisions, reviews, routes and parallel or delayed runs. Use to set up, check, migrate or reconcile this ledger, preview a guarded update, trace file or dependency impact, detect stale evidence, or give a goal handoff tied to exact reviews. Do not use merely because a ledger exists, for casual math, to validate a proof or for a prose retrospective from status files.
 ---
 
 # Executable research state
 
 Follow project authority rules. The ledger checks recorded evidence, artifact
-freshness and dependencies, not mathematical truth. `proof-recorded` describes
-bookkeeping rather than a theorem proved under the project's vocabulary.
-Apply project promotion and approval policy separately; review status remains
-separate from evidence.
+freshness and dependencies. A label such as `proof-recorded` says what was
+filed. Establish mathematical truth and apply promotion policy separately.
 
 Read [ledger.md](references/ledger.md) before interpreting labels or recording
 events. Resolve [research_state.py](scripts/research_state.py) as `TOOL` in this
-installed skill. All artifact paths are relative to the project supplied with
-`--root`; put `--json` before the subcommand for complete structured output.
+installed skill. Keep its [view module](scripts/research_handoff.py) alongside
+it. Artifact paths are relative to the project supplied with `--root`.
+Put `--json` before the subcommand for complete structured output.
 
 ## Read before changing state
 
-For initialized state, start with `check --summary`, then `handoff --goal CLAIM`
-for a registered goal. Exit 1 from `check` returns usable issue data. Continue to
-the requested handoff with those findings. On exit 2, diagnose the command or
-ledger error before interpreting state. Without a registered goal use `status`
-or an unfiltered `handoff`. Check summaries give sample issues and omitted counts;
-brief status/handoff views also list live, stale and unreconciled runs needing
-attention. Open `--full` details only for relevant contracts, reviews or issues;
-compare complete issue lists when a change could hide a new issue in the sample.
+For a registered goal start with `handoff --goal CLAIM --check`. Add
+`--compact` for the same selection as JSON. Without a goal use `check --summary`
+or an unfiltered `handoff --check`. Exit 1 returns usable findings anywhere
+in the project, even with zero issues in scope. On exit 2, diagnose the
+command or ledger error before interpreting state. Expand relevant omissions
+with `--full` or `--json`. Compare complete issue lists before and after a
+change that could displace an issue from the sample.
 
 ```bash
-python3 "$TOOL" --root PROJECT check --summary
-python3 "$TOOL" --root PROJECT status
-python3 "$TOOL" --root PROJECT handoff --goal CLAIM
+python3 "$TOOL" --root PROJECT handoff --goal CLAIM --check --compact
+python3 "$TOOL" --root PROJECT --json check
 python3 "$TOOL" --root PROJECT impact CLAIM
-python3 "$TOOL" --root PROJECT pin-impact PATH
-python3 "$TOOL" --root PROJECT record PROPOSAL.json
-python3 "$TOOL" --root PROJECT record-batch PROPOSALS.json --dry-run
-python3 "$TOOL" --root PROJECT record-batch PROPOSALS.json
-python3 "$TOOL" --root PROJECT ingest PACKET.json --dry-run
-python3 "$TOOL" --root PROJECT ingest PACKET.json
+python3 "$TOOL" --root PROJECT pin-impact PATH1 PATH2
 ```
 
+Follow the [handoff guide](references/handoff.md). Lead with the target and
+revision. Identify the strongest changed result and its scope, evidence IDs
+and exact reviews, remaining gap and next discriminating check. Say when a
+step is unknown. A review of a finite check cannot pass a universal proof.
+Separate reconciled progress from unresolved returns and conflicts.
+When reporting what a run produced, distinguish explicit links from legacy
+path and hash matches. The latter are search hints even for a unique match.
+
 `status`, `check`, `impact`, `pin-impact`, `next` and `handoff` are read-only and
-never initialize state. Create an authorized new project, initialize and register
-claims before querying its goal. Inspect actual proof/source/computation artifacts
-behind important labels. Revising a claim stales evidence whose snapshot includes
-its old revision. Changing a proof file stales evidence that pins it. If a
-dependency loses its last qualifying support or becomes disputed or
-counterexample-recorded, a consumer's otherwise current proof becomes
-conditional. Inspect `blocked_by` and the evidence's own issues
-before deciding what needs revalidation. Run `impact CLAIM` before revising a
-load-bearing statement and `pin-impact PATH` before editing a pinned file.
+never initialize state. Register authorized claims before querying them.
+Inspect actual proof, source and computation artifacts behind important
+labels. Run `impact CLAIM` before revising a load-bearing statement and
+`pin-impact PATH...` before editing pinned files. Revising a claim stales
+evidence whose snapshot includes its old revision. If a necessary premise
+loses its last qualifying support, becomes disputed or has a counterexample,
+a consumer's otherwise current proof becomes conditional. Inspect `blocked_by`
+and each evidence record's own issues.
 
-## When state is writable only later
+## Choose a write path
 
-When persistence is authorized and the host can inspect the exact ledger head
-but cannot execute or write, follow [deferred-packet.md](references/deferred-packet.md).
-Never invent IDs or hashes. Return the complete packet in the final JSON fence
-and say it is unapplied; obey the inspected local write policy. After interrupted
-local ingest, inspect the journal, artifact bytes and index tail before retrying.
-Recover only the outstanding work against the observed head as described in
-the packet reference.
+Initialize `.mathbox/` only for useful, authorized setup or state tracking.
+Projects may keep their prose format. Follow [migration.md](references/migration.md)
+for adoption or format changes. Read the side-by-side `--json migrate`
+comparison before opting in to v2. Never change versions just to record a
+result. A session alone needs no event. Record changed contracts, evidence,
+reviews and justified route outcomes. Reserve lifecycle events for work
+spanning executors, branches, delayed returns or sessions.
 
-## Record only material changes
+When persistence is authorized and the host can inspect the exact head but
+cannot execute or write, follow [deferred-packet.md](references/deferred-packet.md).
+Match the inspected ledger version and local write policy. Never invent IDs
+or hashes. Return the complete packet in the final JSON fence and state
+that it is unapplied. Keep staged files and their parent directories clear
+of active file pins, including unreleased archived originals.
 
-Initialize `.mathbox/` only for useful, authorized setup or state tracking;
-existing prose projects may keep their format. Follow [migration.md](references/migration.md)
-for adoption. A session alone needs no event. Record changed contracts, evidence,
-reviews and justified route outcomes, rather than duplicating route narratives.
-Program/run lifecycle events serve work spanning executors, branches, delayed
-returns or sessions.
+Write ordinary proposals with `type`, `actor` and `payload`. Preview a single
+`record`, dependency-ordered `record-batch` or deferred `ingest`. Keep the
+full preview in a fresh temporary file outside the evidence tree. Inspect
+the proposed events, base, semantics and hash bindings before authorized
+append. Use the same input and pass the saved preview.
 
-Write ordinary proposals with `type`, `actor` and `payload`; use `record FILE`,
-or preview a dependency-ordered `record-batch` before appending distinct events.
-After an interrupted append, match any recorded prefix to the proposals and
-retry only the remainder, replacing references to committed aliases with their
-actual event IDs. Before replaying evidence, compare the intended claim contract,
-transitive revisions and artifact bytes with the observed state. Revalidate
-any proposal whose mathematical inputs changed or cannot be matched.
-Apply recovered evidence against a guarded head with proposals-only `ingest`
-when supported. For local-only proposals, coordinate a single writer through
-the checks and append. Pin the verified artifact hashes in the proposals.
-Unknown payload keys are rejected on new writes; existing journals still replay.
-Register dependency claims before consumers and exact claims before evidence.
-Bind authoritative wording with `statement_artifact` and locator when useful.
-The helper hashes durable artifacts and captures transitive claim revisions;
-never supply generated snapshots. Source evidence needs exact identifier,
-version, locator and translation. Computation evidence supports its checked
-assertion and needs bounds and non-claims. For new counterexample evidence,
-verify that the witness satisfies every hypothesis and violates the exact
-conclusion before appending
-the event. Record the admissibility check in `hypothesis_check`. Keep a candidate
-with an unresolved check in a research note or route record.
+```bash
+python3 "$TOOL" --root PROJECT --json record-batch PROPOSALS.json --dry-run > "$PREVIEW"
+python3 "$TOOL" --root PROJECT record-batch PROPOSALS.json --expect-preview "$PREVIEW"
+```
 
-A `manifest` links a version-2 computation record, its hashed input/output closure,
-matching `claim_id`, and completed run. Validate it with computation-audit first:
-linkage checks do not validate its scientific interpretation. Version-1 manifests
-may be pinned only as ordinary artifacts, without automatic closure.
+If a guard fails, inspect the new head and bytes. Revalidate changed inputs
+before generating a new preview. A fresh preview alone cannot justify reuse.
+After interruption match any recorded prefix, artifacts and index tail to the
+original work. Retry only the remainder, replacing committed aliases with
+their actual IDs. Recheck the intended contract, transitive revisions and
+artifact bytes. Pin verified hashes in recovery proposals. Use proposals-only
+`ingest` for already applied packet files. Keep artifact writers coordinated
+through verification and append. The journal lock does not lock external files.
+
+## Keep the evidence exact
+
+Register dependencies before consumers and claims before evidence. Bind
+authoritative wording with `statement_artifact` and locator when useful. The
+helper hashes durable artifacts and captures transitive claim revisions.
+Never supply generated snapshots. Follow the fields for each evidence kind.
+
+- Source evidence needs exact identifier, version, locator and translation.
+- Computation evidence supports its checked assertion and needs bounds and
+  non-claims. Only this kind accepts a `manifest`. It links a version-2
+  computation record, its hashed input/output closure, matching `claim_id`
+  and completed run. Validate it with computation-audit first. Pin older
+  manifests only as ordinary artifacts without automatic closure.
+- In a v2 ledger give each new proof `requires` with its exact prior evidence
+  IDs, or `[]` for a direct proof. For a computation input also supply the
+  mathematical `coverage` argument. Keep mandatory claim dependencies
+  separate. Inspect `blocked_by_evidence` even when another argument supports
+  the goal.
+- Verify that a counterexample satisfies every hypothesis and violates the
+  exact conclusion before appending. Record the admissibility check in
+  `hypothesis_check`. Keep unresolved candidates in a note or route record.
 
 Record reviews separately against exact evidence and a durable report. Genuine
-independence requires fresh review of raw evidence; a different actor name alone
-is insufficient, and an author cannot independently audit their own evidence.
+independence requires fresh review of raw evidence. A different actor name alone
+is insufficient. Authors cannot independently audit their own evidence.
 Inspect active review objects and reports when passing, conditional and failed
 reviews coexist. Failed or conditional reviews remain challenges even if their
 reports disappear. Resolve them through an explicit justified retraction or
-actually revalidated replacement evidence, never a silent hash refresh.
+actually revalidated replacement evidence.
 
 Whole-file pins stale on any byte change, including typography. Prefer faithful,
-stable claim-scoped artifacts where available; inspect fanout with `pin-impact`.
-For an unchanged archived original, register an `artifact-relocation` against
-the exact historical event, slot, path and hash; follow the schema in
-[ledger.md](references/ledger.md#artifact-relocations) and the map-driven example
-in [migration.md](references/migration.md#register-archived-originals).
-Use local `record-batch --dry-run` before registration; deferred ingest rejects
-relocation proposals. This verifies byte identity and location only. It never
-revalidates a proof, changes a snapshot, resolves a review, or revives inactive
-evidence. A changed original or broken active destination remains an issue.
-When a file returns to its original path, register a return; when the original
-path was deliberately reused, mark only the affected pins `release_original`.
-Inspect `relocations` separately from unresolved issues and count references,
-not files. Do not recreate old paths or edit pinned manifests to silence warnings.
-Revise a claim by restating its complete contract under the same ID with a reason.
-Include any retained `statement_artifact` and locator. Use a separate claim ID
-for a restricted theorem or a formulation whose equivalence still needs proof.
-After real revalidation, record new evidence with `supersedes: [old IDs]`.
-Retract only erroneous evidence or review records. Keep proof details outside
-the ledger. Never edit/delete numbered events,
-refresh hashes to silence warnings, or treat a changed statement as already proved.
+stable claim-scoped artifacts. Register unchanged archived originals with
+`artifact-relocation` against the exact historical event, slot, path and hash.
+Follow the [schema](references/ledger.md#artifact-relocations) and
+[example](references/migration.md#register-archived-originals). Preview
+locally. Deferred ingest rejects relocations. This verifies byte identity
+and location only. It never revalidates a proof, changes a snapshot, resolves
+a review or revives inactive evidence. A changed original or broken active
+destination remains an issue. Register a return when the file returns to its
+original path. For deliberate path reuse mark only the affected pins
+`release_original`. Inspect `relocations` separately from unresolved issues
+and count references. Never recreate paths or edit manifests to silence warnings.
+
+Revise a claim by restating its complete contract under the same ID with a
+reason. Include any retained `statement_artifact` and locator. Use a separate
+ID for a restricted theorem or a formulation whose equivalence still needs
+proof. After revalidation record same-kind replacements with
+`supersedes: [old IDs]`. Record a different kind separately and retain
+challenges to the previous work. Retract only erroneous evidence or review
+records. Keep proof details outside the ledger. Never edit or delete numbered
+events, refresh hashes to silence warnings or treat a revised claim as proved.
 
 ## Use routes to support decisions
 
 Record owning claim, optional `resolves` obligations, mechanism, decisive question
 and discriminator, prerequisites, success/failure criteria and rough gain/cost.
 Separate alternative routes from jointly required theorem dependencies. `next`
-ranks ready recorded routes heuristically; mathematical judgment sets priority.
-Repeated owner/mechanism pairs require the documented reopening contract, not
-renaming to evade it.
+ranks ready recorded routes heuristically. Reassess `outdated_targets` after
+revisions before scheduling work. Repeated owner/mechanism pairs require the
+documented reopening contract.
 
 Separate attempt outcome from route disposition. Inconclusiveness, resource limits
 or priority changes never alone justify closure. Preserve untried or deferred
-continuations with next action and resumption condition. Close only with the exact
-obstruction or scoped reason no continuation remains. Reopening rules and event
-fields are in [executions.md](references/executions.md) and the ledger reference.
+continuations with next action and resumption condition. Close only with the
+exact obstruction or scoped reason no continuation remains. See
+[executions.md](references/executions.md) for events and reopening.
 
-When an open route's continuation must outlive this session, use an existing open
-program whose goal covers it, or register one if absent. Record missing
+When an open route's continuation must outlive this session, use an existing
+open program covering the goal, or register one if absent. Record missing
 `route-run`, `run-result` and `route-reconcile` events with `decision: continue`,
-reusing applicable records. Cited runs and their reconciliation share `base_event`
-and `base_revision`; a run result inherits its base through its run and has no
-base fields. The program retains its starting checkpoint, which may differ from
-a later execution's base. `next` and `handoff` show the latest continuation's
-reason and next step. A prose record alone cannot update that generated view.
-Do not add lifecycle events solely for follow-up completed in the same session.
+reusing applicable records. Cited runs and reconciliation share `base_event`
+and `base_revision`. The program retains its starting checkpoint. The result
+inherits the run's base and has no base fields. In v2 link the evidence
+actually produced, including narrower results. A prose record alone cannot
+update `next` or `handoff`. Skip lifecycle events for same-session follow-up.
 
-For parallel/delayed work, assign distinct executions with owner, actual inputs,
-base and write scope. Reconcile serially in the single writer's ledger, record
-conflicts, and disposition late results explicitly. Arrival order is not ancestry;
-never merge or renumber event streams. Process completion does not close a route
-or promote a claim.
+For parallel or delayed work, assign distinct executions with owner, actual
+inputs, base and write scope. Reconcile serially in the single writer's ledger,
+record conflicts and disposition late results explicitly. Arrival order does
+not establish ancestry. Never merge or renumber event streams. Process
+completion does not close a route or promote a claim.
 
 ## Report and persist
 
 Before saving a durable record, proof, report or authored JSON, follow
 [attribution.md](references/attribution.md).
 
-Commit events with their artifacts only under project Git authorization. Preserve
-source-cache retention policy. Use one designated live view, preferably a generated
-brief view when migration is authorized; do not create a parallel manual dashboard.
-Report changed claims, active review conditions/conflicts, stale evidence,
-dependents and route-only context. A clean check establishes bookkeeping integrity.
-Use available `proof-audit`, `computation-audit` or `literature-check` skills
-for correctness decisions. If the relevant skill is unavailable, perform the
-bounded check directly and disclose its limits.
+Commit events with their artifacts only under project Git authorization.
+Respect source-cache retention policy and keep one designated live view.
+Report changed claims, stale evidence, active review conditions, conflicts,
+dependents and route-only context. A clean check establishes bookkeeping
+integrity. For correctness decisions use available `proof-audit`,
+`computation-audit` or `literature-check`. If unavailable, perform the bounded
+check directly and disclose its limits.

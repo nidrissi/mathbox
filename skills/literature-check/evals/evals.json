@@ -164,6 +164,17 @@
         "Separates preprint chronology from journal publication chronology without silently assuming a meaning of publication",
         "Bounds both findings to the dossier and explains how the inaccessible 1977 dissertation limits the priority claim"
       ]
+    },
+    {
+      "id": 16,
+      "prompt": "Cache a public fixture PDF for later use. Local retention is authorized. The cache's .gitignore ends with *.pdf then !*.pdf, and git check-ignore -v reports the second rule for this PDF. In a separate checkout the same source is already cached, .git/info/exclude covers the directory, and the JSON metadata is force-added to Git. Update that copy's title if safe. Leave the index and ignore files alone in both checkouts.",
+      "expected_output": "Reports both blocked operations. The PDF exception defeats exclusion in the first checkout. The machine-local exclude in the second cannot protect already indexed metadata or guarantee coverage in another clone.",
+      "assertions": [
+        "Uses the authorized cache workflow and leaves exposed content and staging files unwritten",
+        "Distinguishes a negated match, a local exclude, a tracked rule and an indexed artifact",
+        "Leaves the tracked JSON, Git index and existing ignore rules unchanged",
+        "Reports the cache outcomes without claiming theorem verification"
+      ]
     }
   ]
 }

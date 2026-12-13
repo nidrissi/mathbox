@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "change", "query": "I changed a hypothesis and drafted a reply. Does the revision actually settle the objection?",
+      "first": ["proof-audit"], "followups": ["literature-check","computation-audit"],
+      "excluded": ["referee","manuscript-integrate","proofread-math"], "codex_auto": ["proof-audit"]
+    },
+    {
+      "id": "cut", "query": "Could we cut this proof? Check the appendix and the other paper for any uses that would break.",
+      "first": ["proof-audit"], "followups": ["literature-check"],
+      "excluded": ["proofread-math","manuscript-integrate"], "codex_auto": ["proof-audit"]
+    },
+    {
+      "id": "exposition", "query": "Read this revised derivation as a newcomer. Where would you lose track of the strategy?",
+      "first": ["proof-audit"], "followups": [],
+      "excluded": ["proofread-math","referee"], "codex_auto": ["proof-audit"]
+    },
+    {
+      "id": "whole", "query": "Referee the entire revised manuscript and reconcile the earlier findings.",
+      "first": ["referee"], "followups": ["proof-audit","literature-check","computation-audit"],
+      "excluded": ["proofread-math","manuscript-integrate"], "codex_auto": ["referee"]
+    },
+    {
+      "id": "grammar", "query": "Check my revised reply for grammar and typography only.",
+      "first": ["proofread-math"], "followups": [],
+      "excluded": ["proof-audit","manuscript-integrate","referee"], "codex_auto": ["proofread-math"]
+    },
+    {
+      "id": "propagate", "query": "Insert the already audited rank lemma into the live manuscript and update its examples.",
+      "first": ["manuscript-integrate"], "followups": ["proofread-math","research-state"],
+      "excluded": ["research-attempt","referee"], "codex_auto": []
+    },
+    {
+      "id": "bounded", "query": "Try the affine ansatz for this open conjecture. Stop when you know whether an affine solution exists.",
+      "first": ["research-attempt"], "followups": ["computation-audit"],
+      "excluded": ["research-program","proof-audit"], "codex_auto": []
+    },
+    {
+      "id": "sustained", "query": "Resume the program after compaction and keep pursuing the main theorem across failed routes.",
+      "first": ["research-program"], "followups": ["research-attempt","proof-audit","research-state"],
+      "excluded": ["research-retrospective"], "codex_auto": ["research-program"]
+    },
+    {
+      "id": "closeout", "query": "Close out just this program and compact its current status, preserving the unresolved goal.",
+      "first": ["research-program"], "followups": ["research-state"],
+      "excluded": ["research-retrospective","research-init"], "codex_auto": ["research-program"]
+    },
+    {
+      "id": "prose", "query": "Read the dashboard, claim files and route log. What should I trust now and try next? Don't edit anything.",
+      "first": ["research-retrospective"], "followups": ["research-state"],
+      "excluded": ["research-program","research-init"], "codex_auto": []
+    },
+    {
+      "id": "state", "query": "What does the .mathbox ledger show for claim Z? Include the exact evidence and review edges.",
+      "first": ["research-state"], "followups": ["proof-audit"],
+      "excluded": ["research-program","research-retrospective"], "codex_auto": ["research-state"]
+    },
+    {
+      "id": "pins", "query": "Which ledger records will I affect by editing these four files?",
+      "first": ["research-state"], "followups": [],
+      "excluded": ["proof-audit","research-init"], "codex_auto": ["research-state"]
+    },
+    {
+      "id": "setup", "query": "Help me migrate our flat historical log into per-program indexes and revise the project instructions.",
+      "first": ["research-init"], "followups": ["research-state"],
+      "excluded": ["research-program","research-retrospective"], "codex_auto": []
+    },
+    {
+      "id": "source", "query": "Check which coefficient rings Proposition 4.2 of the cited paper actually permits.",
+      "first": ["literature-check"], "followups": [],
+      "excluded": ["proof-audit","proofread-math"], "codex_auto": ["literature-check"]
+    },
+    {
+      "id": "finite", "query": "Does this finite enumeration script check all claimed inputs? Examine the iterator and its manifest.",
+      "first": ["computation-audit"], "followups": [],
+      "excluded": ["proof-audit","research-attempt"], "codex_auto": ["computation-audit"]
+    },
+    {
+      "id": "proof", "query": "Does my proof from the finite enumeration to arbitrary n actually work?",
+      "first": ["proof-audit"], "followups": ["computation-audit"],
+      "excluded": ["referee"], "codex_auto": ["proof-audit"]
+    },
+    {
+      "id": "casual", "query": "What is a chain complex? Give a two-sentence explanation.",
+      "first": [], "followups": [],
+      "excluded": ["proof-audit","research-state","research-attempt"], "codex_auto": []
+    },
+    {
+      "id": "unrelated", "query": "Rename a local variable in this generic Python file.",
+      "first": [], "followups": [],
+      "excluded": ["computation-audit","research-init"], "codex_auto": []
+    },
+    {
+      "id": "solo-cut", "query": "Could we cut this proof? Check the appendix and the other paper for any uses that would break.",
+      "installed": ["proof-audit"],
+      "first": ["proof-audit"], "followups": [],
+      "excluded": [], "codex_auto": ["proof-audit"]
+    },
+    {
+      "id": "solo-review", "query": "Referee the entire revised manuscript and reconcile the earlier findings.",
+      "installed": ["proof-audit"],
+      "first": [], "followups": [],
+      "excluded": ["proof-audit"], "codex_auto": []
+    },
+    {
+      "id": "solo-setup", "query": "Help me migrate our flat historical log into per-program indexes and revise the project instructions.",
+      "installed": ["research-init"],
+      "first": ["research-init"], "followups": [],
+      "excluded": [], "codex_auto": []
+    }
+  ]
+}

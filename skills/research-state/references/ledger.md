@@ -1,7 +1,13 @@
 # Ledger format and commands
 
 The journal is `.mathbox/events/000001.json`, etc., with schema version 1 in
-`.mathbox/config.json`. Keep it in project version control. Events form a hash
+`.mathbox/config.json`. Both projections use this journal schema. `init` keeps
+`recorded-evidence-v1` for compatibility. Helper 2.0 adds an
+[explicit changeover to recorded-evidence-v2](migration.md#enable-proof-specific-inputs)
+for individual proof inputs and run output links. Read `semantics` and `base`
+from `--json status` before preparing writes.
+
+Keep the journal in project version control. Events form a hash
 chain, have UTC timestamps and actor attribution, and are written atomically
 under an exclusive writer lock. Hash chaining detects accidental corruption; it
 is not authentication against someone who can rewrite the whole journal. Git
@@ -21,13 +27,14 @@ Here `TOOL` means the resolved path to this skill's `scripts/research_state.py`.
 ```bash
 python3 "$TOOL" --root /path/to/project init
 python3 "$TOOL" --root /path/to/project record claim.json
-python3 "$TOOL" --root /path/to/project record evidence.json
+python3 "$TOOL" --root /path/to/project --json record evidence.json --dry-run > preview.json
+python3 "$TOOL" --root /path/to/project record evidence.json --expect-preview preview.json
 python3 "$TOOL" --root /path/to/project check --summary
 python3 "$TOOL" --root /path/to/project status
 python3 "$TOOL" --root /path/to/project impact C_MAIN
 python3 "$TOOL" --root /path/to/project next --goal C_MAIN
-python3 "$TOOL" --root /path/to/project handoff --goal C_MAIN
-python3 "$TOOL" --root /path/to/project pin-impact statements/parity.md
+python3 "$TOOL" --root /path/to/project handoff --goal C_MAIN --check
+python3 "$TOOL" --root /path/to/project pin-impact statements/parity.md proofs/parity.md
 ```
 
 `record` prints a short receipt with its assigned `E000001` identifier, its
@@ -36,27 +43,60 @@ paths and hashes it pinned; `--json record` prints the complete event. Proposals
 contain exactly `type`, `actor`, and `payload`. Generated timestamps, hashes and
 revision snapshots belong to the helper. New proposals reject unknown payload
 keys and list allowed keys in the error; historical replay remains unchanged.
-Artifact objects use `path`, optional observed `sha256`, and a `locator` when required. Exit codes: 0 success; 1 any freshness or integrity issue
-reported by `check`; 2 invalid input, unsupported version, integrity or I/O error.
+Artifact objects use `path`, optional observed `sha256`, and a `locator` when required.
+Exit 0 means success. Exit 1 from `check` or `handoff --check` means a project
+freshness or integrity issue. Inspect the returned data. Exit 2 means invalid
+input, unsupported version, broken journal or I/O error.
 Open conjectures are valid state and do not make `check` fail.
 `check --summary` prints event and claim counts, counts by evidence/review status,
 the total issue count and at most eight example issues. The omitted count is
 explicit. `check --full` and `check --summary --full` print every issue; `--json check` prints
 the complete projection. Human `status` and `handoff` likewise default to brief
-views; add `--full` after either subcommand for the complete Markdown report,
-or put `--json` before the subcommand for the complete machine view. When
-programs or runs exist, the brief view counts them by status and lists runs
+views. Add `--full` after either subcommand for the complete Markdown report,
+or put `--json` before the subcommand for the complete machine view.
+`handoff --goal CLAIM --check` checks the whole project and returns the
+requested handoff in one read. It separates the scoped and global issue
+counts, including on exit 1 when only unrelated claims have issues.
+`handoff --compact` returns the brief selection as JSON with omitted counts.
+When programs or runs exist, the brief view counts them by status and lists runs
 needing attention: live, `stale-result`, or with a result not yet named by a
 reconciliation. Open routes name those runs and their latest `continue` next
 step and reason. Neither display mode changes
 freshness checks or exit codes.
+
+## Preview and guard local writes
+
+Save and inspect a full JSON preview outside the ledger before appending
+reviewed work. Use a fresh path outside the artifacts being pinned.
+
+```bash
+python3 "$TOOL" --root PROJECT --json record-batch proposals.json --dry-run > preview.json
+python3 "$TOOL" --root PROJECT record-batch proposals.json --expect-preview preview.json
+```
+
+`record`, `record-batch` and `ingest` share this guard. `--json` plus `--dry-run`
+returns the observed `base` (event ID and SHA-256, both null if empty),
+`semantics`, `request_sha256`, every provisional event and `bindings` mapping
+each newly pinned path and checked input to its resolved SHA-256. These
+include statement files, exact proof inputs, manifest inputs and outputs,
+relocation destinations and staged packet files. Review event
+order, snapshots, claims and bytes against the intended mathematics.
+
+On append, `--expect-preview FILE` checks the saved head and projection under
+the writer lock, prepares the entire request again and compares the request,
+bindings and event contents before writing any prefix. Creation timestamps and
+their derived chain hashes are provisional. A mismatch requires fresh inspection
+and a new preview. An unguarded append uses the head and artifact bytes found at
+append time, even if an earlier dry run succeeded. The ledger lock coordinates
+writers only. Keep other edits to the inspected files paused through the write.
 
 ## Record several distinct events efficiently
 
 `record-batch` accepts a JSON array of ordinary proposals in dependency order.
 An optional `alias` on a proposal names its generated event ID for later
 proposals in that same array. Use `{"$event":"alias"}` as a complete field value
-to reference it, for example in a review's `evidence` field:
+to reference it. This v1 example targets a review at the proof in the batch.
+On v2 the proof must also declare `requires`.
 
 ```json
 [
@@ -65,20 +105,14 @@ to reference it, for example in a review's `evidence` field:
 ]
 ```
 
-First run `record-batch proposals.json --dry-run`; then run the same command
-without `--dry-run` after checking the event count, order and critical pinned
-artifacts. Use `--json` with the dry-run when every proposed event must be inspected.
-Dry-run IDs are provisional: another writer can append between the preview and
-commit, so use batch aliases rather than copying preview IDs into later fields.
+Use batch aliases for newly created events. Dry-run IDs are provisional.
 The helper takes one writer lock and replays the existing journal once. It
 validates every proposal before appending any event, while still writing a
 separate hash-chained file for each event. A filesystem interruption during
 the append can leave a valid prefix of the batch. Match the recorded events to
 the input and retry only the outstanding proposals. Compare the intended claim
 contracts, dependency revisions and artifact bytes with the observed state before
-retrying evidence. Use guarded ingest for supported recovery proposals or
-coordinate a single writer from inspection through append. A batch dry-run does
-not guard the head of a later batch append. The default output gives the event
+retrying evidence. Preview and guard the outstanding work. The default output gives the event
 range, counts by type, and at most eight receipts with an omitted count. Each
 receipt lists up to eight pinned paths and hashes, with a
 `pins_omitted` count beyond that. `--json` prints every complete event; capture or inspect
@@ -100,15 +134,17 @@ changes, although no claim does. Paths match after lexical normalization, so
 `./proofs//a.md` and `proofs/a.md` name one file; new pins are stored in the
 normalized spelling. The lookup reads recorded pins without hashing artifacts.
 Its brief view shows counts and samples; `--json pin-impact PATH` gives every
-ID. It is a diagnostic, not permission to treat byte changes as mathematically
-harmless.
+ID. Supply several paths in one call to validate all paths first and use a
+single journal read. Multiple paths return `{"paths":[...]}` with one ordinary
+report per argument, in order. A bad path fails the entire request.
+Assess the mathematical effect of byte changes separately.
 
 ## Artifact relocations
 
 Requires **research-state helper 1.1** or later (`python3 "$TOOL" --version`
 prints `artifact-relocation-v1`). This is a helper capability version, separate
 from the plugin release and journal schema. Schema version 1 and `recorded-evidence-v1` remain unchanged: existing
-journals require no migration. Helpers in Mathbox 4.0.2 and earlier reject the
+journals require no migration for relocations alone. Helpers in Mathbox 4.0.2 and earlier reject the
 new event with `unknown event type: artifact-relocation`; they cannot silently
 project a journal containing it. Do not downgrade a writer/reader after adoption.
 
@@ -306,10 +342,15 @@ Evidence kinds and additional required fields:
 
 | Kind | Required payload fields | Interpretation |
 |---|---|---|
-| `proof` | Common fields above | Recorded argument under the exact claim contract |
+| `proof` | Common fields above, plus `requires` on v2 and `coverage` for computation inputs | Recorded argument under the exact claim contract |
 | `source` | `identifier`, `version`, `locator`, `translation` | Exact theorem and checked project implication |
 | `computation` | `assertion`, `bounds`, nonempty `non_claims` string array | Finite evidence; cannot discharge a dependency requiring proof |
 | `counterexample` | `hypothesis_check` | Recorded witness satisfying every target hypothesis |
+
+New proposals reject fields belonging to a different evidence kind.
+For instance, a proof carrying `manifest` fails. Record a separate computation
+and link it explicitly under v2. Earlier events retain their original meaning,
+so inspect old proof artifacts directly for untracked computation inputs.
 
 All require at least one durable artifact. Pin the complete argument, relevant
 conventions, executable code/manifests and source translation reports as needed,
@@ -338,15 +379,62 @@ file closure in `artifacts`:
 }
 ```
 
-The manifest must have the same `claim_id`, a completed zero-exit run, nonempty
+The manifest must have the same `claim_id`, a completed run with integer
+`exit_status` equal to zero, nonempty
 `input_artifacts`, and nonempty `outputs`. Every declared path must be
 project-relative, inputs must
-retain equal before/after hashes, and input/output paths must be distinct. The
-ledger copies and checks those pins whenever status is projected. It does not
-validate the manifest's broader execution or mathematical schema; run the
-computation-audit validator first. When `declared_results` is present, it must
-exactly match the paths labeled as result outputs. Older or incomplete manifests can still be
+retain equal before/after hashes, and the manifest, inputs and outputs must
+have distinct paths after lexical normalization. The ledger checks file
+identity at registration, when linking a run result and at the effective
+pin locations when projecting status. An extra artifact that hard-links an
+input under another name cannot establish a run output. Separate files may
+have identical bytes. To check the broader execution and mathematical schema, run the
+computation-audit validator first. Result outputs require `declared_results`
+matching those paths exactly. Older or incomplete manifests can still be
 pinned as ordinary artifacts, but do not gain automatic dependency closure.
+
+## Exact proof inputs on v2
+
+Every proof still depends on the claim's mandatory `dependencies` and their
+transitive revisions. In addition, list exactly the prior evidence IDs used
+by this argument in `requires`. Use `[]` for a direct proof. A v2 proof can
+cite a proof or source on another claim, or a computation on the same or
+another claim. Each ID must be active, current and distinct. A counterexample
+cannot support a proof. Claims and active proof paths together must be acyclic.
+The helper conservatively checks all active alternatives, even when another
+path independently supports the same claim.
+
+For example, after checking E000014 as computation evidence for a finite
+interval, record a separate proof with a coverage argument.
+
+```json
+{
+  "type": "evidence",
+  "actor": "researcher",
+  "payload": {
+    "claim": "C_FINITE",
+    "kind": "proof",
+    "summary": "All products in the stated interval are even.",
+    "artifacts": [{"path": "proofs/coverage.md"}],
+    "requires": ["E000014"],
+    "coverage": "The loop visits 0 through 20 exactly once. Its integer products and residues match the statement at each index and every remainder in the output is zero."
+  }
+}
+```
+
+Use the real IDs or batch references. `coverage` is required exactly when
+`requires` includes computation evidence. Establish the connection to the
+claim, exhaustive scope and implementation correctness in the pinned proof.
+The helper checks the links and presence of the explanation. Audit that
+explanation and the computation separately.
+
+Read `blocked_by_evidence` on each v2 proof. A stale, inactive, challenged
+or itself blocked input disables that path, as does a live counterexample
+to the input claim. A new proof of the input claim cannot silently replace
+the named evidence. Other arguments can still support the consumer. Its
+`blocked_by` lists mandatory claim blockers, which apply to **all** proofs.
+`impact`, `pin-impact` and goal selection follow active proof paths as well as
+mandatory dependencies, so inclusion alone does not establish necessity.
 
 ## Reviews and corrections
 
@@ -418,7 +506,10 @@ still supports A, losing one supporting record alone adds no blocker to B.
 Re-record stale evidence only after mathematical revalidation.
 
 New evidence can include `supersedes`, an array of prior evidence event IDs for
-the same claim. Use this after actually revalidating a changed proof or contract.
+the same claim and evidence kind. Use this after actually revalidating a
+changed proof or contract. Add a new kind independently. In particular a
+proof and a counterexample must remain visible together until the conflict
+is resolved. Retract a mistaken record with its specific error and reason.
 It preserves the old evidence in history while removing it from the live view
 and freshness gate. It does not declare the old statement false. Retraction of
 the replacement does not automatically revive superseded evidence. Negative or
@@ -439,6 +530,11 @@ prerequisite or turn route-only prerequisites into theorem dependencies. `next`
 scores `(gain + number of selected downstream claims)
 / cost`, lists ready routes first and includes blockers for others. It does not
 invent new routes, claim semantic diversity or assign success probabilities.
+When a revision removes a resolved target from the owner's dependency closure,
+`outdated_targets` names it, readiness becomes false and new runs are rejected.
+Inspect the revised contract and retain the historical route and results.
+If the obligation is still useful on its own, consider a route owned by that
+obligation. A delayed result for a run already started can still be reconciled.
 
 A `route-result` payload has `route`, `outcome` (`succeeded`, `failed`, `blocked`,
 `inconclusive`), `reason`, and `next_question`. A route can close only once.
@@ -469,7 +565,7 @@ semantic checks by the agent; the helper validates the event structure only.
 `handoff` includes open candidates in `routes` and completed history in
 `closed_routes`, filtered to the goal and its transitive dependencies when a
 goal is supplied. A route is relevant when its owner or a claim in `resolves` is
-selected. The handoff keeps route owners and prerequisite closures outside the
+selected. The handoff keeps route owners, outdated targets and prerequisite closures outside the
 goal dependency closure in the separately typed `state.route_context` object.
 Reported stale records are filtered to the claims and route context shown, so a goal
 handoff never carries an unrelated claim's freshness problem. Use `check` or an
@@ -484,5 +580,14 @@ under the route.
 
 ## Programs and executions
 
-Read [executions.md](executions.md) for multi-session, parallel or delayed work:
-program/run fields, shared bases, `decision`, continuation and late dispositions.
+Read [executions.md](executions.md) for multi-session, parallel or delayed work,
+including program/run fields, shared bases, `decision`, continuation and late
+dispositions. On v2 each `run-result` must give an `evidence` array of outputs.
+Use `[]` when no evidence was recorded. Each linked event must postdate the
+run start, precede this result, remain active at registration and share a
+normalized path and SHA-256 with a result artifact. A computation's manifest
+and outputs qualify. Both explicit links and legacy matches exclude a
+manifest input's normalized path and hash even when repeated in `artifacts`.
+A restricted lemma outside the goal is a valid output. This link adds no logical
+dependency. A legacy `matching-artifact` hint in `run_evidence` is only a way
+to navigate, distinct from a `recorded` link.

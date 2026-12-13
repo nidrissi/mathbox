@@ -238,7 +238,8 @@ def directory_ignore_coverage(root: Path, path: str,
     # --no-index: an already tracked entry must not hide the directory's rule.
     # A trailing slash can match an empty child in "dir/*", which still
     # permits exceptions among the children. Query the directory itself.
-    process = git_run(root, "check-ignore", "--no-index", "-v", "-z", "--stdin", stdin=path + "\0")
+    # Prefix ./ so a directory beginning with : remains literal to check-ignore.
+    process = git_run(root, "check-ignore", "--no-index", "-v", "-z", "--stdin", stdin="./" + path + "\0")
     if process is None or process.returncode not in (0, 1):
         return unverified_coverage("git check-ignore failed")
     fields = os.fsdecode(process.stdout).split("\0")

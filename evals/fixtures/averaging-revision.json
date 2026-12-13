@@ -1,0 +1,16 @@
+{
+  "base": {
+    "comment.txt": "The proof divides by the group order. Does that work in your examples? Please make clear whether the dimension statement depends on this argument.\n",
+    "construction.tex": "\\section{Averaging}\nThe action permutes the given basis. We recall the averaging argument.\n\\begin{lemma}\\label{lem:average}\nThe inclusion $V^G\\to V$ admits a retraction.\n\\end{lemma}\n\\begin{proof}\nSet $P(v)=|G|^{-1}\\sum_{g\\in G}gv$.\nReindexing the sum shows $hP(v)=P(v)=P(hv)$ for $h\\in G$.\nOn $V^G$ this map is the identity.\n\\end{proof}\n",
+    "dimensions.tex": "\\section{Dimension}\nThe kernel of $a$ has dimension $|X|-1$ by the splitting.\n",
+    "examples.tex": "\\section{Two actions}\\label{sec:models}\nTake $k=\\mathbb F_3$.\n\\begin{example}\nLet $G=S_3$ act on the two cosets of $A_3$.\nThe fixed space is $kc$, so Lemma~\\ref{lem:average} supplies a projection onto $kc$.\n\\end{example}\n\\begin{example}\nLet a generator of $C_3$ cyclically permute three basis vectors.\nHere again the fixed space is $kc$. Averaging splits off this line,\nso $V$ is the direct sum of $kc$ and a stable plane.\n\\end{example}\n",
+    "paper.tex": "\\documentclass{article}\n\\usepackage{amsmath,amsthm,amssymb}\n\\newtheorem{lemma}{Lemma}\n\\newtheorem{example}{Example}\n\\begin{document}\n\\title{The constant line in a permutation module}\n\\author{}\n\\maketitle\n\\begin{abstract}\nWe split the constants off both permutation modules in Section~\\ref{sec:models}\nand compute the dimension of the augmentation subspace.\n\\end{abstract}\nThroughout, $k$ is a field, $G$ is a finite group and $X$ is a nonempty finite $G$-set.\nWrite $V=k[X]$, with basis $(e_x)_{x\\in X}$, and $c=\\sum_{x\\in X}e_x$.\nThe augmentation $a:V\\to k$ takes every basis vector to $1$.\nAll splittings are $G$-equivariant.\n\\input{construction}\n\\input{examples}\n\\input{dimensions}\n\\end{document}\n"
+  },
+  "staged": {
+    "construction.tex": "\\section{Averaging}\nIt will be convenient, for the purposes of the discussion that follows,\nto recall explicitly the familiar averaging construction for the action\nby permutations of the distinguished basis vectors of the module in question.\n\\begin{lemma}\\label{lem:average}\nIf $|G|$ is a unit in $k$, the inclusion $V^G\\to V$ admits a retraction.\n\\end{lemma}\n\\begin{proof}\nSet $P(v)=|G|^{-1}\\sum_{g\\in G}gv$.\nReindexing the sum shows $hP(v)=P(v)=P(hv)$ for $h\\in G$.\nOn $V^G$ this map is the identity.\n\\end{proof}\n"
+  },
+  "working": {
+    "dimensions.tex": "\\section{Dimension}\nSince $a(e_x)=1$, rank--nullity gives $\\dim\\ker a=|X|-1$.\n",
+    "reply.tex": "\\documentclass{article}\n\\begin{document}\nWe have made the invertibility condition explicit in the lemma.\nThis resolves the concern for both examples without changing their proofs.\nWe have also given a direct dimension calculation.\n\\end{document}\n"
+  }
+}

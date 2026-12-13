@@ -106,5 +106,25 @@
   {
     "query": "Package the math-scout CLI and check the wheel contents.",
     "should_trigger": false
+  },
+  {
+    "query": "Finish the interrupted referee report on all sections of this paper and preserve the old observations.",
+    "should_trigger": true
+  },
+  {
+    "query": "Complete the whole-paper referee report, including verification of findings with several source locators.",
+    "should_trigger": true
+  },
+  {
+    "query": "Referee the revised paper in full, including the listing before the first section.",
+    "should_trigger": true
+  },
+  {
+    "query": "Did the revised proof of Proposition 3 settle the objection in our author reply?",
+    "should_trigger": false
+  },
+  {
+    "query": "Only check the deleted hypothesis in this proof and the two downstream applications.",
+    "should_trigger": false
   }
 ]

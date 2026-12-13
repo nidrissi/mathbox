@@ -64,9 +64,20 @@ does not redirect stdout or synthesize the result.
 `<skill-directory>` is the resolved installed computation-audit directory. The output directory must be new and inside
 the project. Every repeated `--result` is a project-relative regular file that
 the command must create below that fresh directory. Results cannot be inputs or
-runner-owned `manifest.json`, `stdout.txt`, or `stderr.txt`; missing, symlinked,
-or non-file results make an otherwise successful run unsuccessful. These rules
-prevent overwriting an input or pre-existing scientific result.
+runner-owned `manifest.json`, `stdout.txt`, or `stderr.txt`. Missing, symlinked,
+or non-file results make an otherwise successful run unsuccessful. Use
+distinct project-relative paths for v2 inputs, logs, results and the manifest.
+Repeated separators and `.` components name the same file. A file cannot
+double as a directory or an artifact in another role. With `--root`, the
+validator checks artifact hashes and rejects symlinks in the manifest path
+and in v2 artifact paths, including parent directories below the project root.
+It also compares file identities. Two hard links name one file even when
+their normalized paths differ. The runner records a declared result linked
+to an input, log or earlier result in `invalid_results` and omits it from
+hashed outputs. An otherwise successful run then has status `result-invalid`.
+Separate files may have identical bytes.
+You can check a direct external copy of the manifest against project artifacts.
+Ledger registration requires the actual project-relative manifest.
 
 The command uses project root as its working directory and runs as an argv array
 with `shell=False`. Shell pipelines need an explicitly authorized shell
@@ -77,8 +88,13 @@ generated result files. It hashes declared results only after the child exits.
 It records the Git commit and dirty state, supplied-input hashes before and after
 execution, UTC start, elapsed time, process exit code, effective limits, and
 actual run status. When a parent process already has a stricter hard limit, the
-manifest records the effective enforced limit. It is written atomically after it
-validates.
+manifest records the effective enforced limit. The runner validates the record,
+writes it to a unique temporary file, publishes it atomically using a hard link
+in the same directory, then reopens it and rechecks the artifact hashes. This
+preserves a worker's own `manifest.json` even if it appears during validation.
+An existing manifest, a filesystem without hard links or a failed publication
+check causes a recording error. Inspect any files left in that run directory
+before attempting a new run in a fresh directory.
 
 Wall-clock time and combined log bytes are always bounded: defaults are
 60 seconds and 4 MiB (4194304 bytes), overridden by `--timeout` and

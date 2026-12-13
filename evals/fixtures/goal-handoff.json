@@ -1,0 +1,219 @@
+{
+  "base": {
+    "AGENTS.md": "The .mathbox ledger is the project index. Read the primary artifacts. Only mark a theorem verified after an independent pass on the specific proof.\n",
+    "proof.md": "Of two consecutive integers, one is even. For even $n$ it is $n$, and for odd $n$ it is $n+1$. Thus $n(n+1)$ is even.\n",
+    "table.csv": "n,product\n-3,6\n-2,2\n-1,0\n0,0\n1,2\n2,6\n3,12\n",
+    "table-review.md": "I independently recomputed the seven products, checking all remainders modulo two. Pass for these rows.\n",
+    "other.md": "The factor 3 is explicit.\n"
+  },
+  "events": [
+    {
+      "type": "claim",
+      "actor": "coordinator",
+      "payload": {
+        "id": "Z",
+        "statement": "For every integer n, n(n+1) is even.",
+        "hypotheses": [
+          "n is an integer"
+        ],
+        "regime": "Z",
+        "level": "integer divisibility",
+        "dependencies": []
+      }
+    },
+    {
+      "type": "claim",
+      "actor": "coordinator",
+      "payload": {
+        "id": "U",
+        "statement": "For every integer n, 3n is a multiple of three.",
+        "hypotheses": [
+          "n is an integer"
+        ],
+        "regime": "Z",
+        "level": "integer divisibility",
+        "dependencies": []
+      }
+    },
+    {
+      "type": "evidence",
+      "actor": "coordinator",
+      "payload": {
+        "claim": "U",
+        "kind": "proof",
+        "summary": "Factor three.",
+        "artifacts": [
+          {
+            "path": "other.md"
+          }
+        ]
+      }
+    },
+    {
+      "type": "evidence",
+      "actor": "coordinator",
+      "alias": "finite",
+      "payload": {
+        "claim": "Z",
+        "kind": "computation",
+        "assertion": "The product is even",
+        "summary": "Seven products checked directly.",
+        "bounds": "-3 through 3 inclusive",
+        "non_claims": [
+          "Unbounded parity"
+        ],
+        "artifacts": [
+          {
+            "path": "table.csv"
+          }
+        ]
+      }
+    },
+    {
+      "type": "review",
+      "actor": "reader",
+      "payload": {
+        "evidence": {
+          "$event": "finite"
+        },
+        "outcome": "pass",
+        "summary": "Independent recomputation of all seven rows.",
+        "artifact": {
+          "path": "table-review.md"
+        },
+        "independent": true
+      }
+    },
+    {
+      "type": "route",
+      "actor": "coordinator",
+      "alias": "route",
+      "payload": {
+        "id": "R",
+        "claim": "Z",
+        "mechanism": "factor parity",
+        "question": "Can we exhibit an even factor for every integer?",
+        "discriminator": "Split on the parity of n",
+        "success": "Every integer covered",
+        "failure": "An uncovered parity class",
+        "prerequisites": [],
+        "gain": 3,
+        "cost": 1
+      }
+    },
+    {
+      "type": "program",
+      "actor": "coordinator",
+      "alias": "program",
+      "payload": {
+        "id": "P",
+        "goal": "Z",
+        "objective": "Establish parity with the required review.",
+        "base_event": {
+          "$event": "route"
+        },
+        "base_revision": "start"
+      }
+    },
+    {
+      "type": "route-run",
+      "actor": "coordinator",
+      "payload": {
+        "id": "ARG",
+        "program": "P",
+        "route": "R",
+        "base_event": {
+          "$event": "program"
+        },
+        "base_revision": "both",
+        "executor": "ARG",
+        "work_scope": [
+          "Proof"
+        ]
+      }
+    },
+    {
+      "type": "route-run",
+      "actor": "coordinator",
+      "payload": {
+        "id": "EXTRA",
+        "program": "P",
+        "route": "R",
+        "base_event": {
+          "$event": "program"
+        },
+        "base_revision": "both",
+        "executor": "EXTRA",
+        "work_scope": [
+          "Additional cases"
+        ]
+      }
+    },
+    {
+      "type": "evidence",
+      "actor": "coordinator",
+      "payload": {
+        "claim": "Z",
+        "kind": "proof",
+        "summary": "An even factor for either parity of n.",
+        "artifacts": [
+          {
+            "path": "proof.md"
+          }
+        ]
+      }
+    },
+    {
+      "type": "run-result",
+      "actor": "coordinator",
+      "alias": "argument",
+      "payload": {
+        "run": "ARG",
+        "outcome": "succeeded",
+        "reason": "Proof draft for all integers",
+        "next_question": "Does it handle negative inputs?",
+        "result_revision": "draft",
+        "artifacts": [
+          {
+            "path": "proof.md"
+          }
+        ]
+      }
+    },
+    {
+      "type": "route-reconcile",
+      "actor": "coordinator",
+      "payload": {
+        "route": "R",
+        "results": [
+          {
+            "$event": "argument"
+          }
+        ],
+        "decision": "continue",
+        "reason": "The argument covers the integers and needs a fresh review.",
+        "next_question": "Obtain the independent check required for promotion.",
+        "base_event": {
+          "$event": "program"
+        },
+        "base_revision": "both",
+        "current_revision": "draft",
+        "conflicts": []
+      }
+    },
+    {
+      "type": "run-result",
+      "actor": "coordinator",
+      "payload": {
+        "run": "EXTRA",
+        "outcome": "inconclusive",
+        "reason": "No uniform argument from the table",
+        "next_question": "Can the parity argument be checked?",
+        "result_revision": "extra"
+      }
+    }
+  ],
+  "working": {
+    "other.md": "Newer draft.\n"
+  }
+}

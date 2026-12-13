@@ -27,12 +27,13 @@ Default to no edits unless the user asks to reconcile files.
    authoritative manuscripts, proofs and declared deliverables. A stale date is
    a prompt to inspect, not by itself proof that the mathematics changed.
 
-- With an initialized ledger and a working `research-state` reader, run
-  `check --summary`. Report its findings and omitted counts, including on exit 1.
-  Use `handoff --goal CLAIM` for a registered goal or `status` without one.
-  Inspect relevant review conditions and routes, using `impact CLAIM` for
-  dependents and `pin-impact PATH` for file pins. Verify load-bearing labels
-  against the underlying artifacts.
+- With an initialized ledger and a working `research-state` reader, use
+  `handoff --goal CLAIM --check` for a registered goal or `check --summary`
+  without one. Distinguish selected and global issues and omitted counts,
+  including on exit 1. Inspect individual proof inputs, exact review targets
+  and pending route returns. Use `impact CLAIM` for dependents and
+  `pin-impact PATH...` for file pins. Verify load-bearing labels against
+  the underlying artifacts.
 - If a ledger exists but the reader is unavailable or fails to read it, report
   the limitation. Continue from the designated project files and linked evidence.
   Mark ledger freshness, dependency impact and pin status as unchecked. Defer
@@ -132,7 +133,10 @@ minimal reconciliation set.
 Before saving a durable record, proof, report or authored JSON, follow
 [attribution.md](references/attribution.md).
 
-Lead with a concise project verdict. Then provide:
+Lead with the user's decision. For a named goal give the target, changed
+result and scope, evidence and its review, remaining obstruction and next
+decisive test. On a short status request keep supporting detail proportionate.
+For a full retrospective include the following.
 
 1. claim/work-package table;
 2. contradictions or stale records;

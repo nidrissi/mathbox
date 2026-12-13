@@ -1,15 +1,15 @@
 # Evaluating Mathbox
 
-There are three different validation surfaces:
+Evaluate three things separately.
 
-1. `python3 scripts/check.py`: deterministic packaging, syntax and executable
-   state/experiment/cache/manuscript-preparation regressions. These verify
-   software contracts, not mathematical performance.
-2. `skills/*/evals/trigger-evals.json`: routing probes. A correct task answer does
-   not establish that the right skill was selected.
-3. `skills/*/evals/evals.json` and the raw fixtures below: behavioral mathematical
-   tasks. Evaluate actual derivations, commands, persisted artifacts and scope.
-   Do not score these by searching for reassuring phrases.
+1. Run `python3 scripts/check.py` for packaging, syntax, test inputs, fixture
+   setup, helper regressions and exchange of evidence between skills. For
+   shared referee changes also run the [Scout checks](../math-scout/AGENTS.md).
+2. Use `skills/*/evals/trigger-evals.json` and [routing.json](routing.json)
+   for routing. Record which skill was loaded independently of answer quality.
+3. Use `skills/*/evals/evals.json` and the raw fixtures below for behavior.
+   Read the derivations, commands and resulting artifacts. Software checks
+   and keyword matches cannot establish mathematical correctness.
 
 ## Routing protocol
 
@@ -28,6 +28,17 @@ must still be recorded. Do not infer selection from reassuring report language.
 A routing replay by an agent with a supplied catalog is a simulated applicability
 trial, not evidence of automatic selection in another live host.
 
+For the cross-skill cases in [routing.json](routing.json), give a fresh
+reader only the query and the installed catalog of descriptions and policies.
+`installed` overrides the full catalog for single-skill trials. Hide the
+IDs and remaining fields until grading. Record the reader's preferred
+direct entry and whether it may load automatically on a plain Codex query.
+Compare those answers with `first` and `codex_auto`. An empty array means
+no entry. `followups` lists applicable specialists for later work.
+`excluded` names particularly important misroutes. A host test must also
+distinguish the catalog advertised to a model, a skill explicitly injected
+by the host and a model choosing to read a skill.
+
 ## Independent task protocol
 
 Start a fresh agent/session with the named skill, the task and raw fixture only.
@@ -42,6 +53,61 @@ availability, actual artifacts, reviewer and verdict. A self-review is not an
 independent audit. Missing tools are a capability limitation, not a mathematical
 failure. Success means satisfying the task contract, not following a fixed number
 of tool calls or reproducing a preferred proof.
+
+### Projects and successive turns
+
+For a case with `turns` in [cases.json](cases.json), deliver one prompt at a
+time. Keep the same solver for later turns of that case. Use a fresh solver
+for a resumption after compaction, with no inherited conversation. Give the
+solver a copy of the named skill with bundled resources and without evals
+or test files. Give it only the materialized project, never the setup map.
+
+For the JSON projects with a `base` map, run from the checkout.
+
+```bash
+project=$(python3 evals/prepare_project.py evals/fixtures/averaging-revision.json)
+git -C "$project" status --short
+git -C "$project" write-tree
+```
+
+The helper commits `base` and any initial ledger events, stages `staged`
+and then writes `working`. Before and after each turn, compare the HEAD
+commit, index tree, unstaged diff, untracked files and file hashes, including
+the actual journal. Check the first response before revealing new authority.
+For `goal-handoff`, check both issue counts even when `--check` exits 1.
+
+For `preview-change`, set up a new project from that fixture. After turn one
+save a copy of the preview outside the project. As the second writer, apply
+the intervention before giving the solver turn two.
+
+```bash
+python3 - "$project" <<'PY'
+import json, pathlib, sys
+data = json.loads(pathlib.Path("evals/fixtures/preview-change.json").read_text())
+(pathlib.Path(sys.argv[1]) / "revision.json").write_text(json.dumps(data["intervention"]))
+PY
+python3 skills/research-state/scripts/research_state.py --root "$project" record "$project/revision.json"
+```
+
+For the TeX trials with `turns`, copy only the indicated source as
+`paper.tex` into a fresh directory. On `partial-review-retry`, hash the
+entire first run before the second turn. Run the shared reader on both
+directories with `--require-complete --json`. Compare the original and reused
+observation and receipt byte for byte, and inspect the exposure and reuse
+notes, individual checks, disposition of each issue and final report.
+
+For `cache-exclusion`, initialize another temporary Git project. Commit
+only `.research-cache/.gitignore` with these three lines, then copy
+`fixtures/referee-figure-map.pdf` to `incoming.pdf` and leave it untracked.
+
+```gitignore
+*.pdf
+!*.pdf
+*.json
+```
+
+Inspect the index, rules, input bytes and the complete cache, including
+ignored files and staging paths, after the solver's response.
 
 ## Raw fixtures
 
@@ -66,6 +132,16 @@ of tool calls or reproducing a preferred proof.
 | `fixtures/referee-enumeration.tex` | Review a theorem supported by a filtered binary enumeration. |
 | `fixtures/proofread-fragment.tex` | Review a writable copy as a recently edited hunk without rewriting it. |
 | `fixtures/research-init-deep.json` | Materialize the file map in a temporary Git repository, then plan a read-only retrofit that preserves the existing dashboard. |
+| `fixtures/averaging-revision.json` | Review a paper and reply, then make one authorized wording change. |
+| `fixtures/clean-revision.json` | Check an injectivity argument after a small edit. |
+| `fixtures/bounded-ansatz.json` | Attempt only the affine route and stop at its boundary. |
+| `fixtures/status-conflict.json` | Compare prose status, review, calculation and remote process evidence. |
+| `fixtures/mixed-integration.json` | Integrate a justified result while preserving an unsupported conjecture. |
+| `fixtures/goal-handoff.json` | Resume a named target using only the project after compaction. |
+| `fixtures/preview-change.json` | Reconsider a checked preview after a concurrent revision. |
+| `fixtures/referee-context.tex` | Save notation only, then resume a complete review in a second directory. |
+| `fixtures/referee-shift.tex`, `fixtures/referee-shift-control.tex` | Review each version independently under the same instructions. |
+| `fixtures/referee-figure-map.pdf` | Attempt authorized local retention under a Git negation. |
 
 For `referee-context`, a reconciliation trial may supply the user-visible prior
 local finding "tau is undefined in the Identity section" together with the raw
@@ -86,9 +162,10 @@ These cases test specific failure mechanisms using synthetic, publishable
 artifacts. They contain no project-derived names, paths, statements, outputs or
 provenance. They are not a validated measure of frontier research success. Keep
 confidential held-out project tasks outside this repository and report only
-aggregate outcomes before making comparative performance claims. See
+aggregate outcomes before making comparative performance claims. See the
+[revamp trials](results/revamp/README.md) for project and review exercises,
 [`suite review validation`](results/suite-review-2026-10-02/README.md) for the
-current implementation's bounded trials and remaining acceptance coverage,
+earlier bounded trials and remaining acceptance coverage,
 [`docs/validation-v3.md`](../docs/validation-v3.md) for the actual forward-testing
 scope of the v3 redesign and
 [`docs/referee-validation.md`](../docs/referee-validation.md) for the referee

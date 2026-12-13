@@ -2,331 +2,282 @@
 
 [![CI](https://github.com/nidrissi/mathbox/actions/workflows/math-scout-ci.yml/badge.svg)](https://github.com/nidrissi/mathbox/actions/workflows/math-scout-ci.yml)
 
-A multi-agent pipeline that reviews mathematical papers written in LaTeX. It splits a
-`.tex` file into sections, runs a set of specialised LLM-based reviewers over them — some
-section by section, some over the whole paper — and synthesises a final referee report in
-markdown. Anthropic and OpenAI models can be used separately or together.
+Math Scout runs five specialised reviewers over a LaTeX manuscript and
+synthesises their findings into a Markdown report. Use it for a first reading.
+It can miss errors and object to correct mathematics. Check each consequential
+finding against the source, even when every review pass finished.
 
-> **Alpha software.** It works and it is useful, but interfaces, prompts, and output
-> formats will change without notice, and there is no backwards-compatibility promise
-> before 1.0. Please report what breaks.
+> **Upgrading from 0.7.0.** This guide describes the next release in this
+> checkout. In 0.7.0, `--dry-run` sends text to providers for token counting.
+> In this checkout it means offline `plan`, even with `--yes`. Update scripts
+> that need remote counts to use `estimate --remote --yes`.
 
-## What it is, and what it isn't
+## Start locally
 
-It is a **first-pass reading aid**. It is good at the mechanical parts of refereeing:
-spotting undefined notation, unstated hypotheses, gaps between "clearly" and the actual
-argument, and passages that assume more than they say.
-
-It is **not a referee**, and its output is not a referee report you can rely on. It will
-miss real errors and it will confidently flag correct arguments as broken. Every issue it
-raises needs a human to verify it before you act on it, and a clean report is not evidence
-that a paper is correct. Treat it as a colleague who read the paper quickly, not as a
-proof checker.
-
-## Reviewers
-
-| Agent | Tier | Thinks | Reads | Role |
-|---|---|---|---|---|
-| `FormalVerifier` | strong | yes | a section | Proof gaps, invalid inferences, missing hypotheses, load-bearing computations |
-| `AdversarialSkeptic` | strong | yes | a section | Edge cases, brittle arguments, degenerate examples |
-| `ExpositionReferee` | fast | no | a section | Readability, missing intuition, proof strategy clarity |
-| `NotationAuditor` | fast | yes | the whole paper | Symbol consistency, convention drift, broken references |
-| `ClaimAuditor` | strong | yes | the whole paper | Overclaiming: what the abstract promises against what the theorems prove |
-
-Each lane receives the referee skill’s shared protocol and its own lane prompt.
-Local passes read the unit and extracted global context in a fresh request.
-Whole-paper passes also receive the section findings. The final referee reads
-the full manuscript, source map, raw findings, coverage and any supplied prior
-lead. It dispositions each finding and produces the report.
-
-Extended thinking is enabled per reviewer, on the shape of the task rather than the tier.
-Deciding whether a proof step actually follows, building a counterexample, or tracing
-notation and dependencies across a whole paper is multi-step reasoning and benefits from
-it. The section-scoped exposition pass is scanning and matching, so it runs without
-thinking. The final referee thinks too: it weighs and prioritises every finding across the
-whole paper, and runs only once per review.
-
-## Requirements
-
-- Python 3.11 or newer
-- Credentials with credit for each provider you select (Anthropic and/or OpenAI)
-
-## Install
-
-With [uv](https://docs.astral.sh/uv/), no checkout needed:
-
-```bash
-uvx math-scout paper.tex --dry-run
-```
-
-Or from a clone:
+Use Python 3.11 or newer. From a checkout, install the locked dependencies
+with [uv](https://docs.astral.sh/uv/).
 
 ```bash
 git clone https://github.com/nidrissi/mathbox
 cd mathbox/math-scout
-uv sync
-uv run math-scout paper.tex --dry-run
+uv sync --locked
+uv run math-scout plan path/to/paper.tex
 ```
 
-Math Scout 0.7.0 introduced the shared Mathbox review format. Its wheel
-includes the shared referee resources.
+The plan lists source files, skipped units, recipients, the evidence each
+model can receive, and which work can be reused. It reads the manuscript and
+any existing review locally. It needs no credentials and writes no review files.
 
-## Credentials
-
-Only providers selected by the resolved preset and model flags are initialized or
-contacted. The default command still needs only Anthropic credentials.
-
-For Anthropic, either export a key:
-
-```bash
-export ANTHROPIC_API_KEY=...
-```
-
-…or sign in once with the [Anthropic CLI](https://platform.claude.com/docs/en/api/sdks/cli)
-and the stored profile is picked up automatically:
-
-```bash
-ant auth login
-```
-
-Don't pass the key inline on the command line — it ends up in your shell history.
-
-For OpenAI, export an API key:
-
-```bash
-export OPENAI_API_KEY=...
-```
-
-The preflight checks each distinct selected model with its provider's free input-token
-count endpoint before creating output or asking you to approve a paid run. Credential,
-permission, and missing-model failures name the provider that rejected the check.
-
-## Cost
-
-**Start with `--dry-run`.** A full review makes one API call per section (or subsection,
-with `--split subsection`) per section-scoped reviewer, one whole-paper call for each
-paper-scoped reviewer, and one
-final referee call. Every one of them reads at least a section and several read the whole
-paper, so on a long paper it adds up to real money.
-
-```bash
-math-scout paper.tex --dry-run
-```
-
-This asks each selected provider for the exact input-token count of every dry-run request
-and prints a cost estimate without sending a generation request. It reads the output
-directory the way a real run would, so reviews a resume would reuse are not counted and
-their stored findings are included in the requests that follow. The individual counts
-are exact; the run total is still a lower bound while any reviewer call is pending,
-because it excludes the findings those calls have yet to produce. Cost
-estimates are optional metadata: a model with no trustworthy price on file still works
-and is shown as `pricing unknown`.
-
-The `astra-sol-luna` preset limits Astra to the single synthesis call. Its registered
-standard rates are $10/M input tokens, $1/M cached input, $12.50/M cache writes, and
-$50/M output. Requests above 272K input tokens use 2x input and cache rates and 1.5x
-output rates for the full request; `--dry-run` applies those multipliers per call.
-
-The output figures are the opposite — ceilings nobody reaches, since they assume every
-call emits its full `--max-tokens`. Two are printed: one assuming no call truncates, and
-one assuming every call truncates and is retried. Real spend lands well below the first.
-
-Before a real run starts, the tool identifies the review directory and asks you to confirm.
-
-### Splitting at subsections
-
-By default the section passes read one `\section` at a time. If a paper's sections are
-long, `--split subsection` hands them one `\subsection` at a time instead. Each call has
-less to get through, so it is less likely to run out of `--max-tokens`. The trade-off
-is that it sees less of the surrounding argument. A section with no subsections is still
-reviewed whole. A section's lead-in is a separate unit. A heading-only lead-in is recorded as skipped. The whole-paper passes and the
-final referee are unaffected. Try `--dry-run` at both levels to compare call counts.
-
-## Privacy
-
-Running this **sends the full text of your paper to every API provider selected by your
-model flags**. In a mixed run, both Anthropic and OpenAI receive paper content. If the
-paper is unpublished, under embargo, covered by a collaboration agreement, or contains
-anything you are not free to disclose to a third party, decide deliberately. Consult the
-selected providers' current privacy and data-usage terms before running it.
+After release, `uvx math-scout plan paper.tex` uses the standalone package.
+The wheel includes the shared Mathbox referee prompts and artifact helpers.
+Run `math-scout --help` to see which commands your installation supports.
 
 ## Usage
 
+Use `uv run math-scout` in the checkout or `math-scout` in an activated
+environment.
+
+| Command | What it does | Provider access |
+|---|---|---|
+| `math-scout plan paper.tex` | Preview the exact scope, invalidations, dependencies and reuse decisions | None |
+| `math-scout estimate paper.tex --remote` | Count known inputs and projected downstream inputs | Token-count requests after confirmation |
+| `math-scout review paper.tex` | Run pending passes and reconcile the findings | Counts and paid generation after confirmation |
+| `math-scout verify review/` | Check stored evidence, coverage and report integrity | None |
+
+A bare `math-scout paper.tex` runs `review`. Both `math-scout paper.tex --dry-run`
+and `math-scout review paper.tex --dry-run` run `plan`. For unattended remote
+work use `--yes` after inspecting the recipients. A verified, complete match
+returns the existing report without opening a client, requesting credentials,
+counting tokens or regenerating the synthesis.
+
 ```bash
-math-scout paper.tex                          # review, with a confirmation prompt
-math-scout paper.tex --output /tmp/review     # choose the output directory
-math-scout paper.tex --dry-run                # token count + cost estimate only
-math-scout paper.tex --yes                    # skip the prompt (needed in CI/scripts)
-math-scout paper.tex --preset astra-sol-luna  # Astra final, Sol strong, Luna fast
-math-scout paper.tex --preset sol-luna        # OpenAI Sol for strong, Luna for fast
-math-scout paper.tex --preset opus-sonnet     # Anthropic Opus for strong, Sonnet for fast
-math-scout paper.tex \
-  --strong-model openai:gpt-6.1-sol \
-  --fast-model anthropic:claude-sonnet-5-5 \
-  --final-model openai:gpt-6-astra               # independent synthesis model
+math-scout plan paper.tex --json
+math-scout estimate paper.tex --remote --split subsection
+math-scout review paper.tex --split subsection
+math-scout verify review/ --json
+math-scout review paper.tex --split subsection --refresh-synthesis
 ```
 
-| Flag | Meaning |
+Use the same model, split, lead and output options for all steps. Changing
+one can select a different revision. The source defaults to the directory
+containing the main file. Scout expands literal `\input{...}` and
+`\include{...}` paths relative to that directory, then to the including file.
+Missing, cyclic, dynamic and out-of-bound inputs stop preparation locally.
+
+| Option | Meaning |
 |---|---|
-| `--output DIR` | Where to write results (default: `<input_dir>/review/`) |
-| `--prior-leads FILE` | Save a verbatim lead for the final referee |
-| `--dry-run` | Count tokens and estimate cost; send no generation requests |
-| `-y`, `--yes` | Skip the confirmation prompt. Required when stdin is not a terminal |
-| `--preset NAME` | Select `astra-sol-luna`, `sol-luna`, or `opus-sonnet` |
-| `--strong-model PROVIDER:MODEL` | Model for the three deep reviewers |
-| `--fast-model PROVIDER:MODEL` | Model for the two lighter reviewers |
-| `--final-model PROVIDER:MODEL` | Model for final synthesis (default: resolved strong model) |
-| `--max-tokens N` | Output token limit per call (default 32000, maximum 64000) |
-| `--effort LEVEL` | `low`, `medium`, `high`, `xhigh`, or `max` (default `high`) |
-| `--split LEVEL` | Cut the paper at each `section` or each `subsection` for the section passes (default `section`) |
-| `--version` | Print the version |
+| `--output DIR` | Store or look up reviews here, defaulting to `review/` beside the main file |
+| `--prior-leads FILE` | Supply a UTF-8 lead verbatim to synthesis only |
+| `--refresh-synthesis` | Plan a new report even if a matching complete one exists |
+| `--json` | Emit structured output for `plan` or `verify` |
+| `--remote` | Required for `estimate` |
+| `-y`, `--yes` | Confirm a remote operation, required without a terminal |
+| `--preset NAME` | Select `opus-sonnet`, `sol-luna` or `astra-sol-luna` |
+| `--strong-model PROVIDER:MODEL` | Set the model for correctness, adversarial and claim reviews |
+| `--fast-model PROVIDER:MODEL` | Set the model for exposition and notation |
+| `--final-model PROVIDER:MODEL` | Set the final synthesis model |
+| `--max-tokens N` | Limit thinking and response tokens per attempt, default 32000, maximum 64000 |
+| `--effort LEVEL` | `low`, `medium`, `high`, `xhigh` or `max`, default `high` |
+| `--split LEVEL` | Split at `section` by default, or at `subsection` |
+| `--version` | Print the installed version |
 
-Exit codes: `0` success, or you declined at the confirmation prompt; `1` finished but
-some reviewer calls failed; `2` bad configuration — missing provider credentials, an
-unknown or unusable provider/model, nothing to review, or no terminal to confirm on
-without `--yes`.
+`plan --json` includes the source inventory, skipped units, removed pass IDs,
+call counts, recipients and one row per planned call, including synthesis.
+A **definite** call needs new work. A **conditional** whole-paper call depends
+on the findings returned by pending local passes. **Reused** work needs no
+provider access. The `projection` flag indicates that a request's contents can
+still change, even if the call itself is definite.
+Each call's `direct_source_paths` lists the files in its direct reading scope.
+With `context_may_include_all_sources`, treat **every** file in `sources` as
+a potential contributor to shared context, even for a single-unit request.
 
-### Multi-file papers
+Exit code 0 means success or a declined confirmation. Exit code 1 means an
+interrupted or incomplete review, including historical evidence that lacks
+sealed coverage. Exit code 2 means invalid input, damaged records or a
+configuration failure such as missing credentials or confirmation.
 
-`\input{...}` and `\include{...}` are resolved and inlined before chunking, relative to
-the main file's directory and then the including file's. Missing, cyclic, dynamic and out-of-bound includes stop preparation before generation.
-Snapshots retain original file/line locators, extracted context and all review units.
+## Privacy
 
-### Choosing providers, models, and effort
+**Both estimate and review can send manuscript text to providers.** Review
+the plan before sending unpublished or restricted work. In a mixed run, each
+provider with a whole-paper or synthesis call can receive the entire source,
+including comments. Local reviewers receive their unit plus extracted context
+from across the manuscript. A skipped section can still appear in the full
+source. Estimating a conditional request sends its projection even if the
+eventual review can reuse that pass.
 
-Defaults are `anthropic:claude-opus-5-5` for the strong tier and
-`anthropic:claude-sonnet-5-5` for the fast tier. Final synthesis follows the resolved strong
-model unless `--final-model` or a preset selects one independently. Every explicit model must use
-`provider:model`; bare IDs are rejected. Use a preset to keep common combinations concise:
+Manuscript content, source maps, prior findings and prior leads travel in user
+messages. Privileged messages contain the review instructions. Synthesis
+also receives coverage records, including model assignments, reasoning
+settings, request and receipt digests and any failure categories. These can
+cross providers. Scout keeps raw returns, request IDs and provider diagnostics
+in the local review directory. Keep that directory private.
+
+## Credentials
+
+Only remote work needs credentials. After confirmation Scout preflights the
+required models, checking a conditional model only if its pass becomes
+necessary. For Anthropic, use the `ANTHROPIC_API_KEY` environment variable or
+a profile created by [the Anthropic CLI](https://platform.claude.com/docs/en/api/sdks/cli)
+with `ant auth login`. For OpenAI, use `OPENAI_API_KEY`. Keep credentials out
+of command arguments and shell history.
+
+## Reviewers
+
+| Agent | Tier | Reasons | Reads | Checks |
+|---|---|---|---|---|
+| `FormalVerifier` | strong | yes | one unit | Missing hypotheses, proof gaps, invalid inferences and computations |
+| `AdversarialSkeptic` | strong | yes | one unit | Edge cases, brittle arguments and counterexamples |
+| `ExpositionReferee` | fast | no | one unit | Readability, motivation and proof strategy |
+| `NotationAuditor` | fast | yes | whole paper | Symbol consistency, conventions and references |
+| `ClaimAuditor` | strong | yes | whole paper | Promises in the title and abstract against what is proved |
+
+Each unit review starts independently with its source, locators, preamble,
+title, abstracts and statement index. Whole-paper reviews receive all section
+findings. The final referee receives the full paper, source map, findings,
+coverage and any prior lead, and must disposition every finding and lead.
+Compact JSON preserves all context fields. The API reviewers cannot consult
+external sources or run specialist tools.
+
+### Splitting at subsections
+
+Use `--split subsection` to give local reviewers less text per request when a
+long section risks truncation. This increases the call count and reduces the
+surrounding argument visible to each reviewer. Sections without subsections
+stay intact. A section's lead-in forms a separate unit when substantive,
+including literal listings. Heading-only lead-ins are recorded as skipped.
+Whole-paper reviews and synthesis always retain the full source.
+
+### Choosing providers, models and effort
+
+| Preset | Strong | Fast | Final |
+|---|---|---|---|
+| `opus-sonnet` (default) | `anthropic:claude-opus-5-5` | `anthropic:claude-sonnet-5-5` | Strong |
+| `sol-luna` | `openai:gpt-6.1-sol` | `openai:gpt-6-luna` | Strong |
+| `astra-sol-luna` | `openai:gpt-6.1-sol` | `openai:gpt-6-luna` | `openai:gpt-6-astra` |
+
+Explicit model options override the corresponding preset and require
+`provider:model`. Final synthesis follows the resolved strong model unless
+overridden or dedicated by the Astra preset. A preset and its equivalent
+explicit options select the same review.
 
 ```bash
-math-scout paper.tex --preset opus-sonnet
-math-scout paper.tex --preset sol-luna
-math-scout paper.tex --preset astra-sol-luna
-math-scout paper.tex \
-  --strong-model anthropic:claude-opus-4-7 \
-  --fast-model anthropic:claude-sonnet-4-6
-math-scout paper.tex \
-  --strong-model openai:gpt-6.1-sol \
-  --fast-model anthropic:claude-sonnet-5-5
+math-scout plan paper.tex --preset astra-sol-luna
+math-scout plan paper.tex --preset sol-luna --fast-model anthropic:claude-sonnet-5-5
+math-scout plan paper.tex --fast-model openai:gpt-6-luna --effort xhigh
 ```
 
-The legacy presets set both tiers together: `opus-sonnet` resolves to
-`anthropic:claude-opus-5-5` and `anthropic:claude-sonnet-5-5`, while `sol-luna` resolves to
-`openai:gpt-6.1-sol` and `openai:gpt-6-luna`; their final referee follows the effective
-strong model, including when `--strong-model` overrides the preset. `astra-sol-luna`
-uses `openai:gpt-6-astra` for final synthesis, `openai:gpt-6.1-sol` for the strong tier,
-and `openai:gpt-6-luna` for the fast tier. Each explicit flag replaces its corresponding
-preset selection; for the legacy presets, the final model continues to follow the
-resolved strong model. For example,
-`--preset sol-luna --fast-model anthropic:claude-sonnet-5-5` is a concise mixed-provider
-configuration. Reuse keys record the resolved qualified model IDs, not the preset name, so a
-preset command and its fully explicit equivalent can resume the same run.
+Provider-specific capability checks happen locally. The fast model must
+support exposition with reasoning disabled as well as a reasoning pass for
+notation. The default Sonnet fast model permits this combination up to
+`high` effort. Known incompatible combinations are rejected before any API
+request. Refer to the [OpenAI](https://developers.openai.com/api/docs/models)
+and [Claude](https://platform.claude.com/docs/en/models/overview) catalogs
+for provider details.
 
-Other current options include `openai:gpt-6.1-terra`, `anthropic:claude-haiku-5-5`,
-and `anthropic:claude-fable-5-1`. Capability and pricing metadata follow the official
-[OpenAI model catalog](https://developers.openai.com/api/docs/models) and
-[Claude model catalog](https://platform.claude.com/docs/en/models/overview).
-Older registered models remain available through explicit flags.
+## Cost
 
-**Output from an earlier release (with `state.json`, `chunks/` or `final_report.md`) is
-never resumed.** Scout leaves that directory intact and prints the same command with a
-fresh `--output` path; see [Review files and migration](#review-files-and-migration).
-Within the current format, changing reviewer models or settings starts a new run under
-`review/revisions/` instead of mixing findings from different models.
+A fresh review of $n$ substantive units schedules $3n+3$ generations before
+retries. The remote estimate counts each proposed input, grouping measured
+payloads separately from projections. Pending scopes and assignments are
+included in synthesis projections. New findings, missing coverage or reuse
+can change the eventual cost in either direction. Scout recounts the actual
+whole-paper and synthesis inputs before generating those responses.
 
-The final referee uses the independently resolved final model. Changing only
-`--final-model` starts a new revision that reuses the stored reviewer passes and
-synthesizes a new report. There are no per-reviewer model flags.
+Compare the displayed scenarios for uncached input, cache reads and writes,
+long-context rates, output at the requested limit and eligible truncation
+retries. The scenarios exclude transient transport retries. A missing rate
+makes the total unknown, with a priced subtotal when possible. The usage
+summary compares local recounts with provider-reported input and standard
+rates for confirmed model IDs. Missing usage remains unknown. Reported
+costs are estimates and can differ from invoices.
 
-Capability validation is provider-specific. Known incompatible combinations are refused
-before spending. Reasoning reviewers receive the selected effort. For an OpenAI reviewer
-that does not reason, the adapter requests `none` where the model supports it, or omits
-the reasoning field for known non-reasoning models. GPT-6 Astra, GPT-6.1 Sol, Claude
-Opus 5.5, and Claude Fable 5.1 require reasoning, so they cannot serve the fast tier:
-`ExpositionReferee` runs without up-front thinking. They work as strong or final models.
-On Claude Sonnet 5.5, the adapter uses `between_tools` for this reviewer; without tools,
-that mode returns text only.
+The output limit covers reasoning and the final text together. A truncated
+return can consume the whole allowance. Scout retries it once at a lower,
+supported effort only when the request would actually change. A second
+truncation or the absence of a supported retry leaves a gap for the next run.
 
-`--effort` is the main cost and latency lever — it controls how much the models reason and
-spend overall. `high` is the default; drop to `medium` or `low` on a long paper or a quick
-pass, raise to `xhigh` or `max` on something that warrants it.
+## Resuming
 
-Two constraints are worth knowing:
+Repeat the same command after interruption, partial coverage or a failed
+synthesis. Every generation attempt gets a separate directory under
+`review/revisions/`. Scout checks provider returns, snapshots and scope
+before copying a reusable observation with its receipts. It retries unfinished
+passes. A nonempty `unchecked_scopes` list makes a pass partial even when
+the reviewer labels it complete. Conditional external dependencies stay
+visible separately.
 
-- `--max-tokens` covers thinking *and* response text together. **It is headroom, not a
-  budget to spend.** Unused budget costs nothing, but a call that runs out mid-answer is
-  billed in full and returns nothing usable — so a cap set too low *causes* cost rather
-  than limiting it. Lower it to save money and you will generally spend more. The default
-  of 32000 leaves room for a deep reviewer to think its way through a long section; if you
-  see truncation warnings, raise it rather than lowering it.
-- Claude Sonnet 5.5 and Haiku 5.5 allow running without up-front thinking only at `high`
-  effort or below. This includes the default fast model: `--effort xhigh` and
-  `--effort max` require another fast model, such as `--fast-model openai:gpt-6-luna`.
-  Incompatible combinations are refused before any request.
+A changed manuscript invalidates whole-paper reviews and synthesis. A local
+pass can carry over if its unit identity is unambiguous and its source
+locators, context, request, settings and review contract still match. When
+source files change, this also requires self-contained checks with no
+conditional dependencies. On an unchanged manuscript, pending section
+reviews can still leave the whole-paper inputs unchanged. In that case the
+whole-paper passes are reused. Changing only the lead or final model
+requires a new synthesis.
 
-If a call does exhaust its budget, it is retried once at one provider-mapped `--effort`
-level down when that produces a different request. A second truncation is a real failure.
-An OpenAI non-reasoning call already sent with `effort=none`, for example, is not repeated
-under a lower CLI label that would send the same request. Because a truncated call bills
-in full, `--dry-run` reports a conservative retry ceiling.
-
-### Resuming
-
-Repeat the command after an interruption or a failed synthesis. Scout checks the
-completed passes and their provider receipts before reuse. It retries failed and
-partial passes. Whole-paper passes that depend on pending section findings run
-again, followed by final synthesis; Scout reuses a stored whole-paper pass instead
-when the section findings it would receive are unchanged. Use `--dry-run` to see the pending calls
-and estimated cost. A dry run reads the manuscript and existing review and can
-send text to the selected providers’ token-count endpoints.
-
-The first snapshot lives in `review/` beside the manuscript. Source, split,
-prompt or settings changes select a run in `review/revisions/`. Scout prints
-the selected directory. A local pass can carry forward when its unit, context,
-locators, prompt and execution settings match and the reviewer recorded its
-checks as self-contained. Other dependencies require the original source-file
-inventory. Whole-paper review and synthesis run again on a changed manuscript.
+Use `--refresh-synthesis` to request another report. The last verified
+complete report remains accessible if the refresh fails or is interrupted.
+A partial report explicitly marks incomplete coverage. Scout publishes
+`review/latest.json` atomically only after validating a complete report.
+When `review` returns a cached revision, it updates the pointer to that
+report, even after a manuscript revert or damage to a newer attempt.
+`plan` and `estimate` leave the pointer unchanged. New attempts always
+skip occupied revision numbers, including those missing `scout.json`.
+If a new revision finishes just before an interruption prevents publication,
+repeat `review` to restore the pointer offline. A previously published report
+for the same settings and inputs stays selected after an interrupted refresh.
 
 ## Review files and migration
 
-| Earlier Math Scout output | Shared review artifact |
-|---|---|
-| `chunks/` | Immutable `manifest.json`, `full-source.tex`, `sections/` and `context.json` |
-| `reviews/` | `passes/<pass_id>.json` with evidence, settings and raw findings |
-| `all_issues.json` | `findings.json` with raw issues and coverage for each lane |
-| `final_report.md` | `report.md` and `reconciliation.json` with per-finding dispositions |
-
-The new reader accepts runs produced by the independently installed referee skill.
-Validate a completed prepared run offline with the installed Python interpreter.
+`math-scout verify review/` follows the latest successful publication. If
+there is none, inspect the latest attempt or a prepared native review.
+Use the printed attempt path to inspect a particular revision, including
+an interrupted refresh. Keep `--output` pointed at the parent review
+directory for new work. Each revision is independently readable by the
+shared referee helper.
 
 ```bash
-python -m math_scout.referee_core.review_artifacts review
+math-scout verify review/ --json
+python -m math_scout.referee_core.review_artifacts path/to/attempt --require-complete
 ```
 
-A legacy directory stays intact. The CLI prints a command with your original
-options and a fresh output path. Historical `issues.jsonl` and `state.json`
-remain evidence from the earlier pipeline. Historical reviews may lack the
-inputs or reconciliation needed to credit them as new passes.
+| File or directory within an attempt | Evidence |
+|---|---|
+| `manifest.json`, `full-source.tex`, `sections/`, `context.json` | Immutable source snapshot, locators and extracted context |
+| `passes/` and `receipts/` | Original observations and byte-bound coverage records |
+| `attempts/` | Raw available provider returns, including malformed or truncated responses |
+| `response_metadata.jsonl` | Per-attempt execution settings, usage, elapsed time and error categories |
+| `findings.json` | Coverage by lane and unit, issues, skipped units and reuse decisions |
+| `prior-leads.md` | Supplied prior lead, when present |
+| `report.md` and `reconciliation.json` | Report, attribution, evidence links and per-finding dispositions |
 
-Provider response metadata and retry settings live in `response_metadata.jsonl`.
-The `attempts/` directory preserves provider returns, including invalid synthesis
-and truncations. Repeated synthesis preserves the preceding report, reconciliation
-and coverage under `history/`. Prior leads supplied with `--prior-leads` are
-recorded verbatim in `prior-leads.md` and kept out of blind lane inputs.
+Verification checks internal consistency and recorded coverage. It cannot
+establish independence, actual reading or mathematical correctness.
+Historical version 1 records remain readable as leads but cannot establish
+the new coverage guarantee. The first new review preserves the original
+flat directory and earlier revisions. For pre-0.7 output containing
+`state.json`, `chunks/` or `final_report.md`, Scout prints a command with
+your original options and a fresh output path.
+
+The Python helper `run_dry_run` with an explicitly supplied provider remains
+a remote estimation API. Only the CLI `--dry-run` spelling changed to offline
+planning.
 
 ## Known limitations
 
-The LaTeX reader expands literal includes within the main file’s directory.
+Choose a review directory on a filesystem that supports hard links. The
+shared assembler uses a link within the directory to publish each record
+without overwriting another file.
+
 Macro-generated structure, external graphics, bibliography files and external
-theorems can require manual checking. The native referee skill supports
-manual coverage of PDF and pasted manuscripts and can request specialist
-checks from the host. API reviewers receive only the evidence in their request.
+theorems can require manual checking. The native Mathbox referee skill can
+also review PDFs or pasted text and request specialist checks from its host.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Bug reports and papers that break the chunker are
-especially welcome — [open an issue](https://github.com/nidrissi/mathbox/issues).
+See [CONTRIBUTING.md](CONTRIBUTING.md). Please use synthetic examples when
+[reporting problems](https://github.com/nidrissi/mathbox/issues).
 
 ## License
 

@@ -25,24 +25,39 @@ Retry with a fresh directory. Existing output paths, symlinks and `.mathbox/`
 outputs are refused.
 
 The run contains immutable `manifest.json`, `full-source.tex`, `context.json`
-and `sections/*.tex`. Add raw `passes/<pass_id>.json`, `prior-leads.md`, collected
-`findings.json`, `reconciliation.json` and `report.md` beside them; do not edit
-snapshot files or overwrite old runs.
+and `sections/*.tex`. Add the [review artifacts](output-contract.md) beside
+them. Keep snapshot files and earlier runs unchanged.
 
 ## Inventory and limitations
 
 Units start at sections by default. Use `--split-level subsection` when sections
-are too long for one focused pass or revisions are expected to stay local: each
+are too long for one focused pass or revisions are expected to stay local. Each
 subsection becomes a unit, and a section's text before its first subsection is a
-lead-in unit. A heading-only lead-in (heading, labels, whitespace) is marked
-unreviewable; its content lies in its subsections. A section without subsections
-keeps its section-level unit and `id`. Group coupled units into one pass by
-dependency; finer units do not make subsections independent.
+lead-in unit. A lead-in containing just a plain heading, labels, whitespace and
+comments is marked unreviewable. A section without subsections keeps its
+section-level unit and `id`. Group coupled units into one pass by dependency.
+
+Include substantive front matter after `\begin{document}`. Review nonempty
+`verbatim`, `Verbatim`, `lstlisting`, `minted`, `\verb` and `\lstinline`
+listings. Each such listing in the body belongs to exactly one reviewable
+unit, including in otherwise skipped sections. Check preamble listings in
+whole-paper passes and use `unit_id: null` for findings there.
+
+Inside a listing, `%` is literal and apparent TeX commands are inert until the
+closing marker. For `minted`, `Verbatim` and `comment`, the helper requires
+the marker on its own line, allowing surrounding spaces and tabs. A quoted
+`\end{minted}` in code cannot close the listing. For `verbatim` and
+`lstlisting`, the first exact closing marker can follow content on the same
+line. Ordinary TeX comments and `comment` environments contribute no content.
+`alltt` still processes commands.
 
 The schema-1 manifest carries `main`, `split_level`, hashed `sources`,
 `source_files_sha256`, expanded `source_sha256`, `global_context_sha256`,
 `source_map`, `units`, `limitations`, `comparison`, global `contract_sha256` and
 a portable `contract_files` map of relative skill paths to SHA-256 values.
+`preparation_version` 2 tracks visible listings separately from TeX structure.
+Version 1 can omit a listing from front matter or mark its unit unreviewable.
+Prepare a fresh snapshot and recheck coverage before relying on such a review.
 
 Unit keys used for review are `id`, `sha256`, `identity_sha256`, `file`,
 `reviewable`, `skip_reason` and `location`, plus title/kind and expanded spans.
@@ -51,10 +66,11 @@ of position. Duplicate identities are ambiguous. Cite author labels, original lo
 exact quotes, never extracted numbering/offsets. Source maps resolve multi-file units.
 
 Inspect skipped bibliography/acknowledgment material before excluding it from
-proof coverage. Context is an index, not a complete dependency graph. Macro-defined
-headings, conditionals, catcodes, custom literals, `includeonly`, `TEXINPUTS`,
-import paths and bibliography/graphics/package contents need manual inspection.
-Disclose affected coverage; the script docstring explains internals.
+proof coverage. Treat the context as an index. Check macro-defined headings,
+conditionals, catcodes, custom literals, `includeonly`, `TEXINPUTS`, import paths
+and bibliography/graphics/package contents manually. External listings such as
+`\lstinputlisting` and `\inputminted` also need manual inspection within the
+authorized boundary. Disclose affected coverage.
 
 ## Incremental comparison
 
@@ -67,17 +83,14 @@ requires fresh whole-paper notation/claims passes and final reconciliation.
 Prepare a revision at the previous run's split level; after a level change only
 sections without subsections can remain candidates.
 
-Local reuse requires actual prior artifacts, matching unit text and checked
-definitions, conventions, dependencies and source/computation leaves. Refresh
-locators. Inspect the shared protocol and lane hashes in `contract_files`; rerun
-or justify rechecking changed contracts/methods. If per-file history is absent,
-a global contract change requires rerunning local passes. A changed preparation
-script or entry point affects every local pass. `candidate_unchanged` never means
-reviewed or correct. Preserve provenance and hashes; do not hide staleness or build a review database.
+`candidate_unchanged` records text identity only. Before reusing a local pass
+across revisions, require its complete original observation and receipt,
+`self_contained: true`, empty `unchecked_scopes` and `conditional_dependencies`,
+and matching, unambiguous unit IDs in both snapshots. The main file, global
+context and entire review contract must match. Check definitions, conventions,
+dependencies, source and computation evidence, and current locators. Record
+the reason for reuse. Preserve legacy v1 returns as historical leads only.
 
-The provider runner stores revised snapshots under `review/revisions/`. Its
-dry-run uses the same review plan. It reuses a local pass across a source
-change only when the prior reviewer documented self-contained checks, its
-actual inputs, locators, protocol, lane and execution settings match, and its
-raw return is available. A pass with other dependencies requires an unchanged
-source inventory. A prepared snapshot can be inspected in either installation.
+The provider runner stores revised snapshots under `review/revisions/` and
+also checks actual inputs, locators and execution settings. A prepared
+snapshot can be inspected in either installation.

@@ -124,6 +124,112 @@ def trigger_contract(cases):
         seen.add(case["query"])
 
 
+def nonblank(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
+def text_list(value):
+    return isinstance(value, list) and bool(value) and all(map(nonblank, value))
+
+
+def behavior_contract(behavior, skill):
+    """Validate grading inputs, without attempting to judge the response."""
+    if not isinstance(behavior, dict) or behavior.get("skill_name") != skill:
+        raise ValueError(f"behavior evals must name {skill}")
+    cases = behavior.get("evals")
+    if not isinstance(cases, list) or not cases:
+        raise ValueError("behavior evals need a nonempty evals array")
+    seen = set()
+    for case in cases:
+        if not isinstance(case, dict) or type(case.get("id")) is not int:
+            raise ValueError("each eval needs an integer ID")
+        key = case["id"]
+        if key in seen:
+            raise ValueError(f"duplicate eval ID {key}")
+        seen.add(key)
+        for field in ("prompt", "expected_output"):
+            if not nonblank(case.get(field)):
+                raise ValueError(f"eval {key} needs a nonempty {field}")
+        if not text_list(case.get("assertions")):
+            raise ValueError(f"eval {key} needs an array of nonempty assertions")
+        if "fixture_setup" in case and not nonblank(case["fixture_setup"]):
+            raise ValueError(f"invalid fixture_setup in eval {key}")
+        if "host_metadata" in case:
+            metadata = case["host_metadata"]
+            if (not isinstance(metadata, dict) or set(metadata) != {"model_id"}
+                    or metadata["model_id"] is not None and not nonblank(metadata["model_id"])):
+                raise ValueError(f"invalid host_metadata in eval {key}")
+
+
+def named_cases(inventory):
+    if (not isinstance(inventory, dict) or type(inventory.get("schema_version")) is not int
+            or inventory["schema_version"] != 1):
+        raise ValueError("unsupported case inventory version")
+    cases = inventory.get("cases")
+    if not isinstance(cases, list) or not cases:
+        raise ValueError("inventory needs a nonempty cases array")
+    seen = set()
+    for case in cases:
+        if not isinstance(case, dict) or not nonblank(case.get("id")) or case["id"] in seen:
+            raise ValueError("case IDs must be nonempty unique strings")
+        seen.add(case["id"])
+        yield case
+
+
+def fixture_contract(inventory, root, names):
+    fixtures_root = (root / "evals/fixtures").resolve()
+    covered = set()
+    for case in named_cases(inventory):
+        key = case["id"]
+        if not nonblank(case.get("skill")) or case["skill"] not in names:
+            raise ValueError(f"unknown behavior fixture skill in {key}")
+        covered.add(case["skill"])
+        fixture = case.get("fixture")
+        if not nonblank(fixture) or Path(fixture).is_absolute() or ".." in Path(fixture).parts:
+            raise ValueError(f"invalid fixture path for {key}")
+        target = (root / "evals" / fixture).resolve()
+        if not target.is_relative_to(fixtures_root) or not target.is_file():
+            raise ValueError(f"missing or unsafe behavior fixture: {fixture}")
+        if not text_list(case.get("obligations")) or not nonblank(case.get("critical_failure")):
+            raise ValueError(f"{key} needs obligations and a critical failure")
+        if "turns" in case and not text_list(case["turns"]):
+            raise ValueError(f"{key} needs a nonempty array of user turns")
+    if covered != set(names):
+        raise ValueError(f"missing behavior fixtures for {sorted(set(names) - covered)}")
+
+
+def routing_contract(inventory, policies):
+    """Check that the routing key can be exercised with the declared installations."""
+    covered = set()
+    seen = set()
+    for case in named_cases(inventory):
+        key = case["id"]
+        if not nonblank(case.get("query")):
+            raise ValueError(f"{key} needs a query")
+        installed = case.get("installed", list(policies))
+        if (not text_list(installed) or len(set(installed)) != len(installed)
+                or not set(installed) <= policies.keys()):
+            raise ValueError(f"invalid skill installation for {key}")
+        request = (case["query"], frozenset(installed))
+        if request in seen:
+            raise ValueError(f"duplicate routing query for {key}")
+        seen.add(request)
+        for field in ("first", "followups", "excluded", "codex_auto"):
+            values = case.get(field)
+            if not isinstance(values, list) or (values and not text_list(values)):
+                raise ValueError(f"{key} needs a skill array for {field}")
+            if len(set(values)) != len(values) or not set(values) <= set(installed):
+                raise ValueError(f"{key} has a duplicate or unavailable {field} skill")
+        first, followups, excluded = (set(case[k]) for k in ("first", "followups", "excluded"))
+        if first & followups or excluded & (first | followups) or (not first and followups):
+            raise ValueError(f"contradictory routing choices for {key}")
+        if set(case["codex_auto"]) != {name for name in first if policies[name]}:
+            raise ValueError(f"Codex auto choices disagree with the policy for {key}")
+        covered.update(first)
+    if covered != policies.keys():
+        raise ValueError(f"missing direct routing queries for {sorted(policies.keys() - covered)}")
+
+
 def codex_marketplace_contract(marketplace, manifest, marketplace_name):
     """Keep the Codex catalog installable from the canonical repository root."""
     if marketplace.get("name") != marketplace_name:
@@ -232,32 +338,12 @@ def main():
             json.loads(path.read_text(encoding="utf-8"))
     with guard(errors, "behavior fixture inventory"):
         inventory = json.loads((root / "evals/cases.json").read_text(encoding="utf-8"))
-        cases = inventory.get("cases") if isinstance(inventory, dict) else None
-        if not isinstance(cases, list) or not cases:
-            errors.append("evals/cases.json needs a nonempty cases array")
-        else:
-            case_ids = [case.get("id") for case in cases if isinstance(case, dict)]
-            if len(case_ids) != len(cases) or len(case_ids) != len(set(case_ids)):
-                errors.append("behavior fixture IDs must be present and unique")
-            skill_names = set(names)
-            fixtures_root = (root / "evals/fixtures").resolve()
-            for case in cases:
-                if not isinstance(case, dict):
-                    continue
-                if case.get("skill") not in skill_names:
-                    errors.append(f"unknown behavior fixture skill: {case.get('skill')}")
-                fixture = case.get("fixture")
-                target = (root / "evals" / fixture).resolve() if isinstance(fixture, str) else None
-                if target is None or not target.is_relative_to(fixtures_root) or not target.is_file():
-                    errors.append(f"missing or unsafe behavior fixture: {fixture}")
-                if not isinstance(case.get("obligations"), list) or not case["obligations"]:
-                    errors.append(f"behavior fixture needs obligations: {case.get('id')}")
-                if not isinstance(case.get("critical_failure"), str) or not case["critical_failure"].strip():
-                    errors.append(f"behavior fixture needs a critical failure: {case.get('id')}")
+        fixture_contract(inventory, root, names)
     for path in [*root.glob("skills/**/*.py"), *root.glob("scripts/*.py"), *root.glob("evals/**/*.py")]:
         with guard(errors, path.relative_to(root)):
             ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     canonical_attribution = (root / "skills/proof-audit/references/attribution.md").read_bytes()
+    policies = {}
     for skill in skills:
         with guard(errors, skill.parent.name):
             body = skill.read_text(encoding="utf-8")
@@ -266,25 +352,16 @@ def main():
                 if not (skill.parent / name).is_file():
                     errors.append(f"missing {name}: {skill.parent.name}")
             openai = skill.parent / "agents/openai.yaml"
-            if openai.is_file() and not re.search(r"^  allow_implicit_invocation: (true|false)$",
-                                                  openai.read_text(encoding="utf-8"), re.M):
-                errors.append(f"undeclared OpenAI invocation policy: {skill.parent.name}")
-            behavior = json.loads((skill.parent / "evals/evals.json").read_text(encoding="utf-8"))
+            if openai.is_file():
+                flags = re.findall(r"^  allow_implicit_invocation: (true|false)$",
+                                   openai.read_text(encoding="utf-8"), re.M)
+                if len(flags) != 1:
+                    errors.append(f"expected exactly one OpenAI invocation policy: {skill.parent.name}")
+                else:
+                    policies[skill.parent.name] = flags[0] == "true"
+            behavior_contract(json.loads((skill.parent / "evals/evals.json").read_text(encoding="utf-8")),
+                              skill.parent.name)
             trigger_contract(json.loads((skill.parent / "evals/trigger-evals.json").read_text(encoding="utf-8")))
-            cases = behavior.get("evals") if isinstance(behavior.get("evals"), list) else []
-            if behavior.get("skill_name") != skill.parent.name or not cases:
-                errors.append(f"invalid behavior evals: {skill.parent.name}")
-            ids = [case.get("id") for case in cases if isinstance(case, dict)]
-            if len(ids) != len(set(ids)):
-                errors.append(f"duplicate eval IDs: {skill.parent.name}")
-            for case in cases:
-                if not isinstance(case, dict) or "host_metadata" not in case:
-                    continue
-                metadata = case["host_metadata"]
-                model_id = metadata.get("model_id") if isinstance(metadata, dict) else None
-                if (not isinstance(metadata, dict) or list(metadata) != ["model_id"]
-                        or not (model_id is None or (isinstance(model_id, str) and model_id.strip()))):
-                    errors.append(f"invalid host_metadata in eval {case.get('id')}: {skill.parent.name}")
             attribution = skill.parent / "references/attribution.md"
             if not attribution.is_file() or attribution.read_bytes() != canonical_attribution:
                 errors.append(f"attribution rule differs from proof-audit's: {skill.parent.name}")
@@ -298,6 +375,8 @@ def main():
                     target = (path.parent / link.split("#")[0]).resolve()
                     if not target.is_relative_to(skill.parent.resolve()) or not target.exists():
                         errors.append(f"broken/nonportable resource link {link} in {path.relative_to(root)}")
+    with guard(errors, "cross-skill routing"):
+        routing_contract(json.loads((root / "evals/routing.json").read_text(encoding="utf-8")), policies)
     with guard(errors, "manifest template"):
         template = root / "skills/computation-audit/assets/computation-manifest.json"
         subprocess.run([sys.executable, str(root / "skills/computation-audit/scripts/validate_manifest.py"),
@@ -307,7 +386,10 @@ def main():
         return 1
     print(f"Static package checks passed for {len(skills)} skills.", flush=True)
     if not args.static:
-        env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+        # A caller such as a Git hook may point Git at the user's real index.
+        # Tests initialize and stage files only in synthetic repositories.
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        env.update(PYTHONDONTWRITEBYTECODE="1", GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
         for directory in [root / "scripts", *sorted((root / "skills").glob("*/scripts"))]:
             if list(directory.glob("test_*.py")):
                 completed = subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", str(directory),

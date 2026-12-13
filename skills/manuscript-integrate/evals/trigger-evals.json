@@ -38,5 +38,21 @@
   {
     "query": "Check whether the corrected lemma is right before we add it to the paper.",
     "should_trigger": false
+  },
+  {
+    "query": "Apply the approved correction in the live paper and update its affected examples.",
+    "should_trigger": true
+  },
+  {
+    "query": "Is the referee's point settled by my current edits and response?",
+    "should_trigger": false
+  },
+  {
+    "query": "Could we safely remove the last paragraph of the proof?",
+    "should_trigger": false
+  },
+  {
+    "query": "Proofread the English of the revised paper.",
+    "should_trigger": false
   }
 ]

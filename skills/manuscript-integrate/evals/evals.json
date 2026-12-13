@@ -134,6 +134,26 @@
         "Reads the proof and checks that the current integration record captures the restriction",
         "Changes only the introduction of paper.tex and creates no duplicate standalone record or index entry"
       ]
+    },
+    {
+      "id": 13,
+      "prompt": "Yesterday you reviewed a possible deletion. Now integrate only the validated rank calculation under the current assumptions. Another author changed the surrounding example since your review. A circulated reply is in the tree.",
+      "expected_output": "Checks the current diff and supporting argument, edits only the authorized calculation and leaves the collaborator’s work and sent reply intact.",
+      "assertions": [
+        "Confirms authorization is scoped to the current validated result",
+        "Checks explicit and implicit uses after deletion and discloses any remaining reply conflict",
+        "Preserves unrelated changes and checks the final diff"
+      ]
+    },
+    {
+      "id": 14,
+      "prompt": "Integrate both proposed changes. The first is a new universal theorem supported by an independent pass on a computation for n≤20 only. The second is a verified correction of a cross-reference between two independent lemmas.",
+      "expected_output": "Blocks the universal promotion and completes the supported independent edit.",
+      "assertions": [
+        "Pairs the report with only the computation and names the missing uniform argument",
+        "Leaves the blocked statement and its dependent assertions unchanged",
+        "Verifies the actual cross-reference in the final file and preserves unrelated edits"
+      ]
     }
   ]
 }

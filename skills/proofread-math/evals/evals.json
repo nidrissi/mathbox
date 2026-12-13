@@ -117,6 +117,24 @@
         "Uses the definition and the asserted equivalence to identify the uniquely forced single-word edit",
         "Reports the exact before-and-after wording as a mathematical change"
       ]
+    },
+    {
+      "id": 12,
+      "prompt": "Proofread only the English of this reply. ‘The additional assumption are necessary.’ My coauthor is checking its mathematical accuracy.",
+      "expected_output": "Fixes only subject–verb agreement if asked for corrections. Otherwise identifies that one issue without rewriting the reply or claiming that the assumption is necessary.",
+      "assertions": [
+        "Honors the linguistic scope and the requested review or edit mode",
+        "Makes no claim about whether the manuscript supports the response"
+      ]
+    },
+    {
+      "id": 13,
+      "prompt": "Check this revised paragraph for typos without editing. ‘Write x=2m+1. Thus x is odd.’",
+      "expected_output": "Reports no objective typo in the supplied text and makes no edit.",
+      "assertions": [
+        "Avoids optional stylistic churn or a redundant rewritten copy",
+        "Keeps the assessment confined to the stated scope"
+      ]
     }
   ]
 }

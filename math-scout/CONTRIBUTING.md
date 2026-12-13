@@ -15,12 +15,14 @@ uv sync
 
 ```bash
 uv run ruff check
-uv run ruff format
+uv run ruff format --check
 uv run pytest
+uv build
+bash ../scripts/test_scout_wheel.sh
 ```
 
-CI runs the same checks on Python 3.11 and 3.12, except that it verifies formatting with
-`ruff format --check` rather than rewriting files.
+CI runs the same checks on Python 3.11 and 3.12. To reformat locally, use
+`uv run ruff format`.
 
 ## Tests
 
@@ -67,7 +69,7 @@ at the merged commit. The release tag is protected against updates and deletion.
 The workflow reruns both products’ CI matrices on that commit, validates the tag
 and changelog, and builds the sdist and its wheel. In a fresh environment outside
 the checkout, it installs the wheel with its runtime dependencies and checks
-`math-scout --version` before installing pytest and running the workflow tests.
+`math-scout --version` before installing pytest and running the full offline suite against the wheel.
 It publishes those files to TestPyPI, then PyPI. After PyPI succeeds, it
 publishes the GitHub release titled `Math Scout X.Y.Z` with the Scout changelog
 notes. GitHub’s Latest badge stays with the stable Mathbox plugin release.

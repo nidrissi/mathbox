@@ -1,7 +1,7 @@
 ---
 name: proofread-math
 description: >-
-  Conservatively proofread mathematical prose and LaTeX for grammar, typography, syntax, notation consistency, cross-references, and uniquely forced local mathematical typos. Use for explicit math-proofreading requests and final self-review of theorem-, proof-, or equation-heavy edits. Not for correctness audits, referee reports, or source verification.
+  Conservatively proofread mathematical prose and LaTeX for grammar, typography, syntax, notation consistency, cross-references and uniquely forced local mathematical typos. Use for explicit proofreading requests, including a revised passage or letter, and final self-review of theorem-, proof- or equation-heavy edits. Exclude argument structure, correctness audits, checking a reply against the paper, referee reports and source verification.
 ---
 
 # Conservative mathematical proofreading
@@ -21,6 +21,12 @@ authorial voice, language variant, and project conventions.
 When corrections are not explicitly requested, default to review-only mode. For pasted LaTeX in edit mode,
 return corrected LaTeX. For repository files, do not rewrite unrelated text.
 If coverage is partial, state the exact scope reviewed.
+
+Keep a request to proofread a revised letter or passage within these limits.
+For a request to assess whether a cut preserves an implication, explain
+where an argument loses the reader or check a response against a paper,
+use the bounded revision review in `proof-audit` when available. If absent,
+distinguish the requested substantive check from routine proofreading.
 
 ## Workflow
 

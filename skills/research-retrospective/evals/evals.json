@@ -168,6 +168,16 @@
         "Includes the exact recurrence, target and next mathematical check in a single /research-attempt prompt",
         "Preserves the read-only review scope"
       ]
+    },
+    {
+      "id": 16,
+      "prompt": "Give a short read-only status update for a project claiming n²+n+41 is prime for all n≥0. The dashboard says proved, the independent check covered 0 through 5, and an unreviewed route note reports n=40. What should I trust now?",
+      "expected_output": "Verifies the witness 1681=41² for the admitted n=40 and reports the refutation. Identifies stale status and the actual finite review scope without writing.",
+      "assertions": [
+        "Distinguishes the review of the finite computation from verification of the witness",
+        "Names the specific records needing correction and an appropriate next bounded decision",
+        "Avoids creating a dashboard, ledger entry, retrospective file or new research program"
+      ]
     }
   ]
 }

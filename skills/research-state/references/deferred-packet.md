@@ -1,13 +1,25 @@
 # Deferred packet for a non-executing host
 
-`mathbox-deferred-v1` carries work from a session that can inspect and reason
+A deferred packet carries work from a session that can inspect and reason
 about an initialized project but cannot execute the helper or write project
 files. It is a persistence proposal, not a record that persistence happened.
 The receiving local command applies it without another model pass.
 
 ## Packet
 
-Return one complete JSON object with exactly these top-level fields:
+Inspect `.mathbox/config.json` before choosing the envelope. Projects with
+`recorded-evidence-v1` or no projection use `mathbox-deferred-v1`.
+Projects that [enabled v2](migration.md#enable-proof-specific-inputs) use
+`mathbox-deferred-v2` with the same top-level keys. A format mismatch fails
+even when migration left the head unchanged. Recheck the intended contracts
+and prepare proposals for the current projection.
+
+On v2 every proof must list exact evidence IDs in `requires` (empty for a
+direct proof) and include `coverage` for computation inputs. Every run result
+must list its produced `evidence` IDs (empty if none). Use earlier batch aliases
+for newly produced records. See [exact proof inputs](ledger.md#exact-proof-inputs-on-v2).
+
+Return one complete JSON object. The following example uses v1.
 
 ```json
 {
@@ -95,14 +107,16 @@ artifact.
 
 `artifact-relocation` proposals are explicitly **local-only** and rejected by
 `ingest`, including dry-run and proposals-only packets. Use local
-`record-batch relocations.json --dry-run`, then `record-batch relocations.json`
-under project authority as described in [migration.md](migration.md#register-archived-originals).
+guarded `record-batch` under project authority as described in
+[migration.md](migration.md#register-archived-originals).
 Existing registered relocations are honored when validating prerequisites for
 new evidence/reviews. Neither a staged artifact nor an index append can alter
 an active relocated pin's unreleased original or registered destination, even
 when the current bytes no longer match the pinned hash. A packet cannot repair
 those stale bytes either. Released originals and inactive references do not
-reserve paths. This adds no deferred write locations or permissions, and a
+reserve paths. A missing active pin cannot become a parent directory for a
+new document. This includes unreleased originals and archive destinations,
+even through case or Unicode spelling variants. A
 packet cannot create an archive and register its relocation in the same ingest.
 
 This version does not accept arbitrary file replacements, deletes, binary data,
@@ -133,8 +147,8 @@ part of a packet.
 After resolving this skill's `scripts/research_state.py` as `TOOL`:
 
 ```bash
-python3 "$TOOL" --root PROJECT ingest PACKET.json --dry-run
-python3 "$TOOL" --root PROJECT ingest PACKET.json
+python3 "$TOOL" --root PROJECT --json ingest PACKET.json --dry-run > preview.json
+python3 "$TOOL" --root PROJECT ingest PACKET.json --expect-preview preview.json
 python3 "$TOOL" --root PROJECT ingest -
 ```
 
@@ -143,6 +157,10 @@ UTF-8 whatever the locale; a byte-order mark is ignored. The default output is
 the compact `record-batch` summary, the index path, and the artifact and
 `unverified_existing_pins` path lists, each capped at eight with an omitted
 count. `--json` before `ingest` prints the complete events and lists.
+The [preview guard](ledger.md#preview-and-guard-local-writes) also checks
+the request, generated event contents, existing file bindings, new artifacts
+and complete staged index bytes before writing. Without the saved preview,
+ingest still checks the packet's required base and supplied hashes.
 Before a real ingest, check that every unverified existing pin holds the
 content the remote host inspected, for example that it has no uncommitted edit.
 
@@ -150,7 +168,10 @@ Dry-run takes the writer lock and validates the whole packet without leaving
 files or events. Ingest validates everything under that lock, creates each
 artifact exclusively so that no existing entry is replaced, replaces the index
 atomically with its old bytes plus the new entry, then appends the prepared
-events. Before the first event, a handled failure attempts to remove newly
+events. If an event write reports a failure, the helper rechecks the
+journal under the writer lock. A published prefix, unreadable head or
+unexpected state leaves the artifact and index writes in place for inspection.
+Before the first event, a handled failure attempts to remove newly
 created artifacts and restore the prior index while their bytes still match
 the writes. An interruption can leave those writes in place even when zero
 events landed. Retry the unchanged packet only after verifying the original

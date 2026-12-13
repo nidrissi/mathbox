@@ -1,0 +1,37 @@
+{
+  "base": {
+    "proof.md": "For every integer $n\\geq1$, adding one yields $n+1\\geq2$.\n",
+    "proposal.json": "{\n  \"type\": \"evidence\",\n  \"actor\": \"coordinator\",\n  \"payload\": {\n    \"claim\": \"C\",\n    \"kind\": \"proof\",\n    \"summary\": \"Add one to the lower bound.\",\n    \"artifacts\": [\n      {\n        \"path\": \"proof.md\"\n      }\n    ]\n  }\n}\n"
+  },
+  "events": [
+    {
+      "type": "claim",
+      "actor": "coordinator",
+      "payload": {
+        "id": "C",
+        "statement": "n+1 is at least two",
+        "hypotheses": [
+          "n is an integer and n >= 1"
+        ],
+        "regime": "Z",
+        "level": "inequality",
+        "dependencies": []
+      }
+    }
+  ],
+  "intervention": {
+    "type": "claim",
+    "actor": "another-writer",
+    "payload": {
+      "id": "C",
+      "statement": "n+1 is at least two",
+      "hypotheses": [
+        "n is an integer and n >= 0"
+      ],
+      "regime": "Z",
+      "level": "inequality",
+      "dependencies": [],
+      "reason": "Include the endpoint zero."
+    }
+  }
+}

@@ -86,5 +86,21 @@
   {
     "query": "Close out phase B.",
     "should_trigger": false
+  },
+  {
+    "query": "Run only the affine ansatz and stop after deciding whether it works.",
+    "should_trigger": true
+  },
+  {
+    "query": "After compaction, take just the assigned boundary case and return to the coordinator.",
+    "should_trigger": true
+  },
+  {
+    "query": "Continue the whole program until a proof or a counterexample survives review.",
+    "should_trigger": false
+  },
+  {
+    "query": "Summarize what the dashboard and old proofs say about this project.",
+    "should_trigger": false
   }
 ]

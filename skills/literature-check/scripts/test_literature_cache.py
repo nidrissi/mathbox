@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -118,7 +119,13 @@ class LiteratureCacheTests(unittest.TestCase):
 
     def setUp(self) -> None:
         self.temporary = tempfile.TemporaryDirectory(prefix="mathbox-literature-cache-")
-        self.base = Path(self.temporary.name)
+        self.base = Path(self.temporary.name).resolve()
+        # A caller's Git hook may export its own index or worktree.
+        env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+        env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1", GIT_CEILING_DIRECTORIES=str(self.base))
+        isolated = mock.patch.dict(os.environ, env, clear=True)
+        isolated.start()
+        self.addCleanup(isolated.stop)
         self.repo = self.base / "repo"
         self.repo.mkdir()
         subprocess.run(["git", "-C", str(self.repo), "init", "-q"], check=True)
@@ -146,6 +153,13 @@ class LiteratureCacheTests(unittest.TestCase):
 
     def records_dir(self) -> Path:
         return self.repo / ".research-cache/literature/records"
+
+    def ingest_args(self) -> list[str]:
+        return ["add", "--root", str(self.repo), "--pdf", str(self.pdf),
+                "--id", "local:sample", "--retention-basis", "fixture"]
+
+    def git(self, *args: str) -> bytes:
+        return subprocess.check_output(["git", "-C", str(self.repo), *args])
 
     def add_fixture(self, *, no_extract: bool = False) -> dict:
         arguments = [
@@ -213,9 +227,37 @@ class LiteratureCacheTests(unittest.TestCase):
         self.assertTrue(verified["valid"])
 
         with mock.patch.object(CACHE.shutil, "which", return_value=None):
-            text, provenance = CACHE.extract_text(self.pdf, None, False)
-        self.assertIsNone(text)
-        self.assertEqual(provenance["status"], "unavailable")
+            result = CACHE.ingest(CACHE.parser().parse_args(self.ingest_args()))
+        self.assertNotIn("text", result["record"])
+        self.assertEqual(result["record"]["extraction"]["status"], "unavailable")
+
+    def test_extraction_uses_checked_stage_and_discards_partial_output(self):
+        args = CACHE.parser().parse_args(self.ingest_args())
+        original = subprocess.run
+        outcome = 1
+
+        def fake_extract(command, **kwargs):
+            if command[0] != "mock-extractor":
+                return original(command, **kwargs)
+            if command[1] == "-v":
+                return subprocess.CompletedProcess(command, 0, "test extractor")
+            self.assertEqual(command[-1], "-")
+            stream = kwargs["stdout"]
+            self.assertEqual(Path(stream.name).parent, self.records_dir().parent / "text")
+            self.git("check-ignore", "-q", "--", stream.name)
+            stream.write(b"synthetic extraction")
+            stream.flush()
+            return subprocess.CompletedProcess(command, outcome, stderr="incomplete")
+
+        with mock.patch.object(CACHE.shutil, "which", return_value="mock-extractor"), \
+                mock.patch.object(CACHE.subprocess, "run", side_effect=fake_extract):
+            failed = CACHE.ingest(args)
+            self.assertEqual(failed["record"]["extraction"]["status"], "failed")
+            self.assertEqual(list((self.records_dir().parent / "text").iterdir()), [])
+            outcome = 0
+            succeeded = CACHE.ingest(args)
+        self.assertEqual(succeeded["record"]["extraction"]["status"], "available")
+        self.assertTrue(self.run_cache("verify", "--root", str(self.repo))["valid"])
 
     def test_verify_detects_corrupt_text(self) -> None:
         result = self.add_fixture()
@@ -251,9 +293,105 @@ class LiteratureCacheTests(unittest.TestCase):
         self.assertTrue(any("add /.research-cache/" in item for item in own["warnings"]))
 
         (self.repo / ".gitignore").write_text("/.research-cache/\n", encoding="utf-8")
+        untracked = self.run_cache("init", "--root", str(self.repo))
+        self.assertTrue(untracked["git_ignored"])
+        self.assertFalse(untracked["git_ignore_repository_rule"])
+        self.assertIn("warnings", untracked)
+        self.git("add", "--", ".gitignore")
         tracked = self.run_cache("init", "--root", str(self.repo))
         self.assertTrue(tracked["git_ignore_repository_rule"])
         self.assertNotIn("warnings", tracked)
+
+    def test_negated_pdf_record_and_temp_patterns_block_all_publication(self):
+        cache = self.repo / ".research-cache"
+        cache.mkdir()
+        args = [*self.ingest_args(), "--text", str(self.text)]
+        for pattern in ("*.pdf", "*.json", "*.txt", "*.pdf.*", "*.json.*", "*.txt.*"):
+            with self.subTest(pattern=pattern):
+                (cache / ".gitignore").write_text("*\n!literature/\n!literature/*/\n!" + pattern + "\n")
+                result = self.run_cache(*args, expected=2)
+                self.assertIn("because Git does not ignore it", result["error"])
+                self.assertIn("negations", result["error"])
+                self.assertEqual(self.git("ls-files", "--others", "--exclude-standard",
+                                          "--", ".research-cache/literature"), b"")
+                self.assertEqual([p for p in (cache / "literature").rglob("*") if p.is_file()], [])
+        (cache / ".gitignore").write_text("*.pdf\n!*.pdf\n*.json\n")
+        self.run_cache(*self.ingest_args(), "--no-extract", expected=2)
+        self.assertFalse(any(cache.rglob("*.pdf")))
+
+    def test_specific_exception_does_not_depend_on_a_synthetic_filename(self):
+        digest = CACHE.sha256_file(self.pdf)
+        directory = self.repo / ".research-cache/literature/pdf"
+        directory.mkdir(parents=True)
+        (self.repo / ".research-cache/.gitignore").write_text("*\n!literature/\n!literature/pdf/\n")
+        nested_rule = directory / ".gitignore"
+        nested_rule.write_text(f"*\n!{digest}.pdf\n")
+        self.run_cache(*self.ingest_args(), "--no-extract", expected=2)
+        self.assertFalse((directory / f"{digest}.pdf").exists())
+        nested_rule.write_text(f"*\n!{digest}.pdf\n{digest}.pdf\n")
+        added = self.run_cache(*self.ingest_args(), "--no-extract")
+        self.assertFalse(added["git_ignored"])  # no directory-wide rule
+        self.assertIn("warnings", added)
+        self.git("check-ignore", "-q", "--", str(directory / f"{digest}.pdf"))
+        self.assertTrue(self.run_cache("verify", "--root", str(self.repo))["valid"])
+
+    def test_force_added_metadata_and_extraction_are_never_overwritten(self):
+        self.add_fixture()
+        record = next(self.records_dir().glob("*.json"))
+        text = next((self.records_dir().parent / "text").glob("*.txt"))
+        before = record.read_bytes(), text.read_bytes()
+        self.text.write_text("changed extraction")
+        for path in (text, record):
+            with self.subTest(path=path):
+                self.git("add", "-f", "--", str(path))
+                result = self.run_cache(*self.ingest_args(), "--text", str(self.text),
+                                        "--title", "amended", "--replace-metadata", expected=2)
+                self.assertIn(path.name, result["error"])
+                self.assertIn("already tracked", result["error"])
+                self.assertEqual((record.read_bytes(), text.read_bytes()), before)
+        status = self.run_cache("verify", "--root", str(self.repo))
+        self.assertEqual(status["git_tracked_entries"], 2)
+        self.assertTrue(any("already tracks" in warning for warning in status["warnings"]))
+
+    def test_a_deleted_indexed_ignore_file_is_not_recreated(self):
+        ignore = self.repo / ".research-cache/.gitignore"
+        ignore.parent.mkdir()
+        ignore.write_text("literature/\n")
+        self.git("add", "--", str(ignore))
+        ignore.unlink()
+        self.run_cache(*self.ingest_args(), "--no-extract", expected=2)
+        self.assertFalse(ignore.exists())
+        self.assertFalse(self.records_dir().exists())
+
+    def test_git_failure_inside_repository_cannot_turn_into_non_git_success(self):
+        with mock.patch.dict(os.environ, {"PATH": ""}):
+            failure = self.run_cache(*self.ingest_args(), "--no-extract", expected=2)
+        self.assertIn("cannot verify Git ignore coverage", failure["error"])
+        self.assertFalse((self.repo / ".research-cache").exists())
+        self.add_fixture()
+        with mock.patch.dict(os.environ, {"PATH": ""}):
+            verification = self.run_cache("verify", "--root", str(self.repo))
+        self.assertTrue(verification["valid"])
+        self.assertIsNone(verification["git_ignored"])
+        self.assertIn("cannot verify Git ignore coverage", verification["warnings"][0])
+
+    @unittest.skipUnless(os.name == "posix", "requires symlinks")
+    def test_symlink_or_nested_checkout_cannot_redirect_cache_writes(self):
+        cache = self.repo / ".research-cache"
+        other = self.base / "outside"
+        other.mkdir()
+        cache.symlink_to(other, target_is_directory=True)
+        self.run_cache(*self.ingest_args(), "--no-extract", expected=2)
+        self.assertEqual(list(other.iterdir()), [])
+        cache.unlink()
+        cache.mkdir()
+        (cache / ".gitignore").symlink_to(other / "rules")
+        self.run_cache(*self.ingest_args(), "--no-extract", expected=2)
+        self.assertEqual(list(other.iterdir()), [])
+        (cache / ".gitignore").unlink()
+        self.git("init", "-q", ".research-cache/literature")
+        self.run_cache(*self.ingest_args(), "--no-extract", expected=2)
+        self.assertFalse(any(cache.rglob("*.pdf")))
 
     def test_read_only_commands_do_not_create_the_cache(self) -> None:
         found = self.run_cache("find", "--root", str(self.repo), "--query", "anything")

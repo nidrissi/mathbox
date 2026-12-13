@@ -1,7 +1,7 @@
 ---
 name: referee
 description: >-
-  Referee a whole mathematical manuscript for correctness, edge cases, notation, exposition and claim calibration. Use for a referee report, whole-paper stress test, or section-by-section manuscript audit. Do not use for a focused claim or proof audit, proofreading alone, a standalone citation or computation check, answering referee comments on one's own paper, or developing new proofs.
+  Referee a whole mathematical manuscript for correctness, edge cases, notation, exposition and claim calibration. Use for a referee report, whole-paper stress test, section-by-section audit or renewed full review after revision. Exclude focused checks of a claim, proof, local change or author reply, proofreading alone, a standalone citation or computation check, writing responses to referee comments, and developing new proofs.
 ---
 
 # Mathematical manuscript referee
@@ -16,8 +16,9 @@ artifacts, not rewriting proofs, contacting authors or submitting a report.
 1. Read applicable project instructions and resolve the authoritative manuscript,
    its version, source/project boundary, and requested review scope. Ask before
    choosing between genuinely competing manuscripts or unclear boundaries.
-2. Focused obligations use the available specialists below; whole-paper coverage
-   and synthesis remain this skill's responsibility.
+2. Keep whole-paper coverage and synthesis here. A focused check of a changed
+   proof, deleted hypothesis or author reply belongs with the available
+   `proof-audit` specialist.
 3. Read [review-protocol.md](references/review-protocol.md) before reviewing.
    Its severity, confidence, evidence and limited-context rules apply to every
    pass, including synthesis.
@@ -40,6 +41,8 @@ artifacts, not rewriting proofs, contacting authors or submitting a report.
    `--root`. Do not claim complete coverage until resolved. If only a PDF, pasted text or a
    host without execution is available, build the same scope/coverage inventory
    manually, use real page/result locators, and disclose extraction limits.
+   Keep manual evidence outside the prepared-run format. Never invent
+   receipts, source digests or execution settings.
 
 ## Survey the full manuscript
 
@@ -51,9 +54,9 @@ read referenced definitions and arguments in full.
 
 Choose review units by dependency structure: one section or subsection, a
 theorem and proof, several tightly coupled sections, or one whole-paper
-question. Include substantive front matter and appendices. Check units marked
-unreviewable before skipping them; bibliography remains available to
-whole-paper passes.
+question. Include substantive front matter and appendices. Inspect skipped
+units and review listings even when they are the only evidence under a heading
+or before the first section. Include the bibliography in whole-paper passes.
 
 ## Cover five dimensions
 
@@ -77,12 +80,14 @@ subagents only if those rules permit it; where explicit user delegation is
 required, obtain it or use disclosed sequential self-review. Honor existing
 authorization without asking again.
 
+Read [output-contract.md](references/output-contract.md) before assigning passes.
 For each pass assign a unique `pass_id` and issue prefix, e.g. `corr-s3` and
 `corr-s3-F`. A lane reviewer writes only its assigned `passes/<pass_id>.json`.
 Give it resolved paths for [review-protocol.md](references/review-protocol.md),
-its lane file and snapshot unit files (paste text only if it cannot read files), exact source revision,
-necessary dependencies, its disjoint scope and its resolved `model_assignment`
-request fields. Correctness and adversarial passes review the manuscript blind
+the output contract, its lane file and snapshot units. Paste text only if it
+cannot read files. Specify the exact source revision, necessary dependencies,
+disjoint scope and resolved `model_assignment` request fields.
+Correctness and adversarial passes review the manuscript blind
 to prior findings. When the parent conversation or a reused reviewer has seen
 findings, start a fresh reviewer without inherited history and supply only the
 brief and permitted source materials. Keep prior leads and other returns out
@@ -102,8 +107,9 @@ perform separate sequential passes for the affected scope and label them
 self-review. If findings were already visible, record `blind: false` in that
 pass's coverage entry, name the visible findings in its `notes`, and disclose
 the exposure in the report. Preserve raw returns and
-disclose failed, partial, unreviewed or reused scopes. Do not count a launch
-as completed coverage.
+disclose failed, partial, unreviewed or reused scopes. Record unfinished work
+in `unchecked_scopes` and external obligations in `conditional_dependencies`.
+Do not count a launch as completed coverage.
 Record requested settings, observed execution settings and fallback reasons
 alongside coverage and structured findings using
 [output-contract.md](references/output-contract.md). An empty issue list is
@@ -145,6 +151,14 @@ leave anything not settled conditional.
 Before saving a durable record, proof, report or authored JSON, follow
 [attribution.md](references/attribution.md).
 
+For prepared runs, follow [assembly.md](references/assembly.md) to assemble
+the observations, prior leads and any justified reuse decisions. Inspect
+missing cells and unresolved quotations before assigning reconciliation.
+
+```bash
+python3 <skill-directory>/scripts/assemble_review.py RUN
+```
+
 Follow [final-referee.md](references/final-referee.md) and
 [output-contract.md](references/output-contract.md) for dispositions, concerns
 and the ordered report. The coordinator normally owns reconciliation and the
@@ -154,17 +168,21 @@ source and specialist evidence. Preserve raw returns and disclose partial
 coverage. Reviewer agreement does not prove a finding. Absence of findings
 certifies neither whole-paper correctness nor novelty.
 
-Validate a completed prepared run with the shared reader (including a run from Math Scout):
+For a prepared run, save the checked `synthesis.json` and attributed
+`report-draft.md` before finalizing. Use the same reader for a run from
+Math Scout.
 
 ```bash
-python3 <skill-directory>/scripts/review_artifacts.py RUN
+python3 <skill-directory>/scripts/assemble_review.py RUN --finalize
+python3 <skill-directory>/scripts/review_artifacts.py RUN --require-complete --json
 ```
 
-Use `--snapshot-only` for a preparation or an interrupted run. Check the actual
-mathematics and partial coverage separately. Preserve prior runs when comparing revisions.
+Keep partial reviews with explicit gaps. A strict check distinguishes incomplete
+coverage from broken evidence. It cannot certify actual reading, independence or
+mathematical correctness.
 
-For a revised manuscript, use the modest comparison/reuse rules in
-[preparation.md](references/preparation.md). Unchanged unit text is only a
-candidate for reuse: check context, dependencies, lane-contract revision and
-actual prior artifacts. Rerun whole-paper passes and final synthesis on any
-source change. Do not silently refresh old evidence or erase earlier findings.
+For a revised manuscript follow [preparation.md](references/preparation.md).
+Check context, dependencies, review contract and prior artifacts even when
+unit text is unchanged. Reuse through the assembler with a justification.
+Treat version 1 observations as historical leads. Rerun whole-paper passes and
+final synthesis on any source change. Keep earlier findings intact.

@@ -1,5 +1,21 @@
 # Minimal research handoff
 
+Give the decision first. Use the same short checkpoint for an attempt,
+the program and a resumption after context loss. Include only recorded
+or verified facts, marking any new suggestion as a proposal.
+
+| Question | Example of a bounded answer |
+|---|---|
+| What is the target? | Resolve the identity for every nonnegative integer. |
+| What changed and where? | The recurrence proves it for even indices. |
+| What evidence and review exist? | Proof E8 handles the even case. Independent review E6 covers only computation E5 through 20. |
+| What still blocks the target? | The step of size two never reaches the odd indices from zero. |
+| What would decide the next move? | Check the initial value at one and the recurrence's domain on odd indices. |
+
+Use the existing project view. Keep this checkpoint in the response unless
+the project needs a durable update. A status question alone needs no new
+file. For continuing work retain the details below behind the short answer.
+
 Supply the exact target, definitions/conventions, applicable instructions and
 raw artifacts needed for the next mathematical move. Use claim and route IDs
 when the project has them. Include failed steps relevant to continuation, not a
