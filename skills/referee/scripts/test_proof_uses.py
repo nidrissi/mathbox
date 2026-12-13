@@ -185,3 +185,23 @@ class ProofUsesTests(unittest.TestCase):
         ids = {attrs["id"] for _, attrs in tags if "id" in attrs}
         self.assertTrue(all(attrs["href"].startswith("#") and attrs["href"][1:] in ids
                             for tag, attrs in tags if tag == "a"))
+
+
+class ReferenceFormTests(unittest.TestCase):
+    def hits(self, text, label="map"):
+        masked = prep.mask_non_content(text)
+        return [(start, end, evidence["id"]) for start, end, evidence in uses.references(masked, label)]
+
+    def test_page_list_range_and_hyperref_forms(self):
+        for text in [r"\pageref{map}", r"\cpageref{map}", r"\Cpageref{x, map}", r"\labelcref{x,map}",
+                     r"\namecref{map}", r"\crefrange{x}{map}", r"\Crefrange{map} {x}",
+                     r"\cpagerefrange{x}{map}", r"\hyperref[map]{the map}", r"\hyperref [ map ]"]:
+            with self.subTest(text=text):
+                name = prep.COMMAND_RE.match(text)[1]
+                self.assertEqual(self.hits(text), [(0, len(text), name)])
+
+    def test_near_misses_are_not_references(self):
+        for text in [r"\hyperref[other]{map}", r"\crefrange{x}{y} map", r"\ref{mapping}",
+                     r"\hyperref{http://x}{a}{b}{map}", r"\pagerefs{map}"]:
+            with self.subTest(text=text):
+                self.assertEqual(self.hits(text), [])

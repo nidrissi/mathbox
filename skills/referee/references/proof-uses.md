@@ -15,7 +15,8 @@ python3 -B <skill-directory>/scripts/proof_uses.py RUN --label compare --term 'a
   `expanded_start` in `context.json`. Inspect the exact statement, preceding
   excerpt, source and statement hashes, unit and original file and line.
   Read the full scope and exceptions, including later conventions.
-- Look at references such as `\ref`, `\eqref`, `\autoref` and `\cref`.
+- Look at references such as `\ref`, `\eqref`, `\autoref`, `\cref`,
+  `\cpageref`, `\crefrange` and `\hyperref[label]`.
   Repeat `--term` with a distinctive literal from the actual substitution.
   In the square example, inspect the kernel transport using $a_0$ even
   though it has no citation. A reference for contrast can be excluded.

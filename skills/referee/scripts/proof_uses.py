@@ -12,7 +12,9 @@ else:
 
 prep = reader.prep
 require = reader.require
-REFS = {"ref", "eqref", "autoref", "cref", "Cref", "vref", "nameref"}
+REFS = {"ref", "eqref", "autoref", "cref", "Cref", "vref", "nameref", "pageref",
+        "cpageref", "Cpageref", "labelcref", "namecref", "nameCref"}
+RANGES = {"crefrange", "Crefrange", "cpagerefrange", "Cpagerefrange"}
 ROLES = {"mathematical", "conditional", "background", "excluded"}
 LIMIT = 200
 WARNING = ("Candidate passages only. Check the inference and all governing prose in the source. "
@@ -69,12 +71,26 @@ def previous_matches(snapshot, current, offsets):
 
 
 def references(masked, label):
-    if label:
-        for command in prep.COMMAND_RE.finditer(masked):
-            if command[1] in REFS:
-                group = prep.argument(masked, command.end())
-                if group and label in (s.strip() for s in masked[group[0]:group[1]].split(",")):
-                    yield command.start(), group[2], {"origin": "reference", "id": command[1]}
+    """Yield explicit references, including both ends of a range and hyperref's label."""
+    if not label:
+        return
+    for command in prep.COMMAND_RE.finditer(masked):
+        name = command[1]
+        if name == "hyperref":
+            target = prep.balanced(masked, prep.skip_space(masked, command.end()), "[", "]")
+            groups = [target] if target else []
+            text = target and prep.balanced(masked, prep.skip_space(masked, target[2]))
+            end = (text or target or (None, None, command.end()))[2]
+        elif name in REFS or name in RANGES:
+            groups = [prep.argument(masked, command.end())]
+            if name in RANGES and groups[0]:
+                groups.append(prep.balanced(masked, prep.skip_space(masked, groups[0][2])))
+            groups = [group for group in groups if group]
+            end = groups[-1][2] if groups else command.end()
+        else:
+            continue
+        if any(label in (s.strip() for s in masked[group[0]:group[1]].split(",")) for group in groups):
+            yield command.start(), end, {"origin": "reference", "id": name}
 
 
 def supplied(run, snapshot, supplier, path):

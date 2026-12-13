@@ -52,9 +52,9 @@ set_option pp.all true in
 #print axioms Project.result
 ```
 
-Inspect the printed term for named lemmas as well. A theorem used by
-the proof may itself have no axioms and thus be absent from the axiom
-report. Follow inherited fields and coercions separately. Record the
+Inspect the printed term for named lemmas as well. The axiom report
+lists only axioms, never the theorems a proof uses. Follow inherited
+fields and coercions separately. Record the
 exact module and mode for any authorized replay. Treat compiler,
 elaborator and imported code as software within the trust boundary.
 

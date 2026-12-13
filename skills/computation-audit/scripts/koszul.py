@@ -5,7 +5,10 @@ import json
 from pathlib import Path
 import sys
 
-from check_witness import Field, basis, fields, read, require
+# Isolated mode (-I) leaves the script's own directory off the import path.
+# The shared reader belongs to this skill, so load it from here explicitly.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from check_witness import Field, basis, fields, read, require  # noqa: E402
 
 
 def degree(variable, shift):

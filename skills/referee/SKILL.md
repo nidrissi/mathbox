@@ -194,7 +194,7 @@ mathematical correctness.
 For each major or critical concern, check the exact sentence the author
 will read against its evidence, including in the Summary. Separate effect
 on the result from repair effort. Keep any unsettled part open. The
-artifact reader checks bindings, so the wording still needs a reader.
+artifact reader checks only bindings, not whether the wording fits the evidence.
 
 For a revised manuscript follow [preparation.md](references/preparation.md).
 Check context, dependencies, review contract and prior artifacts even when

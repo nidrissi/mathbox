@@ -24,7 +24,7 @@ authorized, supply a file like this.
 ```
 
 ```bash
-python3 -B <skill-directory>/scripts/koszul.py trace.json
+python3 -I -B <skill-directory>/scripts/koszul.py trace.json
 ```
 
 - Use at most 1 MiB of UTF-8 JSON with unique keys. Give up to 64 distinct

@@ -98,7 +98,8 @@ class KoszulTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as work:
             path = Path(work) / "trace.json"
             path.write_text(json.dumps(example()))
-            result = subprocess.check_output([sys.executable, "-B", koszul.__file__, path], cwd=work)
+            result = subprocess.check_output([sys.executable, "-I", "-B", koszul.__file__, path],
+                                             cwd=work)
             report = json.loads(result)
             self.assertEqual(report["source"], ["x", "y"])
             self.assertEqual(report["target"], ["y", "x"])
