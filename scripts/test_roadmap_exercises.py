@@ -43,6 +43,20 @@ class RoadmapExercises(unittest.TestCase):
         self.assertEqual(set(result["witnesses"]), {"K without S", "R without K", "J without K"})
         self.assertTrue(result["witnesses"]["K without S"]["completions"])
 
+    def test_affine_obstruction(self):
+        trial = exercise("affine.py")
+        self.assertEqual(trial["dimension_four"],
+                         [dict(fixed=[4, 4, 4], common=n) for n in (4, 0)])
+        binary, ternary = trial["dimension_three"]
+        self.assertEqual(trial["binary_permutations"],
+                         dict(generators=43, pairs=379, normalized=211, exceptions=0))
+        self.assertEqual(binary["all_words_fix_points"], trial["binary_permutations"]["normalized"])
+        self.assertEqual(binary["no_common_point"], 0)
+        self.assertEqual(ternary["normalized_candidates"], 37233)
+        self.assertEqual(ternary["all_words_fix_points"], 33073)
+        self.assertEqual(ternary["no_common_point"], 14976)
+        self.assertEqual(ternary["first_separation"]["control_common"], 3)
+
     def test_saved_uconf_pair_replays_without_sage(self):
         pair = ROOT / "evals/results/roadmap-v5/uconf"
         checker = ROOT / "skills/computation-audit/scripts/check_witness.py"

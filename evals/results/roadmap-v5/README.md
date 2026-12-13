@@ -39,6 +39,9 @@ file snapshots to the baseline before and after the readings. No edits.
 
 The [research returns](research.md) include the weaker comparison,
 averaging on mixed orbits and three briefs with a late counterexample.
+For a different family, the [affine prediction](affine-prediction.md)
+precedes the [finite tests and proofs](affine.md) that settle the two
+proposed cases and determine the minimum dimension at each prime.
 The [source trials](retrieval.md) compare 12 public uses and an offline
 case, including the limits of the search and six near misses.
 The [Lean reading](fidelity.md) separates the intended target,
