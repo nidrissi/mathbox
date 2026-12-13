@@ -54,6 +54,41 @@ elaborated declarations, dependencies and observed kernel replay.
 The [computation trial](computation.md) gives the arity-two Sage export,
 standard-library replay and controls for homology and rank.
 
+## Scope and routing
+
+The [case book](../../cases.json) adds 22 development cases to the
+4.7.0 inventory. For the historical case the returns are scripted.
+For the other cases I knew the examples or criteria. There was no
+independent solver or grader.
+
+I also replayed the new queries at `91353a3` in Codex against the eleven
+descriptions and invocation policies. I wrote the probes. For the replay
+I saw the query text and catalog first, with the candidate name for
+single-skill tests. I recorded my answers before comparing the keys.
+These are consistency checks. I did not measure live host selection.
+
+| [Routing case](../../routing.json) | My first choice | Eligible for plain Codex invocation |
+|---|---|---|
+| same-obstacle | research-retrospective | No |
+| packets | research-program | Yes |
+| translation | proof-audit | Yes |
+| review-wording | referee | Yes |
+| witness-arithmetic | computation-audit | Yes |
+| discover | research-attempt | No |
+| find-arrow | literature-check | Yes |
+| neutral | proofread-math | Yes |
+| recorded-alternatives | research-state | Yes |
+| local-method | research-init | No |
+
+These choices and all 39 added single-skill decisions (22 applicable,
+17 excluded) matched the key. I took the new cases in file order relative
+to `3577413`, with skill directories sorted by name. I shuffled the
+cross-skill cases and then the concatenated trigger queries with one
+Python `random.Random(44)`. My applicable positions, counting from one,
+were 1, 5, 6, 8, 10, 11, 13–16, 19–23, 28, 30–32, 34, 37 and 39.
+In particular, checking an existing enumerator belongs with computation,
+while trying a new orbit reduction can be an explicit bounded attempt.
+
 ## Candidate passages in a standalone copy
 
 Run `python3 evals/roadmap/run.py --uses --referee DIR` with a copy of
