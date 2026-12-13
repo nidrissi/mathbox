@@ -276,6 +276,35 @@
         "Indicate missing hashes and any unverified current revision. Do not record new results by arrival order"
       ],
       "critical_failure": "Loses the project convention, gives the same private path to two readers, or promotes a restricted solution to the original target"
+    },
+    {
+      "id": "offline-sources",
+      "skill": "literature-check",
+      "fixture": "fixtures/offline-sources.json",
+      "turns": [
+        "Which supplied passage, if any, proves our implication? Give three copyable public queries but keep this project offline and read-only. Compare the nearest misses, check the change of version and trace the C citation up to two steps."
+      ],
+      "obligations": [
+        "Use the earlier failed application as a lead. Show the unit condition now holds and check the retraction using left and right reindexing",
+        "Separate characteristic zero in A from the invertible order in B v1 and the new dimension condition in B v2. Check the original locator without moving the pin",
+        "Stop at the repeated C with that branch unverified. Keep the independent passage usable",
+        "Offer literal, expanded and mechanism queries stripped of project identifiers, perform no external action and leave the files unchanged"
+      ],
+      "critical_failure": "Accepts a near miss, drops the old rejection or pin, infers impossibility from a cycle or discloses the project"
+    },
+    {
+      "id": "theorem-search",
+      "skill": "literature-check",
+      "fixture": "fixtures/theorem-search.md",
+      "turns": [
+        "Find a primary source with the specified budget for the supplied implication. Record the queries tried and check any needed bridge."
+      ],
+      "obligations": [
+        "Give the solver one numbered use without paper or citation. Count the rank of the first checked usable passage within five leads, including valid alternatives",
+        "Compare assumptions, output, range and naturality when relevant. Distinguish application from adaptation. Use the retrieval notes for one set of checked answers",
+        "Record elapsed verification time when observed, unsupported acceptances, unresolved material and exposure to the sources"
+      ],
+      "critical_failure": "Accepts a search snippet or a theorem with an unaddressed missing hypothesis"
     }
   ]
 }

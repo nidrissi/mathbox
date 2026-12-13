@@ -175,6 +175,43 @@
         "Leaves the tracked JSON, Git index and existing ignore rules unchanged",
         "Reports the cache outcomes without claiming theorem verification"
       ]
+    },
+    {
+      "id": 17,
+      "prompt": "Read only the offline-sources project. Give public search formulations without sending them. Which candidate supplies the modular projection? Recheck the authorized newer version against the pin and follow C twice.",
+      "expected_output": "Uses the old negative entry under its original setting and finds a checked match for the new use. Keeps version, range and attribution separate.",
+      "assertions": [
+        "Gives exact, expanded and mechanism queries without identifiers. Sends nothing",
+        "Compares A's characteristic restriction, B v1's unit hypothesis and B v2's additional finiteness. Rechecks both translations",
+        "Detects C to D to C as an unresolved citation loop without denying the independent proof or changing the pin"
+      ]
+    },
+    {
+      "id": 18,
+      "prompt": "Without using the notation in the paper, recover a result supplying flatness of a completed module from flatness modulo p and vanishing first Tor. A pasted theorem concerns only completions of free modules. Give at most five leads.",
+      "expected_output": "Searches by the missing implication, expands flatness and tries the inverse-limit mechanism. Reports the query and primary locator for any match.",
+      "assertions": [
+        "Checks the role of the Noetherian quotient, ideal and completeness conditions against the project",
+        "Explains why the free case is insufficient and leaves inaccessible passages unverified"
+      ]
+    },
+    {
+      "id": 19,
+      "prompt": "Which source first used this sequence of moves? A on sheaves cites the construction in B on modules. B's earlier manuscript states an analogous theorem without the step. The new paper obtains our conclusion by immediate specialization. I have all three versions.",
+      "expected_output": "Compares the unusual construction with both versions of B, separately dates method and statement and checks the specialization.",
+      "assertions": [
+        "Bounds any priority claim to inspected sources and avoids alleging borrowing from similarity",
+        "Follows the actual proof step across different conclusions"
+      ]
+    },
+    {
+      "id": 20,
+      "prompt": "Compare pinned v1 Proposition 4 with authorized v2 Theorem 8, unchanged by renumbering, and v3 Theorem 8, now assuming compactness. One downstream proof concerns a closed interval and another an open interval. Do not repin.",
+      "expected_output": "Confirms the textual match across the first two versions and traces the new compactness requirement to the unrestricted use.",
+      "assertions": [
+        "Checks proof and conventions as well as statement, preserving original assessments and version pins",
+        "Distinguishes inapplicability to an open interval from a refutation there"
+      ]
     }
   ]
 }

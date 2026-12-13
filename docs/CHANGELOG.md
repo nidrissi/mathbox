@@ -29,6 +29,10 @@ The [v5 roadmap](roadmap-v5.md) is being implemented in
   Retrospectives compare shared obstacles, changed evidence and route costs.
   `research-init` can link a local method with a worked example, near miss
   and existing check without copying the skill.
+- `literature-check` can search for the missing implication, compare the
+  closest mismatch, revisit earlier rejected applications and trace proof
+  methods or source changes. Offline queries and manually supplied leads
+  keep confidential work local.
 
 ## [4.7.0] — 2026-12-13 — Research handoffs and revision review
 

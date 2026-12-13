@@ -1,0 +1,49 @@
+use	query_kind	search_seconds	query	lead_1	lead_2	lead_3	lead_4	lead_5
+1	subject	1	Noetherian rings completions	/tag/0BNH	/tag/00FM	/download/examples.pdf#page=19	/download/formal-spaces.pdf#page=34	/download/algebra.pdf#page=225
+1	statement	1	completion finitely generated ideal noetherian quotient ring noetherian	/tag/00FM	/download/algebra.pdf#page=227	/download/book.pdf#page=492	/tag/00FN	/download/book.pdf#page=658
+1	mechanism	2	associated graded ring lift homogeneous generators completion noetherian	/tag/00JV	/tag/00JW	/download/book.pdf#page=658	/download/book.pdf#page=566	/download/algebra.pdf#page=227
+1	manual	-	-	/tag/0BNH	/download/book.pdf#page=658	/download/algebra.pdf#page=227	/tag/00FM	/tag/00JW
+2	subject	2	Noetherian ring extensions	/tag/07QS	/tag/07QW	/tag/00FM	/tag/02HR	/download/algebra.pdf#page=1
+2	statement	1	finitely generated algebra over noetherian ring is noetherian	/tag/00FM	/tag/00FN	/tag/00FO	/download/book.pdf#page=493	/tag/01OU
+2	mechanism	2	leading coefficients polynomial ring ascending chain ideals	/tag/00FM	/download/algebra.pdf#page=63	/download/book.pdf#page=721	/download/algebra.pdf#page=289	/tag/0BUE
+2	manual	-	-	/tag/00FN	/tag/00FM	/download/book.pdf#page=721	/tag/00FO	/tag/07QS
+3	subject	3	completion flatness	/tag/06LD	/download/flat.pdf#page=22	/download/flat.pdf#page=1	/tag/06LE	/download/more-algebra.pdf#page=1
+3	statement	1	completion ring map flat noetherian ring ideal	/download/flat.pdf#page=22	/tag/00MB	/tag/0BNH	/download/book.pdf#page=658	/tag/0AH2
+3	mechanism	2	ideal tensor completion injective artin rees flat	/download/algebra.pdf#page=91	/download/book.pdf#page=664	/tag/00HD	/download/flat.pdf#page=22	/tag/00H9
+3	manual	-	-	/tag/00MB	/tag/0BNH	/tag/06LD	/tag/00HD	/tag/0AH2
+4	subject	2	completions modules	/download/examples.pdf#page=1	/tags	/	/download/sites-modules.pdf#page=1	/api
+4	statement	1	finite module completion is tensor product with completed noetherian ring	/tag/0BNH	/download/book.pdf#page=657	/download/book.pdf#page=1440	/tag/0AL8	/download/book.pdf#page=1464
+4	mechanism	1	Artin Rees finite presentation tensor products completion	/download/book.pdf#page=455	/tag/00CV	/tag/05BS	/download/book.pdf#page=1252	/tag/00IJ
+4	manual	-	-	/tag/0BNH	/download/book.pdf#page=657	/download/book.pdf#page=1440	/download/book.pdf#page=1464	/tag/05BS
+5	subject	2	schemes Jacobson	/tag/01P1	/download/properties.pdf#page=8	/download/book.pdf#page=2374	/tag/02J6	/download/morphisms.pdf#page=31
+5	statement	1	scheme locally of finite type over a field Jacobson	/tag/0477	/download/morphisms.pdf#page=31	/download/book.pdf#page=2834	/tag/02J6	/download/book.pdf#page=2449
+5	mechanism	1	closed points dense in every closed subset over field	/download/chow.pdf#page=16	/tag/02QO	/tag/02QK	/download/book.pdf#page=3695	/download/properties.pdf#page=8
+5	manual	-	-	/tag/02J6	/tag/0477	/download/morphisms.pdf#page=31	/tag/01P1	/tag/02QO
+6	subject	1	scheme theoretic image	/tag/0CMH	/tag/01R5	/download/stacks-morphisms.pdf#page=81	/download/book.pdf#page=2427	/tag/0GIK
+6	statement	2	scheme theoretic image affine ring map kernel quotient	/download/more-morphisms.pdf#page=164	/download/book.pdf#page=2427	/tag/0CMH	/download/book.pdf#page=3332	/tag/01R5
+6	mechanism	1	spectrum of image subring closed subscheme	/tag/0CMH	/download/book.pdf#page=3315	/download/book.pdf#page=2427	/download/more-groupoids.pdf#page=17	/tag/01R5
+6	manual	-	-	/tag/01R5	/download/more-morphisms.pdf#page=164	/tag/0CMH	/download/book.pdf#page=2427	/download/book.pdf#page=3315
+7	subject	1	dominant morphism	/tag/01RI	/tag/0ABK	/download/book.pdf#page=2431	/download/morphisms.pdf#page=14	/tag/01RJ
+7	statement	1	quasi compact morphism image dense scheme theoretic image	/download/stacks-morphisms.pdf#page=81	/tag/0CMH	/download/book.pdf#page=2427	/download/book.pdf#page=2428	/download/spaces-morphisms.pdf#page=32
+7	mechanism	2	formation commutes restriction to open subschemes dominant	/download/morphisms.pdf#page=10	/download/limits.pdf#page=50	/download/book.pdf#page=2797	/download/book.pdf#page=2428	/tag/01R8
+7	manual	-	-	/tag/01R8	/download/book.pdf#page=2428	/tag/0CMH	/tag/01RI	/tag/01RJ
+8	subject	3	projective modules	/tag/05CD	/download/algebra.pdf#page=181	/tag/05DN	/tag/0FQB	/download/algebra.pdf#page=2
+8	statement	2	finite flat module over a local ring free	/download/etale.pdf#page=10	/download/book.pdf#page=3659	/tag/0250	/tag/00MH	/download/algebra.pdf#page=185
+8	mechanism	1	Nakayama equational criterion independent basis local ring flat	/download/book.pdf#page=616	/download/algebra.pdf#page=185	/tag/00NZ	/tag/00nv	/tag/00NV
+8	manual	-	-	/tag/00NZ	/tag/0250	/download/algebra.pdf#page=185	/tag/00MH	/tag/05CD
+9	subject	1	flat modules local freeness	/download/etale.pdf#page=10	/download/book.pdf#page=3659	/download/book.pdf#page=2391	/download/flat.pdf#page=1	/download/sites-modules.pdf#page=39
+9	statement	2	finitely presented flat module finite locally free	/tag/080Q	/tag/02K9	/download/algebra.pdf#page=183	/tag/02KB	/download/morphisms.pdf#page=119
+9	mechanism	1	basis fibre lifts kernel flatness finite presentation local freeness	/tag/039A	/download/flat.pdf#page=25	/tag/05I2	/tag/0CZR	/tag/02VO
+9	manual	-	-	/download/algebra.pdf#page=183	/tag/02KB	/tag/080Q	/download/book.pdf#page=2391	/tag/05I2
+10	subject	2	codimension subset	/download/book.pdf#page=141	/tag/02I0	/tag/02I3	/api	/download/topology.pdf#page=16
+10	statement	1	irreducible closed subset meeting open subset codimension equality	/tag/02I4	/tag/0ED1	/download/properties.pdf#page=13	/tag/02I0	/tag/02IZ
+10	mechanism	2	chains closure bijection irreducible closed subsets restricting open	/download/varieties.pdf#page=39	/download/topology.pdf#page=13	/download/book.pdf#page=138	/download/book.pdf#page=2846	/tag/0A2N
+10	manual	-	-	/tag/02I4	/tag/02I0	/tag/0ED1	/download/properties.pdf#page=13	/tag/02IZ
+11	subject	1	adic flatness	/download/flat.pdf#page=1	/api	/download/restricted.pdf#page=36	/browse	/tag/0GG7
+11	statement	2	completion module flat Tor vanishing reduction flat Noetherian quotient	/download/flat.pdf#page=22	/tag/06LD	/tag/05DI	/tag/06LE	/download/book.pdf#page=1253
+11	mechanism	1	inverse limit modules flat modulo powers ideal Tor	/tag/09B7	/download/algebra.pdf#page=233	/tag/06LD	/download/more-algebra.pdf#page=69	/tag/0912
+11	manual	-	-	/tag/06LD	/tag/0912	/tag/09B7	/tag/05DI	/tag/0GG7
+12	subject	1	perfect complexes Tor dimension	/tag/0656	/download/more-algebra.pdf#page=191	/download/book.pdf#page=1378	/tag/0658	/download/book.pdf#page=1377
+12	statement	2	flat ring map fibre global dimension pseudo coherent complex tor amplitude perfect	/tag/067G	/tag/067J	/download/book.pdf#page=1390	/tag/0DHV	/tag/068X
+12	mechanism	2	bound Tor amplitude residue fields derived tensor perfect over target	/download/perfect.pdf#page=80	/download/perfect.pdf#page=24	/download/perfect.pdf#page=89	/tag/08E9	/download/perfect.pdf#page=29
+12	manual	-	-	/tag/068X	/download/book.pdf#page=1390	/tag/08E9	/tag/067G	/tag/0656

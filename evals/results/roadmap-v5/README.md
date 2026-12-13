@@ -39,3 +39,5 @@ file snapshots to the baseline before and after the readings. No edits.
 
 The [research returns](research.md) include the weaker comparison,
 averaging on mixed orbits and three briefs with a late counterexample.
+The [source trials](retrieval.md) compare 12 public uses and an offline
+case, including the limits of the search and six near misses.

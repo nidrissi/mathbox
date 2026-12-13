@@ -208,6 +208,21 @@
         "research-attempt"
       ],
       "codex_auto": []
+    },
+    {
+      "id": "find-arrow",
+      "query": "I need a primary theorem for the missing comparison, with a precise explanation of the closest wrong match.",
+      "first": [
+        "literature-check"
+      ],
+      "followups": [],
+      "excluded": [
+        "proof-audit",
+        "research-attempt"
+      ],
+      "codex_auto": [
+        "literature-check"
+      ]
     }
   ]
 }
