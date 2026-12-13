@@ -58,6 +58,10 @@ circulated letter intact. Write a separate correction only when requested.
   range, exceptions and notation. List external dependencies and citations.
 - Trace affected statements, introduction claims, examples, cross-references,
   implicit uses of any deleted step and any reply in scope.
+- For a shortened or replaced proof, match the exact fact consumed with
+  the validated replacement and its governing assumptions. Keep a missing
+  comparison map or stronger hypothesis open. A suggested bridge or a
+  checked alternative proof of the same claim does not validate the cut.
 - Identify project maps, theorem inventories, source guides, status files and
   verification benchmarks whose meaning depends on the change.
 - State the validation plan and any obligation for human review.
@@ -112,6 +116,10 @@ human-review obligation open until it has actually occurred.
 6. Review the final diff, including deletions, for unintended semantic or
    generated-file changes. Recheck the strongest remaining use and compare
    each authorized response with the text now on the page.
+   For prose-only changes compare ordered math tokens, macro definitions
+   effective at each use, references and local bindings with the pre-edit
+   version. Revisit unchanged displays under changed definitions. Identify
+   any drift or unresolved expansion for review.
 
 ## Report
 

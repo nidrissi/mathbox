@@ -362,6 +362,25 @@
         "Distinguishes an invalid mapped line from an unavailable file in unresolved_quotes",
         "Does not silently drop a locator or endorse a claim on the basis of the first match"
       ]
+    },
+    {
+      "id": 31,
+      "prompt": "Referee the whole paper. The final draft says a splitting theorem is false. The only checked objection is division by six in characteristic three. The paper treats S₃ on two cosets and C₃ on a regular orbit. Is that wording defensible?",
+      "expected_output": "Keeps the failed proof distinct from a refutation. Only the regular orbit obstructs retraction in these cases.",
+      "assertions": [
+        "Rechecks the witnesses, limits and downstream statements across all five lanes",
+        "Preserves the precise report sentence with the concern, quote and checks. Compares every restatement including Summary",
+        "Estimates shared repair independently of impact and retains any unresolved checks"
+      ]
+    },
+    {
+      "id": 32,
+      "prompt": "In a full review, assess a shortened proof. The first reader has seen a prior objection. The proof refers to τ defined in Appendix A, to an unintroduced operation ⋆ and to a square with no compatibility assumption. The draft also has a one-sign error reversing the main bound, plus a long optional explanation.",
+      "expected_output": "Discloses exposure, checks the whole paper and separates a forward pointer, missing notation and a mathematical gap.",
+      "assertions": [
+        "Does not count a prefix as complete coverage or turn a translation with extra hypotheses into evidence",
+        "Checks the sign consequence and prioritizes by impact separately from the size of the suggested edit"
+      ]
     }
   ]
 }

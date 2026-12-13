@@ -10,6 +10,20 @@ manifests have their own schema versions, independent of the plugin version.
 
 ## [Unreleased]
 
+The [v5 roadmap](roadmap-v5.md) is being implemented in
+[#44](https://github.com/nidrissi/mathbox/pull/44).
+
+### Changed
+
+- `proof-audit` now pairs a disputed inference with its source passage and
+  governing assumptions. It traces quantity changes, reconstructs proposed
+  cuts and separates formal statement fidelity, proof route and trust.
+  Clean local checks can stay in one paragraph.
+- `referee` and Math Scout connect serious objections to the exact wording
+  the reviewer checked and distinguish impact from repair effort.
+  `proofread-math` and `manuscript-integrate` check effective macro
+  definitions, references and bindings after authorized edits.
+
 ## [4.7.0] — 2026-12-13 — Research handoffs and revision review
 
 See the [upgrade guide](https://github.com/nidrissi/mathbox/blob/v4.7.0/docs/upgrade.md) for the compatibility and migration

@@ -70,5 +70,13 @@
   {
     "query": "Review the structure of the modified proof and pinpoint the first missing idea.",
     "should_trigger": false
+  },
+  {
+    "query": "Proofread my edits for macro and binder drift without changing the proof.",
+    "should_trigger": true
+  },
+  {
+    "query": "Work out whether a replacement comparison lemma suffices for this proof.",
+    "should_trigger": false
   }
 ]

@@ -4,6 +4,15 @@ Read the [shared protocol](../review-protocol.md). Assess comprehension for a pr
 expert in the field but new to this particular argument. Do not substitute
 mechanical proofreading or demand textbook treatment of standard machinery.
 
+For a consequential cut, reconstruct the step from the text up to it before
+consulting later explanations or notes when possible. Record what you saw
+and the first obstacle. If you already saw a verdict or later text, disclose
+it. Do not claim a fresh reading. Use the complete source, or ask the
+coordinator, to distinguish a term defined later (give a forward pointer),
+a missing definition and a gap even after all terms are supplied. A prefix
+alone never completes an assigned full unit. Locate what the omitted proof
+used to supply and mark any suggested bridge's verification status.
+
 - `missing-signpost`: a long proof begins technical work without its strategy
   or main reductions;
 - `buried-reduction`: the decisive idea is hidden in routine calculations;

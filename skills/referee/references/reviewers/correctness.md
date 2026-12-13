@@ -4,6 +4,20 @@ Read the [shared protocol](../review-protocol.md). Review substantive units and 
 for structural logic under their exact hypotheses. Trace needed definitions
 and prior lemmas, requesting context when it is absent.
 
+For a risky step, put the supplier's exact conclusion beside the consumer's
+inference in `analysis`. Give the second locator, substitution, governing
+prose and exceptions. For instance, a lemma granting isomorphisms at the
+ends of two arrows supplies equal source dimensions. Conjugating one arrow
+into the other additionally requires the square to commute. Check where a
+standing condition starts and expires, even when both statements are intact.
+Distinguish a citation used for contrast from a silent use in a formula.
+
+For a difficult reconstruction isolate premises, argument and conclusion.
+Check the translation in both directions before testing the implication.
+If it smuggles in finite type or loses a parameter, discard the translation
+and recheck the manuscript. Trace a contested quantity from its first bound
+through each substitution to the first unsupported change in scope.
+
 Probe these mechanisms when relevant:
 
 - `hidden-hypothesis`: a theorem is used without its preconditions, or a proof

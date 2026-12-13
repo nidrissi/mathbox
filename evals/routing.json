@@ -108,6 +108,52 @@
       "installed": ["research-init"],
       "first": ["research-init"], "followups": [],
       "excluded": [], "codex_auto": []
+    },
+    {
+      "id": "translation",
+      "query": "Compare the elaborated theorem to the source claim, including bundled assumptions.",
+      "first": [
+        "proof-audit"
+      ],
+      "followups": [],
+      "excluded": [
+        "computation-audit",
+        "proofread-math"
+      ],
+      "codex_auto": [
+        "proof-audit"
+      ]
+    },
+    {
+      "id": "neutral",
+      "query": "Proofread the revised TeX for macro and label drift only.",
+      "first": [
+        "proofread-math"
+      ],
+      "followups": [],
+      "excluded": [
+        "proof-audit",
+        "manuscript-integrate"
+      ],
+      "codex_auto": [
+        "proofread-math"
+      ]
+    },
+    {
+      "id": "review-wording",
+      "query": "Give a full referee report and check how strongly each major objection can be stated.",
+      "first": [
+        "referee"
+      ],
+      "followups": [
+        "proof-audit"
+      ],
+      "excluded": [
+        "proofread-math"
+      ],
+      "codex_auto": [
+        "referee"
+      ]
     }
   ]
 }

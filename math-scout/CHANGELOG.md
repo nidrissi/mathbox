@@ -22,6 +22,11 @@ covers the CLI and review format changes in [#43](https://github.com/nidrissi/ma
 
 ### Changed
 
+- Referee prompts now trace disputed inferences across passages, check
+  the wording of major concerns against their evidence and separate
+  mathematical impact from repair effort. The review format is unchanged.
+  [#44](https://github.com/nidrissi/mathbox/pull/44)
+
 - **Breaking change.** `--dry-run` now means offline `plan`, even with `--yes`.
   Scripts that require token counts should use `estimate --remote --yes`.
   A bare manuscript path still invokes `review`.

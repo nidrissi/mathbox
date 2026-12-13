@@ -1,7 +1,7 @@
 ---
 name: proof-audit
 description: >-
-  Audit an existing mathematical claim, proof, derivation, diagram or theorem dependency. Verify, stress-test, type-check or find gaps in a focused argument. Also review a bounded mathematical revision, including a proposed cut, changed hypotheses, the clarity of a specific argument, or a reply checked against the paper. Do not use for a whole-manuscript review, inventing a new proof route, integrating validated results or merely copyediting prose.
+  Audit an existing mathematical claim, proof, derivation, diagram or theorem dependency. Verify, stress-test, type-check or find gaps in a focused argument. Compare a formal statement with its intended meaning. Review a bounded mathematical revision, including a proposed cut, changed hypotheses, the clarity of a specific argument, or a reply checked against the paper. Exclude whole-manuscript review, developing a new proof, integrating validated results and copyediting alone.
 ---
 
 # Mathematical proof audit
@@ -60,6 +60,14 @@ or unchecked assumption. A dependency supported only by a recorded label, or by
 stale evidence, is an unchecked assumption. Detect circular dependencies and claims whose evidence
 ultimately points back to the claim itself.
 
+For a consequential use, pair the supplier's passage with the consumer's.
+Give both locators, the scoped assumptions, substitution and exact implication
+required by this argument. Distinguish it from the consumer's final goal.
+Follow the [worked comparison](references/revision.md#what-the-proof-uses)
+when the distinction matters. Send a missing implication with its restrictions
+to source search or a separately requested research attempt. Keep the verdict
+on the submitted argument intact.
+
 ## Audit adversarially
 
 For every applicable obligation:
@@ -92,6 +100,11 @@ or apply the finite-assertion, range and coverage checks above directly.
 Load the relevant domain sections of
 [obligation-checklists.md](references/obligation-checklists.md); do not apply
 irrelevant checklists mechanically.
+
+When checking a formal translation, certificate or diagram, use the relevant
+part of [statement and path checks](references/fidelity.md). Judge the
+intended proposition, actual target, checked derivation and trust assumptions
+separately. A formal tool is optional.
 
 Mark each obligation **passed**, **failed**, **conditional**, **not addressed**,
 or **out of scope**. Agreement on notation or small cases is not proof of a
@@ -138,7 +151,10 @@ supports only evidence asserting that scope.
 Before saving a durable record, proof, report or authored JSON, follow
 [attribution.md](references/attribution.md).
 
-For a revision use the consolidated output in the revision guide. Keep the
+For a clean, narrow question give one paragraph with the conclusion, decisive
+reason, scope and any limits. Expand the checks below for disputed steps,
+missing arguments, conflicting or stale evidence. For a revision use the
+consolidated output in the revision guide. Keep the
 claim cards, graph and obligation checks available for disputed steps.
 For a focused audit lead with the normalized claim and its verdict. Include a
 separate assessment when both the claim and its submitted argument are in scope.

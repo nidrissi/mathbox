@@ -135,6 +135,15 @@
         "Avoids optional stylistic churn or a redundant rewritten copy",
         "Keeps the assessment confined to the stated scope"
       ]
+    },
+    {
+      "id": 14,
+      "prompt": "Proofread my prose-only diff. It adds an ordinary word space, changes the preamble definition of \\op from kernel to image and leaves $\\op(f)$ verbatim. It also moves a label to a new theorem. No edits.",
+      "expected_output": "Flags the effective operator and reference changes, while leaving harmless spacing alone.",
+      "assertions": [
+        "Tracks local overrides, binding scope and target labels. Leaves unresolved macros unchecked",
+        "Does not rewrite, treat token identity as semantic identity or claim proof validation"
+      ]
     }
   ]
 }

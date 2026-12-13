@@ -32,3 +32,7 @@ I compared those values again after each read-only request, including
 between the two averaging turns. They were unchanged. This first exercise
 was exposed to the key. It supports a targeted test of passage-level
 reasoning, with no estimate of a change in solver performance.
+
+The [revision trials](revisions.md) revisit the five edits on identical
+inputs and try two proposed cuts in public proofs. I compared the Git and
+file snapshots to the baseline before and after the readings. No edits.

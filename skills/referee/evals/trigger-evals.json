@@ -126,5 +126,13 @@
   {
     "query": "Only check the deleted hypothesis in this proof and the two downstream applications.",
     "should_trigger": false
+  },
+  {
+    "query": "Referee the entire revision and check every major objection in the proposed report against the manuscript.",
+    "should_trigger": true
+  },
+  {
+    "query": "Is this single inference still valid after the cut?",
+    "should_trigger": false
   }
 ]
