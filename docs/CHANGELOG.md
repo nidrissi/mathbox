@@ -10,7 +10,9 @@ manifests have their own schema versions, independent of the plugin version.
 
 ## [Unreleased]
 
-See the [upgrade guide](upgrade.md) for the compatibility and migration
+## [4.7.0] — 2026-12-13 — Research handoffs and revision review
+
+See the [upgrade guide](https://github.com/nidrissi/mathbox/blob/v4.7.0/docs/upgrade.md) for the compatibility and migration
 steps in [#43](https://github.com/nidrissi/mathbox/pull/43).
 
 ### Added
@@ -44,7 +46,7 @@ steps in [#43](https://github.com/nidrissi/mathbox/pull/43).
   the new handoff module.
 - Historical reviews remain readable as leads and require fresh checks before
   automatic reuse. New returns distinguish unchecked scopes from conditional
-  dependencies. The [Scout changelog](../math-scout/CHANGELOG.md) covers
+  dependencies. The [Scout changelog](https://github.com/nidrissi/mathbox/blob/v4.7.0/math-scout/CHANGELOG.md#unreleased) covers
   local planning, the new meaning of `--dry-run` and revised report paths.
 
 ### Fixed
@@ -629,7 +631,8 @@ This history predates versioned releases; the project was first called
 - August 2026: packaged as a plugin, renamed `mathbox`, and prepared for
   release as 2.0.0.
 
-[Unreleased]: https://github.com/nidrissi/mathbox/compare/v4.6.0...HEAD
+[Unreleased]: https://github.com/nidrissi/mathbox/compare/v4.7.0...HEAD
+[4.7.0]: https://github.com/nidrissi/mathbox/compare/v4.6.0...v4.7.0
 [4.6.0]: https://github.com/nidrissi/mathbox/compare/v4.5.0...v4.6.0
 [4.5.0]: https://github.com/nidrissi/mathbox/compare/v4.4.0...v4.5.0
 [4.4.0]: https://github.com/nidrissi/mathbox/compare/v4.3.0...v4.4.0
