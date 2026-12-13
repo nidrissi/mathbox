@@ -12,8 +12,9 @@ filed. Establish mathematical truth and apply promotion policy separately.
 
 Read [ledger.md](references/ledger.md) before interpreting labels or recording
 events. Resolve [research_state.py](scripts/research_state.py) as `TOOL` in this
-installed skill. Keep its [view module](scripts/research_handoff.py) alongside
-it. Artifact paths are relative to the project supplied with `--root`.
+installed skill. Keep its [handoff](scripts/research_handoff.py) and
+[alternatives](scripts/research_support.py) modules alongside it.
+Artifact paths are relative to the project supplied with `--root`.
 Put `--json` before the subcommand for complete structured output.
 
 ## Read before changing state

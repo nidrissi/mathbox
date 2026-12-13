@@ -19,6 +19,7 @@ relying on a conclusion.
 [Changelog](docs/CHANGELOG.md) · [Upgrade guide](docs/upgrade.md) ·
 [Design review](docs/revamp.md) · [v3 design](docs/design-v3.md) ·
 [v3 validation](docs/validation-v3.md) ·
+[v5 roadmap](docs/roadmap-v5.md) · [Implementation and trials](docs/roadmap-v5-implementation.md) ·
 [Referee validation](docs/referee-validation.md) ·
 [Evaluation protocol](evals/README.md)
 
@@ -192,12 +193,12 @@ Mathbox does not install SageMath, LaTeX, or other project dependencies.
 |---|---|---|
 | [`research-program`](skills/research-program/) | pursue a substantial goal across distinct routes, continue after failed attempts, or close out a program or phase | automatic |
 | [`research-attempt`](skills/research-attempt/) | pursue one bounded proof, counterexample, reduction, source, or computation route | explicit |
-| [`research-state`](skills/research-state/) | track exact proof inputs, review scope, claim revisions, file impact and ledger handoffs | automatic |
+| [`research-state`](skills/research-state/) | track exact proof inputs, compare alternative arguments, inspect revisions and prepare ledger handoffs | automatic |
 | [`research-init`](skills/research-init/) | set up or migrate a research repository's agent architecture | explicit |
 | [`research-retrospective`](skills/research-retrospective/) | review a project read-only and choose the next bounded routes | explicit |
 | [`referee`](skills/referee/) | assess an entire manuscript across five review dimensions and reconcile a calibrated referee report | automatic |
 | [`proof-audit`](skills/proof-audit/) | check a proof, trace a proposed cut or compare a revision and referee reply with the live text | automatic |
-| [`literature-check`](skills/literature-check/) | verify what an external source proves, check a bounded novelty claim, or cache a source locally | automatic |
+| [`literature-check`](skills/literature-check/) | find a theorem for a specific step, verify what a source proves, check a bounded novelty claim, or cache a source locally | automatic |
 | [`computation-audit`](skills/computation-audit/) | design, run, or audit a computation that supports a claim | automatic |
 | [`manuscript-integrate`](skills/manuscript-integrate/) | transfer an already validated result into the authoritative LaTeX manuscript | explicit |
 | [`proofread-math`](skills/proofread-math/) | fix grammar, typography, LaTeX, references, or local typos whose correction is forced | automatic |
@@ -254,6 +255,15 @@ $mathbox:research-init Plan a migration of this repository's AGENTS.md and live 
 $mathbox:referee Referee this entire manuscript and reconcile mathematical, notation, claim and exposition findings against the full source.
 ```
 
+For a disputed step, start with the actual inference. These three requests
+work separately, even in a project with no ledger.
+
+```text
+$mathbox:proof-audit We deleted the standing square. Which arguments about ranks, kernels and dimensions still work? Quote each decisive passage. No edits.
+$mathbox:research-attempt Keep the given source isomorphism. Find a weaker sufficient condition for transporting kernels, prove it, and give an example where the original square fails.
+$mathbox:literature-check Find a source for extending an isomorphism between the images to the target spaces. Compare the closest mismatch. Use the supplied sources only.
+```
+
 ## Optional local tools
 
 These tools are Python helpers bundled with the skills and use only the
@@ -266,6 +276,9 @@ them.
 - [Repository inspector](skills/research-init/SKILL.md): read-only inventory before setup or migration.
 - [Manuscript preparation](skills/referee/references/preparation.md): immutable lexical snapshots and conservative reuse candidates.
 - [Review assembly](skills/referee/references/assembly.md) binds each observation to its scope, checks quotations and produces a verifiable coverage inventory.
+- [Proof uses](skills/referee/references/proof-uses.md) shows candidate passages and earlier versions in JSON or an offline page. Read the actual argument before accepting a link.
+- The [witness checker](skills/computation-audit/references/witnesses.md) verifies a homology class or both rank bounds on small matrices.
+- The [Koszul sign checker](skills/computation-audit/references/finite-checks.md) compares crossing traces and integer shifts.
 
 To try the goal view from this checkout, create an isolated synthetic project
 and inspect the proof, its finite computation and the pending run.
@@ -279,6 +292,17 @@ Exit 1 is expected for this example. An unrelated record has gone stale.
 The requested proof still has its original bytes. Only the finite table has
 an independent review. Add `--compact` for JSON or use
 `--json handoff --goal Z` to see the full projection.
+
+To compare [alternative proofs](skills/research-state/references/alternatives.md),
+try withdrawing one premise from a different synthetic project.
+
+```bash
+project=$(python3 evals/prepare_project.py evals/fixtures/alternatives.json)
+python3 skills/research-state/scripts/research_state.py --root "$project" alternatives --goal T --withdraw K
+```
+
+The first proof loses its input `E000010`. The second still needs B and H.
+The withdrawal is hypothetical and leaves the ledger unchanged.
 
 ## Repository layout
 

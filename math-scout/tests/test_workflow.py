@@ -31,6 +31,11 @@ def test_candidate_reader_is_bundled(tmp_path):
         [sys.executable, ROOT / "scripts/proof_uses.py", run, "--label", "key"]
     )
     assert json.loads(result)["passages"][0]["anchors"][0]["quote"] == r"\ref{key}"
+    module = subprocess.check_output(
+        [sys.executable, "-m", "math_scout.referee_core.proof_uses", run, "--label", "key"],
+        cwd=tmp_path,
+    )
+    assert module == result
 
 
 def test_standalone_and_cli_interchange(paper, tmp_path, monkeypatch):

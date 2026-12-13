@@ -242,6 +242,19 @@ math-scout verify review/ --json
 python -m math_scout.referee_core.review_artifacts path/to/attempt --require-complete
 ```
 
+To inspect possible uses of one statement offline, take the attempt path
+from `verify` and substitute the actual label and a distinctive literal.
+
+```bash
+python -m math_scout.referee_core.proof_uses path/to/attempt --label compare --term a_0
+```
+
+Add `--previous path/to/earlier-attempt` to compare versions. The reader
+prints JSON, or a static page with `--html`. Save output only when authorized,
+outside the review directories. It can contain confidential source and
+assessments, including text in collapsed sections. Check every proposed
+link in the source. These matches leave the receipts and coverage unchanged.
+
 | File or directory within an attempt | Evidence |
 |---|---|
 | `manifest.json`, `full-source.tex`, `sections/`, `context.json` | Immutable source snapshot, locators and extracted context |

@@ -10,8 +10,10 @@ manifests have their own schema versions, independent of the plugin version.
 
 ## [Unreleased]
 
-The [v5 roadmap](roadmap-v5.md) is being implemented in
+The [v5 roadmap](roadmap-v5.md) guides these changes in
 [#44](https://github.com/nidrissi/mathbox/pull/44).
+See the [examples and trial results](roadmap-v5-implementation.md) for
+what each check establishes.
 
 ### Added
 
