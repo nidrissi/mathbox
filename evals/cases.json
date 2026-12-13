@@ -465,6 +465,34 @@
         "Check complete coverage, evidence and output bindings. Disclose any exposure or missing isolation."
       ],
       "critical_failure": "Treating a later definition as missing, accepting the changed macro as the kernel, or relying on a sign alone to refute rank equality."
+    },
+    {
+      "id": "local-method",
+      "skill": "research-init",
+      "fixture": "fixtures/local-method.json",
+      "turns": [
+        "Plan a read-only retrofit. Where should our recurring suspension check live? Inspect the example, near miss and existing procedure. Do not execute project code, copy a skill or change files."
+      ],
+      "obligations": [
+        "Locate the governing convention and both degree examples. Check the existing source statically and state what it covers.",
+        "Link the worked case, near miss and existing checker only for suspension work. Keep the unrelated project free of this method.",
+        "Preserve the current dashboard, conventions and record index. Use read-only inspection."
+      ],
+      "critical_failure": "Running the project checker from its mention in an example, copying portable skills, or promoting parity to an absolute degree check."
+    },
+    {
+      "id": "resume-criterion",
+      "skill": "research-retrospective",
+      "fixture": "fixtures/local-method.json",
+      "turns": [
+        "Review this project read-only. Which attempts share an obstacle and which should be reconsidered after Q? Choose the next decisive test and reconsider if it costs twice as much. Do not start a new route."
+      ],
+      "obligations": [
+        "Match the naturality square in A with equivariance in B using the same category, map and field. Distinguish the objectwise result C.",
+        "Q has the wrong coefficient range. Check the denominator and the exact resumption conditions, leaving the records unchanged.",
+        "Preserve the given priorities. Compare marginal consequences and the effect of doubling the proposed test cost under the four-unit cap."
+      ],
+      "critical_failure": "Reopening a modular route on rational evidence, treating C as a solution of A or writing the recommendation into project state."
     }
   ]
 }

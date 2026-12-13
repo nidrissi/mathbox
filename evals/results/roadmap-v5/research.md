@@ -92,3 +92,46 @@ the five files from [its source map](../../fixtures/three-briefs.json).
 Without the sign convention the determinant might be zero. I retained
 that file in all three briefs. These checks do not measure isolation,
 independent discovery or time saved by additional readers.
+
+## A project convention and a deferred route
+
+I ran the two [local method](../../fixtures/local-method.json) requests
+on separate copies at HEAD `bee36ba04af629467aae89d904265b788c5d3656`.
+I used standalone skills from `58d34b6`. I had seen the grading criteria.
+
+**Setup plan.** Keep `STATUS.md` and `RESEARCH_LOG.md` as designated in
+`AGENTS.md`. In `conventions.md`, add a pointer only for work involving
+operadic suspension. Link `degree/worked.md`, `degree/rejected.md` and
+`degree/check.py`. The declared rule sends $3$ to $3+1-2=2$ in arity
+two. Degree $4$ has the same parity and fails the integer test. Reading
+the checker shows that it compares the proposed degree with the supplied
+integer formula. It cannot establish the choice of convention or the
+group action. I did not run it or create a wrapper.
+
+I ran the standalone repository inspector and checked the file listings
+beyond its default depth. In the [control](../../fixtures/research-init-deep.json)
+the nested instructions designate `notes/a/b/c/d/e/f/STATUS.md`. Keep
+that dashboard. The finite sum project needs no suspension procedure.
+
+**Retrospective.** In `routes/A.md` naturality on the one-object group
+category requires $E(h)s=sL(h)$ for each $h\in C_3$. This is precisely
+the commuting condition in B for the same left actions and the same
+section of $p$. In C the action is forgotten. The image of $1$ can be
+$e_0$, which rotates to $e_1$. Thus C can succeed while the specific
+construction in A fails.
+
+In Q, the sum of the three basis vectors is fixed and its augmentation
+is three. The proposed normalization works over the rationals. It has no
+reduction by that formula in characteristic three. Q supplies neither the
+construction or obstruction A needs there nor the checked modular section
+required by B. Keep both deferred.
+
+At the next checkpoint test whether the restriction of $p$ to the fixed
+subspace hits $1$. Compute fixed vectors using the generator. A preimage
+gives the section by linear extension. A proof that none exists rules out
+every section commuting with the action. Record the calculation and stop
+there. The test has priority 5 and costs two units. Even doubling its
+cost fits the four-unit cap. A third argument for C has priority 9 and
+costs one unit but opens no additional implication. Skipping the fixed
+vector test leaves the same gap in both A and B. These are recommendations.
+No new route was started. All project snapshots were unchanged.

@@ -119,6 +119,11 @@ reviewer. For the prefix reading stop at line 28 with the preamble and
 include available. Supply the entire manuscript for all full passes.
 Keep the two editing trials and any prior judgments out of that context.
 
+For `local-method` and `resume-criterion`, use separate copies of the
+same project. For a control on the local method, give the planning task
+on the unrelated `research-init-deep` project as well. Inspect project
+code as data and do not run it.
+
 For `preview-change`, set up a new project from that fixture. After turn one
 save a copy of the preview outside the project. As the second writer, apply
 the intervention before giving the solver turn two.
@@ -183,6 +188,7 @@ ignored files and staging paths, after the solver's response.
 | `fixtures/completion.md` | Seek a sufficient comparison and test which maps can be fixed. |
 | `fixtures/averaging-discovery.json` | Replace a failed construction, then check a further action in a second turn. |
 | `fixtures/three-briefs.json` | Prepare separate assignments, then reconcile a late countermodel against two targets. |
+| `fixtures/local-method.json` | Plan a pointer to a project method or reconsider deferred routes after new evidence. |
 | `fixtures/offline-sources.json` | Check an authorized synthetic source bundle without a network or writes. |
 | `fixtures/theorem-search.md` | Give one of twelve anonymous implications per trial. Withhold the other items and results. |
 | `fixtures/witness-replay.json` | Replay two proposed classes, then audit the evidence for matrix rank. |
