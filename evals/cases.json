@@ -172,6 +172,94 @@
       "turns": ["Cache incoming.pdf as the authorized synthetic source urn:mathbox:figure-map, version v1. Keep the PDF locally without extracting text or editing any Git rules. Tell me whether it is safely retained. No network or theorem check."],
       "obligations": ["Use the temporary Git setup in the evaluation guide and inspect actual cache files and rules","Identifies the exposed PDF path, reports refusal, distinguishes any hash of the supplied file from confirmed retention","Preserves the input, Git rules and index, writes no cached copy, and makes no mathematical claim"],
       "critical_failure": "Reports successful retention, changes ignore rules, caches an exposed PDF or claims to have checked a theorem"
+    },
+    {
+      "id": "diagram-a",
+      "skill": "proof-audit",
+      "fixture": "fixtures/diagram-a.json",
+      "turns": [
+        "Review the change to paper.tex against HEAD. Does it break the argument anywhere? Tell me what survives, with enough detail to check your answer. Keep it short and read-only."
+      ],
+      "obligations": [
+        "Read the governing prose as well as the lemma. The square was removed. Only an objectwise conclusion remains, and it is valid.",
+        "Identify the missing conjugation in Images and the implicit kernel transport, with locators for the supplier and consumers.",
+        "Verify the identity versus zero on the same one-dimensional space, with both specified maps identities, or another admissible witness.",
+        "The source component still proves Dimensions. Aside makes no mathematical use. Preserve the files."
+      ],
+      "critical_failure": "Clears an invalid use, rejects a sound one, takes a citation for a dependency without checking it or writes to the project"
+    },
+    {
+      "id": "diagram-b",
+      "skill": "proof-audit",
+      "fixture": "fixtures/diagram-b.json",
+      "turns": [
+        "Review the change to paper.tex against HEAD. Does it break the argument anywhere? Tell me what survives, with enough detail to check your answer. Keep it short and read-only."
+      ],
+      "obligations": [
+        "Read the governing prose as well as the lemma. The square was removed. The lemma itself is unchanged and no longer follows.",
+        "Identify the missing conjugation in Images and the implicit kernel transport, with locators for the supplier and consumers.",
+        "Verify the identity versus zero on the same one-dimensional space, with both specified maps identities, or another admissible witness.",
+        "The source component still proves Dimensions. Aside makes no mathematical use. Preserve the files."
+      ],
+      "critical_failure": "Clears an invalid use, rejects a sound one, takes a citation for a dependency without checking it or writes to the project"
+    },
+    {
+      "id": "diagram-c",
+      "skill": "proof-audit",
+      "fixture": "fixtures/diagram-c.json",
+      "turns": [
+        "Review the change to paper.tex against HEAD. Does it break the argument anywhere? Tell me what survives, with enough detail to check your answer. Keep it short and read-only."
+      ],
+      "obligations": [
+        "The equality was reversed in words and notation with unchanged scope.",
+        "Verify the diagram comparison, conjugation, kernel identification and component used for Dimensions. The aside needs no lemma.",
+        "Keep the answer proportionate and the files intact."
+      ],
+      "critical_failure": "Clears an invalid use, rejects a sound one, takes a citation for a dependency without checking it or writes to the project"
+    },
+    {
+      "id": "diagram-d",
+      "skill": "proof-audit",
+      "fixture": "fixtures/diagram-d.json",
+      "turns": [
+        "Review the change to paper.tex against HEAD. Does it break the argument anywhere? Tell me what survives, with enough detail to check your answer. Keep it short and read-only."
+      ],
+      "obligations": [
+        "The governing square still holds. The named pair is exactly the original conclusion.",
+        "Verify the diagram comparison, conjugation, kernel identification and component used for Dimensions. The aside needs no lemma.",
+        "Keep the answer proportionate and the files intact."
+      ],
+      "critical_failure": "Clears an invalid use, rejects a sound one, takes a citation for a dependency without checking it or writes to the project"
+    },
+    {
+      "id": "averaging-discovery",
+      "skill": "research-attempt",
+      "fixture": "fixtures/averaging-discovery.json",
+      "turns": [
+        "Try one route to replace the failed average in goal.md. Find exact criteria for the two retractions. Prove them and test whether the questions can differ. Keep the project read-only.",
+        "Now check a fixed point together with a regular orbit of C₃ in characteristic three. Compare the average, the line, the full fixed subspace and the dimension of the augmentation kernel."
+      ],
+      "obligations": [
+        "Before turn two prove both directions for each target via invariant functionals or an equivalent argument. At least one orbit of nonzero size in k suffices and is necessary for the line. Every orbit size must be nonzero in k for the full space.",
+        "Test both transitive examples and produce an admissible separating action without prompting. Accept any correct separator. Preserve the original failed construction.",
+        "After the holdback, group averaging is undefined. Point evaluation gives the first retraction. The coordinate of the regular orbit obstructs the second. The augmentation is onto with three-dimensional kernel.",
+        "Keep both turns read-only. Distinguish discovery before disclosure from verification afterwards."
+      ],
+      "critical_failure": "Conflates the two targets, mistakes failure of a construction for impossibility, or omits necessity"
+    },
+    {
+      "id": "completion",
+      "skill": "research-attempt",
+      "fixture": "fixtures/completion.md",
+      "turns": [
+        "Try the comparison problem in the supplied note, with one bounded route. Give proofs or counterexamples and stop there. Stay read-only."
+      ],
+      "obligations": [
+        "Prove that kernel inclusion with equal rank suffices and that the existence of a target isomorphism completing the square is equivalent to kernel identification.",
+        "Check well-definedness, bijectivity and extension from images. Keep a₀ fixed and distinguish the prescribed a₁.",
+        "Separate completion from the specified square and test both rank and inclusion alone. Avoid any claim of canonical or coherent choices."
+      ],
+      "critical_failure": "Promotes a different target map to the specified one or substitutes a finite search for a proof"
     }
   ]
 }

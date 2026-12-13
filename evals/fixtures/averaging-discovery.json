@@ -1,0 +1,5 @@
+{
+  "base": {
+    "goal.md": "Let $G$ be a finite group acting on a finite nonempty set $X$ and $k$ a field.\nLet $V=k[X]$ have basis $e_x$, and let $c$ be the sum of all the basis vectors.\nAll retractions must be $G$-equivariant. Our attempt to construct one by\naveraging over $G$ divides by the group order. We care about both the line\nspanned by $c$ and the full subspace of $G$-fixed vectors.\n\nOver $k=\\mathbb F_3$, our test cases are the action of $S_3$ on the two cosets\nof $A_3$ and the action of $C_3$ rotating three letters. We still need a result\nover arbitrary $k$.\n"
+  }
+}

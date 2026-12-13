@@ -1,0 +1,37 @@
+"""Regression tests for the roadmap exercises, independent of solver responses."""
+import json
+from pathlib import Path
+import subprocess
+import sys
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+EXERCISES = ROOT / "evals/roadmap"
+
+
+def exercise(name):
+    return json.loads(subprocess.check_output([sys.executable, "-B", str(EXERCISES / name)]))
+
+
+class RoadmapExercises(unittest.TestCase):
+    def test_comparison_controls(self):
+        base, *cases = exercise("run.py")
+        self.assertEqual(base["units"], ["Comparison", "Images", "Kernels", "Dimensions", "Aside"])
+        self.assertEqual([c["case"] for c in cases], ["diagram-" + k for k in "abcd"])
+        self.assertEqual(len({case["source_sha256"] for case in cases}), 4)
+        for case, changed in zip(cases, (True, False, False, True)):
+            comparison = case["comparison"]
+            self.assertEqual(comparison["previous_source_sha256"], base["source_sha256"])
+            self.assertEqual(len(comparison["candidate_unchanged"]), 4)
+            self.assertEqual(comparison["global_context_changed"], changed)
+            self.assertTrue(comparison["whole_paper_invalidated"])
+            self.assertTrue(comparison["reuse_requires_context_check"])
+            self.assertFalse(comparison["contract_changed"])
+
+    def test_full_finite_comparison(self):
+        result = exercise("separate.py")
+        self.assertEqual(result["pairs"], 256)
+        self.assertEqual(result["counts"], dict(S=16, K=64, R=118, J=133, B=64))
+        self.assertEqual(set(result["witnesses"]), {"K without S", "R without K", "J without K"})
+        self.assertTrue(result["witnesses"]["K without S"]["completions"])

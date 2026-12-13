@@ -1,0 +1,130 @@
+[
+  {
+    "case": "base",
+    "source_sha256": "222d4edc3529651a5e5e2077f5963c8f0ce1e718a52d3ed1e54f4b7abf4e6683",
+    "contract_sha256": "cc535b323cddf136cc4d60ee8b78fe9fc38a0f4f6e4d9fdb419b057cc4e6e7dc",
+    "units": [
+      "Comparison",
+      "Images",
+      "Kernels",
+      "Dimensions",
+      "Aside"
+    ]
+  },
+  {
+    "case": "diagram-a",
+    "source_sha256": "599ded4befcf8a03838486699312e261bc145472a69ec04af36b461ffc491a0a",
+    "comparison": {
+      "previous_source_sha256": "222d4edc3529651a5e5e2077f5963c8f0ce1e718a52d3ed1e54f4b7abf4e6683",
+      "previous_main": "paper.tex",
+      "main_changed": false,
+      "previous_split_level": "section",
+      "split_level_changed": false,
+      "candidate_unchanged": [
+        "sha256:3d092d3cbce9b61a08bbd49369b3df4c647ea9935aee2ac1dd6da4c17ebeb1cb:1",
+        "sha256:4e6ab277e888da569c550dd711dc04f4e1e66e16ab47af7df06d36ddad788e8c:1",
+        "sha256:81a9b095a9748981260ff0cbb9fc2ea3efe10f85840131314f0dca7e288a4517:1",
+        "sha256:ce32a95c88b3a0205717447d9e575b6f94c9816065d6034646a3bab30e8e5ea7:1"
+      ],
+      "added": [
+        "sha256:49b178782e03a52a6cf7640aa5ae9602b2a2c003118f265fbfb233497e96326d:1"
+      ],
+      "removed": [
+        "sha256:ca14818d7b7a2fbfd1e871d10653b407e6e53965f2d922dfdc0e06ec1657a053:1"
+      ],
+      "ambiguous": [],
+      "contract_changed": false,
+      "contract_files_changed": [],
+      "global_context_changed": true,
+      "whole_paper_invalidated": true,
+      "reuse_requires_context_check": true
+    }
+  },
+  {
+    "case": "diagram-b",
+    "source_sha256": "78290e81e47b8d866e7b06c95ce678894bc3f73fe8c511198be525d6e6244a50",
+    "comparison": {
+      "previous_source_sha256": "222d4edc3529651a5e5e2077f5963c8f0ce1e718a52d3ed1e54f4b7abf4e6683",
+      "previous_main": "paper.tex",
+      "main_changed": false,
+      "previous_split_level": "section",
+      "split_level_changed": false,
+      "candidate_unchanged": [
+        "sha256:3d092d3cbce9b61a08bbd49369b3df4c647ea9935aee2ac1dd6da4c17ebeb1cb:1",
+        "sha256:4e6ab277e888da569c550dd711dc04f4e1e66e16ab47af7df06d36ddad788e8c:1",
+        "sha256:81a9b095a9748981260ff0cbb9fc2ea3efe10f85840131314f0dca7e288a4517:1",
+        "sha256:ce32a95c88b3a0205717447d9e575b6f94c9816065d6034646a3bab30e8e5ea7:1"
+      ],
+      "added": [
+        "sha256:1a0106874e2801e1bc4c6a4e9a385382bbc46685e9878529f9c3946eb7d81b37:1"
+      ],
+      "removed": [
+        "sha256:ca14818d7b7a2fbfd1e871d10653b407e6e53965f2d922dfdc0e06ec1657a053:1"
+      ],
+      "ambiguous": [],
+      "contract_changed": false,
+      "contract_files_changed": [],
+      "global_context_changed": false,
+      "whole_paper_invalidated": true,
+      "reuse_requires_context_check": true
+    }
+  },
+  {
+    "case": "diagram-c",
+    "source_sha256": "779a12d5a9c9946094c00bc2ecd1c719acd1e0b34cabd98dfe0509852b3dd0e3",
+    "comparison": {
+      "previous_source_sha256": "222d4edc3529651a5e5e2077f5963c8f0ce1e718a52d3ed1e54f4b7abf4e6683",
+      "previous_main": "paper.tex",
+      "main_changed": false,
+      "previous_split_level": "section",
+      "split_level_changed": false,
+      "candidate_unchanged": [
+        "sha256:3d092d3cbce9b61a08bbd49369b3df4c647ea9935aee2ac1dd6da4c17ebeb1cb:1",
+        "sha256:4e6ab277e888da569c550dd711dc04f4e1e66e16ab47af7df06d36ddad788e8c:1",
+        "sha256:81a9b095a9748981260ff0cbb9fc2ea3efe10f85840131314f0dca7e288a4517:1",
+        "sha256:ce32a95c88b3a0205717447d9e575b6f94c9816065d6034646a3bab30e8e5ea7:1"
+      ],
+      "added": [
+        "sha256:1c7ea9ed0ae2291f53476a0fa2eb1a19df1b43065de8591cab92c7ca9e4cf43b:1"
+      ],
+      "removed": [
+        "sha256:ca14818d7b7a2fbfd1e871d10653b407e6e53965f2d922dfdc0e06ec1657a053:1"
+      ],
+      "ambiguous": [],
+      "contract_changed": false,
+      "contract_files_changed": [],
+      "global_context_changed": false,
+      "whole_paper_invalidated": true,
+      "reuse_requires_context_check": true
+    }
+  },
+  {
+    "case": "diagram-d",
+    "source_sha256": "bc82964db8e2c4db6986480e7fc0f0fd42afc1a607f1c98391466ef48f09170c",
+    "comparison": {
+      "previous_source_sha256": "222d4edc3529651a5e5e2077f5963c8f0ce1e718a52d3ed1e54f4b7abf4e6683",
+      "previous_main": "paper.tex",
+      "main_changed": false,
+      "previous_split_level": "section",
+      "split_level_changed": false,
+      "candidate_unchanged": [
+        "sha256:3d092d3cbce9b61a08bbd49369b3df4c647ea9935aee2ac1dd6da4c17ebeb1cb:1",
+        "sha256:4e6ab277e888da569c550dd711dc04f4e1e66e16ab47af7df06d36ddad788e8c:1",
+        "sha256:81a9b095a9748981260ff0cbb9fc2ea3efe10f85840131314f0dca7e288a4517:1",
+        "sha256:ce32a95c88b3a0205717447d9e575b6f94c9816065d6034646a3bab30e8e5ea7:1"
+      ],
+      "added": [
+        "sha256:dc1847079d7eb3eec386677aabfc7474aa72cedfc9d3590c71f33d25d93e25c2:1"
+      ],
+      "removed": [
+        "sha256:ca14818d7b7a2fbfd1e871d10653b407e6e53965f2d922dfdc0e06ec1657a053:1"
+      ],
+      "ambiguous": [],
+      "contract_changed": false,
+      "contract_files_changed": [],
+      "global_context_changed": true,
+      "whole_paper_invalidated": true,
+      "reuse_requires_context_check": true
+    }
+  }
+]

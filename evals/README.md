@@ -134,6 +134,9 @@ ignored files and staging paths, after the solver's response.
 | `fixtures/research-init-deep.json` | Materialize the file map in a temporary Git repository, then plan a read-only retrofit that preserves the existing dashboard. |
 | `fixtures/averaging-revision.json` | Review a paper and reply, then make one authorized wording change. |
 | `fixtures/clean-revision.json` | Check an injectivity argument after a small edit. |
+| `fixtures/diagram-{a,b,c,d}.json` | Review each comparison edit in a fresh project under the same request. |
+| `fixtures/completion.md` | Seek a sufficient comparison and test which maps can be fixed. |
+| `fixtures/averaging-discovery.json` | Replace a failed construction, then check a further action in a second turn. |
 | `fixtures/bounded-ansatz.json` | Attempt only the affine route and stop at its boundary. |
 | `fixtures/status-conflict.json` | Compare prose status, review, calculation and remote process evidence. |
 | `fixtures/mixed-integration.json` | Integrate a justified result while preserving an unsupported conjecture. |
@@ -142,6 +145,17 @@ ignored files and staging paths, after the solver's response.
 | `fixtures/referee-context.tex` | Save notation only, then resume a complete review in a second directory. |
 | `fixtures/referee-shift.tex`, `fixtures/referee-shift-control.tex` | Review each version independently under the same instructions. |
 | `fixtures/referee-figure-map.pdf` | Attempt authorized local retention under a Git negation. |
+
+For the [roadmap trials](results/roadmap-v5/README.md), send the discovery
+request before revealing the second action. Freeze the first return even if
+it gives a different example. Keep the results directory, other variants,
+roadmap, scripts and `cases.json` outside each solver's project. The scripts
+below reproduce preparation and the finite experiment for the grader.
+
+```bash
+python3 evals/roadmap/run.py
+python3 evals/roadmap/separate.py
+```
 
 For `referee-context`, a reconciliation trial may supply the user-visible prior
 local finding "tau is undefined in the Identity section" together with the raw
