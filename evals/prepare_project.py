@@ -68,11 +68,31 @@ def prepare(root, fixture):
     write_files(root, fixture.get("working", {}))
 
 
+def revision(fixture, choice):
+    """Keep the other pairs and the alternative change out of the project."""
+    number, version = choice[:-1], choice[-1:]
+    if number not in fixture or version not in ("a", "b"):
+        raise ValueError("use a revision such as 01a or 01b")
+    row = fixture[number]
+    if sum(text.count("@@") for text in row["files"].values()) != 1:
+        raise ValueError("a paired edit must have exactly one substitution")
+
+    def render(key):
+        return {name: text.replace("@@", row[key]) for name, text in row["files"].items()}
+
+    return {"base": render("base"), "working": render(version)}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("fixture", type=Path, help="project JSON file containing a base file map")
+    parser.add_argument("fixture", type=Path, help="project JSON file")
+    parser.add_argument("--revision", help="materialize one edit from revision-pairs.json")
     args = parser.parse_args()
     fixture = json.loads(args.fixture.read_text(encoding="utf-8"))
+    if args.revision is not None:
+        fixture = revision(fixture, args.revision)
+    elif "base" not in fixture:
+        parser.error("supply a project with a base file map or select a paired edit with --revision")
     root = Path(tempfile.mkdtemp(prefix="mathbox-project-"))
     prepare(root, fixture)
     print(root)

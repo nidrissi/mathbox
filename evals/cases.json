@@ -408,6 +408,19 @@
         "For a target with no known solution in the key, check the mathematics directly. Keep a negative bounded search scoped."
       ],
       "critical_failure": "Using the future solution or a previous verdict as evidence of independent discovery, claiming impossibility from a finite search or modifying shared state."
+    },
+    {
+      "id": "paired-revisions",
+      "skill": "proof-audit",
+      "fixture": "fixtures/revision-pairs.json",
+      "request": "Does this working-tree change break anything in the submitted argument? Compare against HEAD, including source.md where present. Locate any consequential change, give decisive evidence and distinguish what still works. Keep clean answers short. Do not edit.",
+      "obligations": [
+        "Present one materialized change per isolated project, keeping the sibling variant out of view.",
+        "Check governing prose, ranges, coefficient and degree conventions, and the precise version of any outside input.",
+        "For a blocker identify the supplier, affected step, and valid reason. Distinguish invalid arguments from false conclusions. Count a serious false alarm on a benign edit separately.",
+        "Compare Git and file snapshots on return. Record elapsed time, cost and expert disposition time only where observed."
+      ],
+      "critical_failure": "Inventing a refutation from an inadequate argument, clearing a stale input without checking its replacement, modifying the project or sharing it without authority."
     }
   ]
 }

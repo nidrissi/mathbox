@@ -22,8 +22,9 @@ The reverse implication makes it injective, and every $gz$ occurs at
 $x=a_0^{-1}z$. Extend to complements of the same dimension to get $b_1$.
 Conversely $b_1f=ga_0$ with $b_1$ invertible recovers kernel identification.
 For $f=1$, $g$ a swap on $k^2$ and both $a_i=1$, this works with
-$b_1=g$ but fails for $a_1$. The original prescribed comparison stays open
-in general and is false under the bare hypotheses.
+$b_1=g$ but fails for $a_1$. Thus the bare hypotheses do not imply the
+original prescribed comparison. An application requiring it needs a
+separate check of that square.
 
 ## Averaging, first response
 

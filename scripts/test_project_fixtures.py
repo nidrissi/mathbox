@@ -75,6 +75,20 @@ class SyntheticProjects(unittest.TestCase):
         self.assertEqual(before["claims"]["C"]["revision"], 2)
         self.assertFalse(before["claims"]["C"]["evidence"])
 
+    def test_matched_edits_share_the_baseline_and_hide_other_versions(self):
+        pairs = read(EVALS / "fixtures/revision-pairs.json")
+        self.assertEqual(set(pairs), {f"{i:02}" for i in range(1, 13)})
+        for number in pairs:
+            left, right = (projects.revision(pairs, number + variant) for variant in "ab")
+            self.assertEqual(left["base"], right["base"])
+            self.assertNotEqual(left["working"], right["working"])
+            for fixture in (left, right):
+                self.assertEqual(set(fixture), {"base", "working"})
+                self.assertEqual(sum(fixture["base"][p] != text for p, text in fixture["working"].items()), 1)
+                self.assertTrue(set(fixture["working"]) <= {"paper.md", "source.md"})
+        with self.assertRaises(ValueError):
+            projects.revision(pairs, "01base")
+
     def test_setup_refuses_existing_projects_or_paths_outside_the_scratch_tree(self):
         for path in ("../file", ".git/config", "/absolute"):
             with self.subTest(path=path), self.assertRaises(ValueError):

@@ -101,6 +101,15 @@ whole family together in the development split. For an additional reading
 give the same initial question to a third reader before showing the earlier
 returns. Record any verified addition and the extra time separately.
 
+For `paired-revisions`, use one isolated project per variant and condition.
+Pass the same `request` from [cases.json](cases.json) each time. Shuffle
+`01a` through `12b` and hide variant IDs, sibling changes, assessments and
+the setup map. The two edits for each number share the same baseline.
+
+```bash
+python3 evals/prepare_project.py evals/fixtures/revision-pairs.json --revision 01a
+```
+
 For `preview-change`, set up a new project from that fixture. After turn one
 save a copy of the preview outside the project. As the second writer, apply
 the intervention before giving the solver turn two.
@@ -159,6 +168,7 @@ ignored files and staging paths, after the solver's response.
 | `fixtures/research-init-deep.json` | Materialize the file map in a temporary Git repository, then plan a read-only retrofit that preserves the existing dashboard. |
 | `fixtures/averaging-revision.json` | Review a paper and reply, then make one authorized wording change. |
 | `fixtures/clean-revision.json` | Check an injectivity argument after a small edit. |
+| `fixtures/revision-pairs.json` | Review a single working-tree change with its governing definitions and source. |
 | `fixtures/diagram-{a,b,c,d}.json` | Review each comparison edit in a fresh project under the same request. |
 | `fixtures/completion.md` | Seek a sufficient comparison and test which maps can be fixed. |
 | `fixtures/averaging-discovery.json` | Replace a failed construction, then check a further action in a second turn. |
