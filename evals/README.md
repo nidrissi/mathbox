@@ -105,6 +105,8 @@ For `paired-revisions`, use one isolated project per variant and condition.
 Pass the same `request` from [cases.json](cases.json) each time. Shuffle
 `01a` through `12b` and hide variant IDs, sibling changes, assessments and
 the setup map. The two edits for each number share the same baseline.
+Use the [paired comparison guide](roadmap/README.md) for study design,
+grading, stop conditions and the optional summary of adjudicated scores.
 
 ```bash
 python3 evals/prepare_project.py evals/fixtures/revision-pairs.json --revision 01a
