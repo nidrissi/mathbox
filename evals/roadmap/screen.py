@@ -64,6 +64,8 @@ def screen(data):
     if before == after:
         raise ValueError("name two distinct pinned conditions")
     held_out, blinded = flag(data["held_out"]), flag(data["blinded"])
+    if not isinstance(data["rows"], list):
+        raise ValueError("expected an array of paired edits")
     papers = defaultdict(dict)
     stops, losses, unavailable = [], [], []
     for row in data["rows"]:
@@ -114,9 +116,11 @@ def screen(data):
         decision = "replicate" if meets else "below threshold"
         if meets and losses:
             decision = "inspect losses before replication"
+    # Match the seeded draws to paper IDs independently of randomized run order.
+    names = sorted(papers)
     return dict(result, decision=decision, baseline=left, candidate=right,
-                differences={name: delta([paper]) for name, paper in papers.items()},
-                paired_percentiles=uncertainty(list(papers.values())))
+                differences={name: delta([papers[name]]) for name in names},
+                paired_percentiles=uncertainty([papers[name] for name in names]))
 
 
 if __name__ == "__main__":

@@ -61,7 +61,8 @@ actual settings differed, record a mismatch and repeat the pair first.
 
 The script reports candidate minus baseline by paper and the empirical
 2.5th and 97.5th percentiles over 2,000 paired bootstrap resamples of
-papers, seed 44. These describe sensitivity to the sampled papers.
+papers, seed 44. It sorts paper IDs before sampling so reordering the
+grades leaves the intervals unchanged. These describe sensitivity to the sampled papers.
 Grading time compares the two medians over all 24 edits. Missing times
 disable that comparison. For this screen, comparable means at least as
 many diagnoses. With no additional false blockers, either two extra

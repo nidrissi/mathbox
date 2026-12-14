@@ -71,7 +71,11 @@ class Field:
         return x
 
     def dot(self, a, b):
-        return self.reduce(sum(x * y for x, y in zip(a, b, strict=True)))
+        # A small final value can hide much larger partial sums.
+        total = 0
+        for x, y in zip(a, b, strict=True):
+            total = self.reduce(total + self.reduce(x * y))
+        return total
 
     def nonsingular(self, a):
         # Eliminate on a copy of the proposed square minor. The empty minor has determinant 1.
@@ -83,7 +87,8 @@ class Field:
             for i in range(j + 1, len(a)):
                 if a[i][j]:
                     factor = self.reduce(a[i][j] * inv)
-                    a[i] = [self.reduce(x - factor * y) for x, y in zip(a[i], a[j], strict=True)]
+                    a[i] = [self.reduce(x - self.reduce(factor * y))
+                            for x, y in zip(a[i], a[j], strict=True)]
 
 
 def basis(names):

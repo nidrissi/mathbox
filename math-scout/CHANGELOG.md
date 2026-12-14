@@ -15,7 +15,8 @@ covers the CLI and review format changes in [#43](https://github.com/nidrissi/ma
 - The bundled referee resources include an optional offline
   [reader for candidate proof uses](https://github.com/nidrissi/mathbox/pull/44).
   It reads a prepared run without changing the saved review or requiring
-  provider credentials.
+  provider credentials. It distinguishes comma-containing labels from
+  reference lists, checks literals verbatim and rejects repeated annotation keys.
 - `plan` previews source files, recipient models, skipped units, pending calls
   and reuse decisions offline. `verify` checks saved records and distinguishes
   damaged evidence, incomplete work and complete coverage. Both support `--json`.

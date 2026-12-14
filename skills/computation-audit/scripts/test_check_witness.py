@@ -1,5 +1,6 @@
 """Independent arithmetic controls for the small witness reader."""
 from copy import deepcopy
+from fractions import Fraction
 import hashlib
 from itertools import product
 import json
@@ -156,6 +157,28 @@ class WitnessReplay(unittest.TestCase):
                 cw.Field("QQ").scalar(scalar)
         with self.assertRaises(ValueError):
             cw.basis([str(i) for i in range(65)])
+
+    def test_cancellation_cannot_hide_oversized_rational_intermediates(self):
+        # All entries fit in 76 digits. The first 18 products give a large
+        # denominator before the remaining 18 cancel them exactly.
+        factors = [f"1/{10**75 + i}" for i in range(36)]
+        left, right = factors[::2], factors[1::2]
+        partial = sum(Fraction(x) * Fraction(y) for x, y in zip(left, right))
+        self.assertGreater(partial.denominator.bit_length(), 8192)
+        names = [str(i) for i in range(37)]
+        row = left + ["-" + x for x in left] + [0]
+        model = dict(kind="homology", degree=1, field="QQ",
+                     outgoing=matrix("x", names, [row], 1),
+                     incoming=matrix(names, "", [[] for _ in names], 2))
+        proof = dict(degree=1, basis=names, cycle=right * 2 + [1], cocycle=[0] * 36 + [1])
+        self.bind((model, proof))
+        self.assertIn("rational intermediate", self.cli())
+
+        # An elimination product can likewise exceed the limit even when
+        # subtracting it leaves a value within the limit.
+        large = Fraction(2**8191)
+        with self.assertRaisesRegex(ValueError, "rational intermediate"):
+            cw.Field("QQ").nonsingular([[Fraction(1), large], [Fraction(2), large]])
 
     def test_rank_needs_both_bounds(self):
         pair = rank_pair()

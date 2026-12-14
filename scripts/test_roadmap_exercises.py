@@ -94,6 +94,29 @@ class RoadmapExercises(unittest.TestCase):
                 self.assertNotIn(b"lattice reduction", blind)
                 self.assertIn(b"lattice reduction", informed[len(blind):])
 
+    def test_cubes_requires_one_materialized_problem(self):
+        template = ROOT / "evals/fixtures/three-cubes.md"
+        result = subprocess.run([sys.executable, "-B", EXERCISES / "cubes.py", "--problem", template],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("history.py", result.stderr)
+
+    def test_cubes_requires_integer_triples_and_handles_cancelling_pairs(self):
+        with tempfile.TemporaryDirectory() as work:
+            path = Path(work) / "answers.json"
+            for raw in ('{"36":[true,2,3]}', '{"36":[1.0,2,3]}', '{"9":[1,2]}',
+                        '{"36":[1,2,3],"36":null}', '{"36":[1,2,4]}'):
+                with self.subTest(raw=raw):
+                    path.write_text(raw, encoding="utf-8")
+                    result = subprocess.run([sys.executable, "-B", EXERCISES / "cubes.py",
+                                             "--verify", path], capture_output=True, text=True)
+                    self.assertEqual(result.returncode, 2)
+                    self.assertEqual(result.stdout, "")
+                    self.assertNotIn("Traceback", result.stderr)
+            path.write_text('{"1":[1,2,-2]}', encoding="utf-8")
+            self.assertTrue(exercise("cubes.py", "--verify", path)[0]["checked"])
+
     def test_saved_uconf_pair_replays_without_sage(self):
         pair = ROOT / "evals/results/roadmap-v5/uconf"
         checker = ROOT / "skills/computation-audit/scripts/check_witness.py"

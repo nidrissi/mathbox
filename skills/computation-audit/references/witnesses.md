@@ -26,7 +26,8 @@ has an explicit list. Use `"QQ"` for rationals or `{"prime": p}` for the
 prime field of order $2\le p\le 2^{31}-1$. Use integer entries of at most
 256 bits, reduced modulo $p$ in a prime field. Over the rationals, strings
 such as `"-1/2"` also work, with positive denominator and at most 76 digits
-per part. The checker limits reduced rational intermediates to 8,192 bits.
+per part. The checker limits each reduced numerator and denominator to
+8,192 bits, including products and partial sums before later cancellation.
 Use a separately audited method for larger objects or other fields.
 
 ## Homology

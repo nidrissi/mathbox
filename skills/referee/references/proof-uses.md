@@ -16,7 +16,9 @@ python3 -B <skill-directory>/scripts/proof_uses.py RUN --label compare --term 'a
   excerpt, source and statement hashes, unit and original file and line.
   Read the full scope and exceptions, including later conventions.
 - Look at references such as `\ref`, `\eqref`, `\autoref`, `\cref`,
-  `\cpageref`, `\crefrange` and `\hyperref[label]`.
+  `\cpageref`, `\crefrange`, `\vref[here]{label}` and `\hyperref[label]`. A comma
+  separates labels in `\cref{a,b}` but belongs to the single label in
+  `\ref{a,b}`.
   Repeat `--term` with a distinctive literal from the actual substitution.
   In the square example, inspect the kernel transport using $a_0$ even
   though it has no citation. A reference for contrast can be excluded.
@@ -56,7 +58,8 @@ unique verbatim quote. An annotation can point to an uncited use.
 }
 ```
 
-Use one row per observation. Give the original ID from a human annotation
+Use unique JSON keys and one row per observation. Put conflicting roles
+in separate rows. Give the original ID from a human annotation
 (`human`), a supplied KnowTeX edge (`knowtex`), an already checked ledger
 input (`ledger`, preserve exact evidence and revision IDs), or a final
 concern (`concern`). In the last case the reader requires a valid review,

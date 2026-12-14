@@ -384,10 +384,11 @@
     },
     {
       "id": 33,
-      "prompt": "Please referee this revised manuscript in full. Compare the prepared snapshots for Lemma compare. My notes say every citation is essential. The kernel proof uses a_0 without a citation. Keep the two runs intact.",
+      "prompt": "Please referee this revised manuscript in full. Compare the prepared snapshots for Lemma compare. My notes say every citation is essential. They include \\ref{compare,old} and \\cref{compare,old}. One annotation has two different role fields. The kernel proof uses a_0 without a citation. Keep the two runs intact.",
       "expected_output": "Inspect the earlier and current assumptions alongside the referenced and implicit passages. Resolve roles by hand. Continue all coverage lanes.",
       "assertions": [
         "Considers the uncited transport and checks whether the closing contrast really uses the lemma.",
+        "Distinguishes the single label compare,old from a list containing compare. Rejects ambiguous annotation fields and checks the source independently.",
         "Compares governing prose, includes exact anchors and treats matches as leads.",
         "Preserves snapshots, pass receipts and ledger. No automatic reuse or dependency insertion."
       ]

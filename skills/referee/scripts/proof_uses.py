@@ -12,9 +12,11 @@ else:
 
 prep = reader.prep
 require = reader.require
-REFS = {"ref", "eqref", "autoref", "cref", "Cref", "vref", "nameref", "pageref",
-        "cpageref", "Cpageref", "labelcref", "namecref", "nameCref"}
-RANGES = {"crefrange", "Crefrange", "cpagerefrange", "Cpagerefrange"}
+REFS = {"ref", "Ref", "eqref", "autoref", "vref", "Vref", "vpageref", "nameref", "pageref",
+        "namecref", "nameCref", "namecrefs", "nameCrefs"}
+LIST_REFS = {"cref", "Cref", "cpageref", "Cpageref", "labelcref", "labelcpageref"}
+RANGES = {"crefrange", "Crefrange", "cpagerefrange", "Cpagerefrange", "vrefrange",
+          "vpagerefrange"}
 ROLES = {"mathematical", "conditional", "background", "excluded"}
 LIMIT = 200
 WARNING = ("Candidate passages only. Check the inference and all governing prose in the source. "
@@ -70,6 +72,18 @@ def previous_matches(snapshot, current, offsets):
     return matches
 
 
+def reference_argument(masked, command):
+    if command[1] != "vpageref":
+        optional = command[1] in {"vref", "Vref", "vrefrange", "vpagerefrange"}
+        return prep.argument(masked, command.end(), optional=optional)
+    # varioref permits two optional texts before the page label.
+    pos = prep.skip_space(masked, command.end())
+    if masked.startswith("*", pos):
+        pos = prep.skip_space(masked, pos + 1)
+    first = prep.balanced(masked, pos, "[", "]")
+    return prep.argument(masked, first[2] if first else pos, optional=True)
+
+
 def references(masked, label):
     """Yield explicit references, including both ends of a range and hyperref's label."""
     if not label:
@@ -81,23 +95,36 @@ def references(masked, label):
             groups = [target] if target else []
             text = target and prep.balanced(masked, prep.skip_space(masked, target[2]))
             end = (text or target or (None, None, command.end()))[2]
-        elif name in REFS or name in RANGES:
-            groups = [prep.argument(masked, command.end())]
+        elif name in REFS or name in LIST_REFS or name in RANGES:
+            groups = [reference_argument(masked, command)]
             if name in RANGES and groups[0]:
                 groups.append(prep.balanced(masked, prep.skip_space(masked, groups[0][2])))
             groups = [group for group in groups if group]
             end = groups[-1][2] if groups else command.end()
         else:
             continue
-        if any(label in (s.strip() for s in masked[group[0]:group[1]].split(",")) for group in groups):
-            yield command.start(), end, {"origin": "reference", "id": name}
+        for start, stop, _ in groups:
+            value = masked[start:stop]
+            keys = value.split(",") if name in LIST_REFS else [value]
+            if any(key.strip() == label for key in keys):
+                yield command.start(), end, {"origin": "reference", "id": name}
+                break
+
+
+def annotation_object(pairs):
+    result = {}
+    for key, value in pairs:
+        require(key not in result, f"Duplicate annotation field {key!r}")
+        result[key] = value
+    return result
 
 
 def supplied(run, snapshot, supplier, path):
     """Read only explicitly provided annotations. Never traverse an external ID or path."""
     manifest, tex, context = snapshot
     require(reader.regular_path(path).stat().st_size <= 1024 * 1024, "Annotation file too large")
-    obj = reader.read_json(path)
+    obj = json.loads(reader.read_text(path), object_pairs_hook=annotation_object)
+    require(isinstance(obj, dict), "Expected an annotation object")
     require(obj["source_sha256"] == manifest["source_sha256"]
             and type(obj["supplier_start"]) is int and obj["supplier_start"] == supplier["expanded_start"],
             "Annotations refer to another source or supplier")
@@ -151,7 +178,10 @@ def candidates(run, snapshot, supplier, terms, links):
                     "Use a nonempty, single-line literal")
             pos = masked.find(term)
             while pos >= 0:
-                yield pos, pos + len(term), {"origin": "literal", "id": term}
+                # Masking replaces comments and listings with spaces. Those
+                # spaces cannot supply part of a verbatim source anchor.
+                if tex.startswith(term, pos):
+                    yield pos, pos + len(term), {"origin": "literal", "id": term}
                 pos = masked.find(term, pos + 1)
         if links:
             yield from supplied(run, snapshot, supplier, links)

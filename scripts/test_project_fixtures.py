@@ -89,6 +89,15 @@ class SyntheticProjects(unittest.TestCase):
         with self.assertRaises(ValueError):
             projects.revision(pairs, "01base")
 
+    def test_invalid_revision_reports_usage_before_creating_a_project(self):
+        result = subprocess.run([sys.executable, "-B", projects.__file__,
+                                 EVALS / "fixtures/revision-pairs.json", "--revision", "13a"],
+                                env=dict(os.environ, TMPDIR=str(self.root)), capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("use a revision", result.stderr)
+        self.assertEqual(result.stdout, "")
+        self.assertEqual(list(self.root.iterdir()), [])
+
     def test_setup_refuses_existing_projects_or_paths_outside_the_scratch_tree(self):
         for path in ("../file", ".git/config", "/absolute"):
             with self.subTest(path=path), self.assertRaises(ValueError):

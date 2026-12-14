@@ -75,6 +75,14 @@ class ProofUsesTests(unittest.TestCase):
                          ["before", "after", "after", "after"])
         self.assertIn("Throughout", hits[0]["line"])
 
+    def test_literal_must_match_the_unmasked_source_too(self):
+        source = SOURCE.replace("A cross-reference", "Test% hidden\nTest here.\nA cross-reference")
+        self.prepare("masked", source)
+        data = self.execute("--label", "map", "--term", "Test ", run="masked")
+        literals = [a["quote"] for p in data["passages"] for a in p["anchors"]
+                    if a["origin"] == "literal"]
+        self.assertEqual(literals, ["Test "])
+
     def test_moved_renamed_and_multiple_previous_candidates(self):
         renamed = SOURCE.replace("{map}", "{old}").replace("{Setup}", "{Older}")
         old = self.prepare("old", renamed.replace(r"\end{document}", r"""
@@ -133,6 +141,15 @@ class ProofUsesTests(unittest.TestCase):
         link = self.root / "alias"
         link.symlink_to(self.links)
         self.assertIn("Unexpected file type", self.execute("--label", "map", "--links", link, valid=False))
+
+    def test_duplicate_annotation_fields_cannot_replace_the_source_or_role(self):
+        raw = json.dumps(self.annotations())
+        for key in ("source_sha256", "supplier_start", "links", "role", "quote", "id"):
+            with self.subTest(key=key):
+                field = json.dumps(key) + ":"
+                self.links.write_text(raw.replace(field, field + ' "other", ' + field, 1))
+                error = self.execute("--label", "map", "--links", self.links, valid=False)
+                self.assertIn("Duplicate annotation field", error)
 
     def test_fail_closed_on_tamper_or_too_many_candidates(self):
         with (self.root / "run/full-source.tex").open("a") as out:
@@ -194,11 +211,21 @@ class ReferenceFormTests(unittest.TestCase):
 
     def test_page_list_range_and_hyperref_forms(self):
         for text in [r"\pageref{map}", r"\cpageref{map}", r"\Cpageref{x, map}", r"\labelcref{x,map}",
+                     r"\labelcpageref{x,map}", r"\nameCrefs{map}", r"\namecrefs{map}", r"\Ref{map}",
+                     r"\vref[here]{map}", r"\Vref*[above]{map}", r"\vpageref*[here][see]{map}",
+                     r"\vrefrange[here]{other}{map}", r"\vpagerefrange*{map}{other}",
                      r"\namecref{map}", r"\crefrange{x}{map}", r"\Crefrange{map} {x}",
                      r"\cpagerefrange{x}{map}", r"\hyperref[map]{the map}", r"\hyperref [ map ]"]:
             with self.subTest(text=text):
                 name = prep.COMMAND_RE.match(text)[1]
                 self.assertEqual(self.hits(text), [(0, len(text), name)])
+
+    def test_only_list_commands_split_commas(self):
+        for text in [r"\ref{map,x}", r"\eqref{map,x}", r"\hyperref[map,x]{see here}",
+                     r"\crefrange{other}{map,x}"]:
+            with self.subTest(text=text):
+                self.assertEqual(self.hits(text), [])
+                self.assertEqual(self.hits(text, "map,x"), [(0, len(text), prep.COMMAND_RE.match(text)[1])])
 
     def test_near_misses_are_not_references(self):
         for text in [r"\hyperref[other]{map}", r"\crefrange{x}{y} map", r"\ref{mapping}",

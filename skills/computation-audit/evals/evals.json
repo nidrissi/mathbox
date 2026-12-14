@@ -216,10 +216,11 @@
     },
     {
       "id": 21,
-      "prompt": "Audit my claimed rank r from a single nonzero minor. My lower-bound witness for [2] over the rationals is also meant to work in characteristic two.",
+      "prompt": "Audit my claimed rank r from a single nonzero minor. A separate rational factorization replay exceeded the bit limit on a partial sum, but the final entries are small. My lower-bound witness for [2] over the rationals is also meant to work in characteristic two.",
       "expected_output": "Request or derive a matching upper bound and check both in each field.",
       "assertions": [
         "Explains the role and shape of a factorization through r coordinates.",
+        "Treats the resource-limited replay as inconclusive even if later terms cancel.",
         "Detects rank loss in characteristic two and handles rank zero.",
         "Does not silently repair a failed input pin or certify equality from a lower bound alone."
       ]

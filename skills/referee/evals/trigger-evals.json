@@ -136,7 +136,7 @@
     "should_trigger": false
   },
   {
-    "query": "Referee the complete revised manuscript and compare the earlier snapshot’s uncited and explicit dependencies for the main lemma.",
+    "query": "Referee the complete revised manuscript and compare the earlier snapshot’s uncited uses, reference lists and conflicting annotations for the main lemma.",
     "should_trigger": true
   },
   {

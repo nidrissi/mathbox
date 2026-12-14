@@ -68,7 +68,7 @@
     "should_trigger": true
   },
   {
-    "query": "Verify the claimed matrix rank using the supplied minor and product in the stated field.",
+    "query": "Verify the claimed matrix rank using the supplied minor and product in the stated field. The replay hit a rational arithmetic limit.",
     "should_trigger": true
   },
   {

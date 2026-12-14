@@ -88,11 +88,16 @@ def main():
     parser.add_argument("fixture", type=Path, help="project JSON file")
     parser.add_argument("--revision", help="materialize one edit from revision-pairs.json")
     args = parser.parse_args()
-    fixture = json.loads(args.fixture.read_text(encoding="utf-8"))
-    if args.revision is not None:
-        fixture = revision(fixture, args.revision)
-    elif "base" not in fixture:
-        parser.error("supply a project with a base file map or select a paired edit with --revision")
+    try:
+        fixture = json.loads(args.fixture.read_text(encoding="utf-8"))
+        if not isinstance(fixture, dict):
+            raise ValueError("expected a project or a map of paired edits")
+        if args.revision is not None:
+            fixture = revision(fixture, args.revision)
+        elif "base" not in fixture:
+            raise ValueError("supply a project with a base file map or select a paired edit with --revision")
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        parser.error(str(exc))
     root = Path(tempfile.mkdtemp(prefix="mathbox-project-"))
     prepare(root, fixture)
     print(root)

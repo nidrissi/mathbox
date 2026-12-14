@@ -28,6 +28,15 @@ def sample():
 
 
 class PilotTests(unittest.TestCase):
+    def test_seeded_intervals_do_not_depend_on_run_order(self):
+        data = sample()
+        for i, row in enumerate(data["rows"]):
+            row["before"]["grading_ms"] = i*i + 30
+            row["after"]["grading_ms"] = 100 + i % 7 * 4
+        report = screen(data)
+        data["rows"].reverse()
+        self.assertEqual(screen(data), report)
+
     def test_one_input_cannot_stand_in_for_two_edits_or_two_papers(self):
         for index in (1, 2):
             data = sample()
@@ -95,6 +104,9 @@ class PilotTests(unittest.TestCase):
             self.assertEqual(screen(data)["decision"], "development")
 
     def test_reject_incomparable_or_mistyped_data(self):
+        for value in ("", {}):
+            with self.assertRaisesRegex(ValueError, "array"):
+                screen(dict(sample(), rows=value))
         for field, value in (("settings_sha256", "d"*64), ("input_sha256", "f"*64),
                              ("grading_ms", 0), ("write", "no"), ("false_assurances", -1),
                              ("diagnosis", 1), ("false_blockers", 1)):

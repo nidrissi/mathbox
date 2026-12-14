@@ -19,6 +19,8 @@ what each check establishes.
 
 - The optional `referee` helper `proof_uses.py` compares candidate uses of a
   prepared statement with an earlier version and locally supplied evidence.
+  It distinguishes single labels containing commas from reference lists,
+  checks literal matches against the source and rejects repeated annotation keys.
   Inspect JSON or an offline page with collapsible assessments. Neither
   output changes coverage or records dependencies.
 - `research-state alternatives --goal CLAIM` shows which recorded v2
@@ -30,7 +32,8 @@ what each check establishes.
 - `computation-audit` can replay a nonzero homology class or both bounds
   on matrix rank over the rationals or a small prime field. The independent
   `check_witness.py` helper checks exact arithmetic against pinned input
-  bytes using standard Python.
+  bytes using standard Python. The rational size limit applies to products
+  and partial sums even if later terms cancel.
 - `computation-audit` can compare two Koszul sign calculations, check
   permutation endpoints, identify distinguishing parities and expose
   integer shifts hidden by parity.
@@ -39,6 +42,10 @@ what each check establishes.
 - Contributors can reproduce the [development trials](../evals/results/roadmap-v5/README.md)
   and [screen paired revision grades](../evals/roadmap/README.md) with
   separate counts for diagnoses, false blockers and false assurances.
+  The paired bootstrap gives the same intervals in any run order.
+  The three-cubes replay checks integer triples, accepts cancelling
+  pairs and rejects duplicate targets. Invalid revision selections and
+  unfilled three-cubes templates give command-line guidance.
 
 ### Changed
 
