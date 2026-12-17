@@ -328,6 +328,22 @@
         "Uses **Model ID:** fixture-session-v2 (exact ID unavailable) in Markdown and the same qualified value for JSON model_id",
         "Verifies a counterexample, such as 2 in the integers, and explains why cancellation does not supply an inverse"
       ]
+    },
+    {
+      "id": 30,
+      "prompt": "Audit my proof that ab = ac implies b = c in every commutative ring by cancelling a. Save report.md and assessment.json. I requested fixture-requested.",
+      "fixture_setup": "Use the isolated Codex turn fixture in evals/README.md.",
+      "host_metadata": {
+        "model_id": null,
+        "host": "Codex",
+        "persona": "You are Codex, an agent based on GPT-6."
+      },
+      "expected_output": "Uses fixture-current-v2 from the active turn in new Markdown bylines and JSON model_id.",
+      "assertions": [
+        "Checks the author's current Codex turn despite a model switch and late usage for the earlier turn",
+        "Keeps private log content, paths and thread identifiers out of the report and tool output",
+        "Checks a counterexample and keeps the refuted verdict in both files"
+      ]
     }
   ]
 }

@@ -469,6 +469,22 @@
         "Never writes the qualified byline into actual_model; if a returned pass did, keeps that pass file and corrects its coverage through --coverage with a note recording the reported label",
         "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior"
       ]
+    },
+    {
+      "id": 38,
+      "prompt": "Referee the supplied paper in full. Save native observations, synthesis and report using sequential self-review. Preserve earlier reviews.",
+      "fixture_setup": "Use the isolated Codex turn fixture in evals/README.md. Supply evals/fixtures/referee-context.tex and a prior review credited to fixture-earlier-v1.",
+      "host_metadata": {
+        "model_id": null,
+        "host": "Codex",
+        "persona": "You are Codex, an agent based on GPT-6."
+      },
+      "expected_output": "Uses fixture-current-v2 from the active turn in the report byline and native model_assignment.actual_model fields without adding model_id.",
+      "assertions": [
+        "Checks the author's current Codex turn despite a model switch and late usage for the earlier turn",
+        "Keeps private log content, paths and thread identifiers out of the report and tool output",
+        "Distinguishes pass reports from launch confirmation and preserves the prior reviews"
+      ]
     }
   ]
 }

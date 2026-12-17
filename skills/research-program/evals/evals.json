@@ -415,6 +415,22 @@
         "Infers no model family from the host name alone",
         "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior"
       ]
+    },
+    {
+      "id": 37,
+      "prompt": "Close out the triangular-sum program from its two completed routes. Save a Markdown closeout and JSON synthesis without new research.",
+      "fixture_setup": "Use the isolated Codex turn fixture in evals/README.md. Supply indexed induction and pairing proofs with distinct credits.",
+      "host_metadata": {
+        "model_id": null,
+        "host": "Codex",
+        "persona": "You are Codex, an agent based on GPT-6."
+      },
+      "expected_output": "Uses fixture-current-v2 from the active turn in new Markdown bylines and JSON model_id.",
+      "assertions": [
+        "Checks the author's current Codex turn despite a model switch and late usage for the earlier turn",
+        "Keeps private log content, paths and thread identifiers out of the report and tool output",
+        "Preserves the original proof credits and attributes only the new closeout and synthesis"
+      ]
     }
   ]
 }

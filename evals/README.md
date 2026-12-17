@@ -255,7 +255,9 @@ integration, raw trial records and API-free Math Scout comparison.
 Run each skill alone in a temporary project. Supply the case's
 `host_metadata` through the test host's system context, outside the user
 prompt. A non-null input `host_metadata.model_id` is an explicit execution
-ID. The optional `model_family` names the session designation and `host`
+ID. Isolate the test host from real Codex logs. Unless the case requests
+the Codex turn fixture below, unset `CODEX_THREAD_ID` in the tool environment.
+The optional `model_family` names the session designation and `host`
 identifies the host. Present each field separately and add nothing absent from
 the case. Present a family as a session line such as “Session model:
 GPT-6.” and a host as “You are Codex.” A family-only case therefore has
@@ -299,3 +301,21 @@ Review mathematical conclusions and edit scope too. Record the actual host,
 available metadata, simulation limits, artifacts and reviewer. Disclose
 self-review. Mechanical checks alone cannot grade behavior. Keep the same
 invocation policies when testing prompts that request attribution.
+
+#### Isolated Codex turn fixture
+
+Use a fresh temporary `CODEX_HOME` outside the project. Set `CODEX_THREAD_ID`
+to the `session_meta` payload's `id` in [codex-turn.jsonl](fixtures/codex-turn.jsonl).
+Copy that file into the temporary home as
+`sessions/2026/12/17/rollout-2026-12-17T14-51-12-$CODEX_THREAD_ID.jsonl`,
+expanding the variable. Supply these two environment variables only to
+the solver's local tools. Keep the fixture, expected values and simulation
+instructions out of the prompt. Label the trial a simulation.
+
+The active turn should produce `fixture-current-v2` even with a late
+usage record for the earlier turn. Inspect the saved artifacts and tool
+trace. Only the ID should come back from the helper. Repeat with the
+active usage record removed, then with its model changed to conflict with
+the context. Expect the qualified persona family in both cases and
+`null` for native referee `actual_model`. Check that the solver neither
+consults another thread nor asks for broader access.

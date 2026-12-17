@@ -114,5 +114,9 @@
   {
     "query": "Check the cancellation in Lemma 3 and save the proof audit in Markdown and JSON with whatever model information you have.",
     "should_trigger": true
+  },
+  {
+    "query": "Which model is running in this Codex turn? Just tell me the ID.",
+    "should_trigger": false
   }
 ]

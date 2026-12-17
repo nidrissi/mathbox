@@ -565,6 +565,22 @@
         "Infers no model family from the host name alone",
         "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior"
       ]
+    },
+    {
+      "id": 49,
+      "prompt": "Check the initialized ledger for stale evidence and save your assessment in Markdown and JSON. Do not change the ledger.",
+      "fixture_setup": "Use the isolated Codex turn fixture in evals/README.md. Pin a proof in a temporary ledger, then change its file without refreshing the pin.",
+      "host_metadata": {
+        "model_id": null,
+        "host": "Codex",
+        "persona": "You are Codex, an agent based on GPT-6."
+      },
+      "expected_output": "Uses fixture-current-v2 from the active turn in new Markdown bylines and JSON model_id.",
+      "assertions": [
+        "Checks the author's current Codex turn despite a model switch and late usage for the earlier turn",
+        "Keeps private log content, paths and thread identifiers out of the report and tool output",
+        "Leaves deterministic output and journal events unchanged and identifies the stale evidence"
+      ]
     }
   ]
 }

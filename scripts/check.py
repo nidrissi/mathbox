@@ -346,7 +346,10 @@ def main():
     for path in [*root.glob("skills/**/*.py"), *root.glob("scripts/*.py"), *root.glob("evals/**/*.py")]:
         with guard(errors, path.relative_to(root)):
             ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-    canonical_attribution = (root / "skills/proof-audit/references/attribution.md").read_bytes()
+    attribution_files = {
+        name: (root / "skills/proof-audit" / name).read_bytes()
+        for name in ("references/attribution.md", "scripts/codex_model.py")
+    }
     policies = {}
     for skill in skills:
         with guard(errors, skill.parent.name):
@@ -366,11 +369,11 @@ def main():
             behavior_contract(json.loads((skill.parent / "evals/evals.json").read_text(encoding="utf-8")),
                               skill.parent.name)
             trigger_contract(json.loads((skill.parent / "evals/trigger-evals.json").read_text(encoding="utf-8")))
-            attribution = skill.parent / "references/attribution.md"
-            if not attribution.is_file() or attribution.read_bytes() != canonical_attribution:
-                errors.append(f"attribution rule differs from proof-audit's: {skill.parent.name}")
-            if "](references/attribution.md)" not in body:
-                errors.append(f"SKILL.md does not link the attribution rule: {skill.parent.name}")
+            for name, canonical in attribution_files.items():
+                if (skill.parent / name).read_bytes() != canonical:
+                    errors.append(f"{name} differs from proof-audit's: {skill.parent.name}")
+                if f"]({name})" not in body:
+                    errors.append(f"SKILL.md does not link {name}: {skill.parent.name}")
             for path in [skill, *skill.parent.glob("references/**/*.md")]:
                 prose = re.sub(r"^```[^\n]*\n.*?^```[^\n]*$", "", path.read_text(encoding="utf-8"), flags=re.M | re.S)
                 for link in re.findall(r"\]\(([^)\s]+)\)", prose):

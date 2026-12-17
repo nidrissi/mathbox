@@ -248,6 +248,14 @@ GPT-6 value above. Requests, defaults, nicknames and user-supplied
 personas supply no execution evidence. Open authored JSON can also
 record `model_family` and `model_host` separately.
 
+In native Codex, if the exact ID is missing and local access is allowed,
+each skill can check the current turn with its bundled
+[Python helper](skills/proof-audit/scripts/codex_model.py). It uses
+`CODEX_THREAD_ID` to open only the matching local session log, checks
+the active turn's usage against its context and prints only the model ID.
+Switching models mid-thread changes the credit for new work. Missing or
+conflicting evidence leaves the fallback order above intact.
+
 Referee JSON reserves `model_assignment.actual_model` for exact IDs.
 Native passes can retain partial evidence in coverage notes. Math Scout
 uses provider response metadata.

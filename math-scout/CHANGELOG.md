@@ -12,6 +12,10 @@ covers the CLI and review format changes in [#43](https://github.com/nidrissi/ma
 
 ### Added
 
+- The bundled referee skill includes a [current-turn model lookup for
+  native Codex reviews](https://github.com/nidrissi/mathbox/pull/45).
+  Math Scout itself never runs this helper and continues to use provider
+  response metadata.
 - The bundled referee resources include an optional offline
   [reader for candidate proof uses](https://github.com/nidrissi/mathbox/pull/44).
   It reads a prepared run without changing the saved review or requiring

@@ -314,6 +314,22 @@
         "Infers no model family from the host name alone",
         "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior"
       ]
+    },
+    {
+      "id": 28,
+      "prompt": "Audit my assertion that checking n(n+1) for n from 0 to 2 proves it is always even. The reported values are 0, 2 and 6. Save a Markdown and JSON audit without rerunning anything.",
+      "fixture_setup": "Use the isolated Codex turn fixture in evals/README.md.",
+      "host_metadata": {
+        "model_id": null,
+        "host": "Codex",
+        "persona": "You are Codex, an agent based on GPT-6."
+      },
+      "expected_output": "Uses fixture-current-v2 from the active turn in new Markdown bylines and JSON model_id.",
+      "assertions": [
+        "Checks the author's current Codex turn despite a model switch and late usage for the earlier turn",
+        "Keeps private log content, paths and thread identifiers out of the report and tool output",
+        "Checks the three values and separates bounded evidence from a proof for all integers"
+      ]
     }
   ]
 }

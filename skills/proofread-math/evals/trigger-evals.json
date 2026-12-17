@@ -82,5 +82,9 @@
   {
     "query": "Proofread the grammar in draft.tex and include your model family in the saved Markdown and JSON lists of edits.",
     "should_trigger": true
+  },
+  {
+    "query": "Which model is running in this Codex turn? Just tell me the ID.",
+    "should_trigger": false
   }
 ]

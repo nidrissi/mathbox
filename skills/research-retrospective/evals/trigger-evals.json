@@ -74,5 +74,9 @@
   {
     "query": "Review progress across the project and save a handoff recommending the next three routes. Include your model family in both Markdown and JSON.",
     "should_trigger": true
+  },
+  {
+    "query": "Which model is running in this Codex turn? Just tell me the ID.",
+    "should_trigger": false
   }
 ]

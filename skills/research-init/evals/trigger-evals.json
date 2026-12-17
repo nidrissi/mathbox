@@ -98,5 +98,9 @@
   {
     "query": "Migrate this flat research log into program indexes, preserve the original model credits and include your model family in the setup report.",
     "should_trigger": true
+  },
+  {
+    "query": "Which model is running in this Codex turn? Just tell me the ID.",
+    "should_trigger": false
   }
 ]

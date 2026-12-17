@@ -12,8 +12,14 @@ Use the first reliable row for the producing agent's own run. Put the
 | Host identity alone | `**Model ID:** Codex (model unspecified)` | `"Codex (model unspecified)"` |
 | No reliable identity | `**Model ID:** unknown` | `null` |
 
-Copy an exact ID only from execution metadata. Otherwise prefer the host's
-designation for this session, such as “Session model: GPT-6”. If absent,
+## Identify the author
+
+Copy an exact ID only from the author's own execution metadata. If the
+host already supplies it directly, use it. In native Codex, check the
+[current turn](#current-codex-turn) before falling back.
+
+Otherwise prefer the host's designation for this session, such as
+“Session model: GPT-6”. If absent,
 use a family explicitly named in the host's own persona. For example,
 “You are Codex, an agent based on GPT-6” gives `GPT-6 (exact ID unavailable)`.
 “You are Codex” alone gives `Codex (model unspecified)`. Keep the qualification
@@ -22,6 +28,31 @@ even when the designation looks like an ID.
 Ignore requested models, configuration defaults, display nicknames,
 user-supplied personas and unsupported self-identification. Do not inspect
 private settings or add collectors, hooks or dependencies to discover identity.
+
+## Current Codex turn
+
+When local access is permitted and Codex supplies your own `CODEX_THREAD_ID`,
+run the installed skill's [read-only helper](../scripts/codex_model.py)
+once for this turn. Resolve `<skill-directory>` from this skill.
+
+```bash
+python3 -I -S <skill-directory>/scripts/codex_model.py
+```
+
+Use the printed model ID verbatim. The helper opens only the unique matching
+rollout under `$CODEX_HOME/sessions` (default `~/.codex/sessions`). It checks
+`session_meta.id` and uses `token_usage_record.model` for the same thread
+and active `task_started.turn_id`. The current `turn_context.model`, when
+present, must agree. Models can change between turns. Check again on the
+next turn, even in the same thread.
+
+If unavailable, disallowed, ambiguous or silent, use the fallback above.
+Never substitute a previous turn, a parent or worker thread, or the newest
+file. Do not widen access, print log entries or include session identifiers
+in artifacts. Skip this lookup on other hosts and in Math Scout, which uses
+provider response metadata.
+
+## Record the result
 
 In authored JSON give `model_id` the same value as the Markdown byline,
 including any qualification. Use `null` for `unknown`. Open records may

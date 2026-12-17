@@ -10,6 +10,15 @@ manifests have their own schema versions, independent of the plugin version.
 
 ## [Unreleased]
 
+### Added
+
+- In Codex, all eleven skills can now recover the author's exact model ID
+  from the active turn in the local session log. The bundled
+  `scripts/codex_model.py` helper prints only that ID. A model switch in
+  the same thread takes effect on new work. Missing or conflicting records
+  leave the usual attribution fallbacks in place.
+  [#45](https://github.com/nidrissi/mathbox/pull/45)
+
 ### Changed
 
 - All eleven skills use a family named in the host persona when a more

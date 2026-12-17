@@ -106,5 +106,9 @@
   {
     "query": "Close out phase 2 of the splitting program, credit the proof authors and give your model family in the JSON synthesis.",
     "should_trigger": true
+  },
+  {
+    "query": "Which model is running in this Codex turn? Just tell me the ID.",
+    "should_trigger": false
   }
 ]

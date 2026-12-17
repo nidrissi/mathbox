@@ -142,5 +142,9 @@
   {
     "query": "File this proof in our .mathbox ledger and include your model family in the separate Markdown and JSON state assessments.",
     "should_trigger": true
+  },
+  {
+    "query": "Which model is running in this Codex turn? Just tell me the ID.",
+    "should_trigger": false
   }
 ]
