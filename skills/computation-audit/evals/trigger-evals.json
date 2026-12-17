@@ -90,5 +90,13 @@
   {
     "query": "Find a new general splitting criterion from this failed averaging proof, in one bounded research attempt.",
     "should_trigger": false
+  },
+  {
+    "query": "Audit the bounds of this rank computation and record the reviewer’s model family in the Markdown report and JSON manifest.",
+    "should_trigger": true
+  },
+  {
+    "query": "Which model is running in this Codex turn? Just tell me the ID.",
+    "should_trigger": false
   }
 ]

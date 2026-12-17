@@ -19,7 +19,7 @@ from openai.resources.responses.input_tokens import InputTokens
 from openai.resources.responses.responses import Responses
 from openai.types.responses import ParsedResponse
 
-from math_scout.payloads import FINAL_SECTIONS
+from math_scout.payloads import FINAL_SECTIONS, assignment
 from math_scout.providers import (
     EFFORT_LEVELS,
     AnthropicProvider,
@@ -1132,7 +1132,15 @@ def test_anthropic_unfinished_message_is_not_a_completed_review(reason):
     assert caught.value.response_metadata["stop_reason"] == reason
 
 
-@pytest.mark.parametrize("field,value", [("model", 123), ("reasoning", {"effort": []})])
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("model", 123),
+        ("model", "gpt-5.4\n"),
+        ("reasoning", {"effort": []}),
+        ("reasoning", {"effort": ""}),
+    ],
+)
 def test_malformed_anthropic_attribution_is_local_to_the_failed_receipt(field, value):
     text = empty_review().model_dump_json()
     stream = anthropic_stream("end_turn", text)
@@ -1145,6 +1153,22 @@ def test_malformed_anthropic_attribution_is_local_to_the_failed_receipt(field, v
         AnthropicProvider(client).generate(request("anthropic:claude-opus-5-5"))
     assert caught.value.response_metadata[field] == value
     assert caught.value.raw_text == text
+
+
+@pytest.mark.parametrize("model", ["", "   ", "GPT-6 (exact ID unavailable)"])
+def test_blank_or_label_provider_model_is_unconfirmed_not_a_failed_pass(model):
+    text = empty_review().model_dump_json()
+    stream = anthropic_stream("end_turn", text)
+    events = [json.loads(line[6:]) for line in stream.splitlines() if line.startswith(b"data: ")]
+    events[0]["message"]["model"] = model
+    client = anthropic.Anthropic(
+        api_key="test", http_client=mock_http(sse(events), "request-id"), max_retries=0
+    )
+    req = request("anthropic:claude-opus-5-5")
+    result = AnthropicProvider(client).generate(req)
+    assert result.completed and result.parsed == empty_review()
+    assert result.response_metadata["model"] == model
+    assert assignment(req, response=result)["actual_model"] is None
 
 
 @pytest.mark.parametrize(

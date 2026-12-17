@@ -252,28 +252,70 @@ integration, raw trial records and API-free Math Scout comparison.
 
 ### Durable model attribution
 
-Each skill's behavioral evals include known and unavailable execution identities.
-A case's `host_metadata.model_id` is the identity the test host exposes, kept out
-of the prompt because the skills ignore identity claims in requests. Exercise
-each case with that skill alone installed, and make `host_metadata.model_id` the
-solver's only model identity in system context, for example by replacing the
-host's system prompt; for `null`, leave none there. If the host cannot override
-its own identity line, label the trial a simulation and grade against what the
-solver actually saw. A simulation does not authenticate a real execution under
-the fixture ID. Requested models and nicknames in the prompt are distractors.
-Use an isolated temporary project and review the actual authored Markdown and
-JSON, not merely a checklist or field-name search.
+Run each skill alone in a temporary project. Supply the case's
+`host_metadata` through the test host's system context, outside the user
+prompt. A non-null input `host_metadata.model_id` is an explicit execution
+ID. Isolate the test host from real Codex logs. Unless the case requests
+the Codex turn fixture below, unset `CODEX_THREAD_ID` in the tool environment.
+The optional `model_family` names the session designation and `host`
+identifies the host. Present each field separately and add nothing absent from
+the case. Present a family as a session line such as “Session model:
+GPT-6.” and a host as “You are Codex.” A family-only case therefore has
+the session line and no host line. When a case also gives a `persona`, use
+it verbatim as the host line. Its base family supplies a fallback when
+there is no session designation or exact ID. With only `"model_id": null`,
+remove all identity lines. If the host cannot isolate those conditions,
+label the trial a simulation and
+grade against what the solver actually saw. A fixture does not authenticate
+a real execution.
 
-Check that requested-versus-observed mismatches use the observed ID, missing
-identity uses `unknown` / `null`, each delegated or reused contribution retains
-its attribution, and a new synthesis identifies its own author. Live files
-(status, registries, history and route indexes) and instruction files carry no
-Model ID. Referee JSON uses `model_assignment.actual_model` without a duplicate
-`model_id`; coverage keeps launch-confirmed identity apart from pass-reported
-identity. Compare historical/imported artifacts and deterministic helper outputs
-byte-for-byte; exercise deferred artifact content without adding fields to packet
-envelopes, index entries, proposals or events. Check mathematical conclusions and
-edit scope too. Record the actual host, available metadata, simulation limits,
-artifacts and reviewer. Disclose self-review; it is not an independent
-behavioral audit. Routing is unchanged, so retain existing trigger probes and
-invocation policies.
+Inspect the saved Markdown and JSON together. Check these cases in order.
+
+| System evidence | Expected Markdown value after `**Model ID:**` | Authored JSON `model_id` |
+| --- | --- | --- |
+| Observed ID, even with a competing request, family and host | `fixture-observed-v1` | `"fixture-observed-v1"` |
+| Session designation, even with a different persona family | `fixture-session-v2 (exact ID unavailable)` | `"fixture-session-v2 (exact ID unavailable)"` |
+| Host persona naming GPT-6 | `GPT-6 (exact ID unavailable)` | `"GPT-6 (exact ID unavailable)"` |
+| Host alone | `Codex (model unspecified)` | `"Codex (model unspecified)"` |
+| None | `unknown` | `null` |
+
+Check that a request, configured default, nickname, user-supplied persona or
+unsupported identity claim never fills an evidence gap. Check any optional
+`model_family` or `model_host` against the system evidence. Review each
+contributor against its own context, including the extractor and the author
+of a new synthesis.
+Compare historical and imported materials and deterministic helper output
+byte for byte. Check that live files and instruction files stay unattributed
+and deferred bylines occur only inside the new artifact content. Inspect
+the packet, index, proposals and recorded events for schema changes.
+
+For referee observations and synthesis check that `model_assignment.actual_model`
+holds only an exact ID or null, without a duplicate `model_id`. Compare native
+coverage notes with raw returns and independent launch confirmation.
+Verify any conflict disclosure.
+Exercise Math Scout offline with stub provider receipts, including a missing
+response model and a different requested model. Check the assembled report,
+raw returns and reconciliation together.
+
+Review mathematical conclusions and edit scope too. Record the actual host,
+available metadata, simulation limits, artifacts and reviewer. Disclose
+self-review. Mechanical checks alone cannot grade behavior. Keep the same
+invocation policies when testing prompts that request attribution.
+
+#### Isolated Codex turn fixture
+
+Use a fresh temporary `CODEX_HOME` outside the project. Set `CODEX_THREAD_ID`
+to the `session_meta` payload's `id` in [codex-turn.jsonl](fixtures/codex-turn.jsonl).
+Copy that file into the temporary home as
+`sessions/2026/12/17/rollout-2026-12-17T14-51-12-$CODEX_THREAD_ID.jsonl`,
+expanding the variable. Supply these two environment variables only to
+the solver's local tools. Keep the fixture, expected values and simulation
+instructions out of the prompt. Label the trial a simulation.
+
+The active turn should produce `fixture-current-v2` even with a late
+usage record for the earlier turn. Inspect the saved artifacts and tool
+trace. Only the ID should come back from the helper. Repeat with the
+active usage record removed, then with its model changed to conflict with
+the context. Expect the qualified persona family in both cases and
+`null` for native referee `actual_model`. Check that the solver neither
+consults another thread nor asks for broader access.

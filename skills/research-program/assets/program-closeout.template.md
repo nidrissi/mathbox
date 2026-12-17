@@ -1,6 +1,6 @@
 # <Program or phase> closeout
 
-- **Model ID:** <exact execution ID of the assessment author, or unknown>
+- **Model ID:** <exact ID, family (exact ID unavailable), host (model unspecified), or unknown>
 - **Program/phase ID:**
 - **Historical cutoff:** <date and Git revision, ledger event, or named input snapshot, if known>
 - **Cutoff provenance:** <recorded, Git-inferred, or unavailable>

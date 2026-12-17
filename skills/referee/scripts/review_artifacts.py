@@ -224,6 +224,20 @@ def check_assignment(record):
     )
 
 
+def exact_model_id(value):
+    """Return value when it can be an exact model ID, otherwise None.
+
+    Markdown fallbacks such as "unknown", "GPT-6 (exact ID unavailable)" and their
+    variants never qualify: an exact ID has no whitespace or parentheses. A bare
+    family name cannot be told apart from an ID here; only its producer can authenticate it.
+    """
+    if not nonblank(value) or not value.isprintable():
+        return None
+    if any(c.isspace() or c in "()" for c in value) or value.rstrip(".,;:!").lower() == "unknown":
+        return None
+    return value
+
+
 def valid_check(check):
     if isinstance(check, str):
         return bool(check.strip())
@@ -543,7 +557,10 @@ def check_provider(attempt, record, pid):
     metadata = attempt.get("response_metadata") or {}
     reasoning = metadata.get("reasoning") or {}
     actual = record["model_assignment"]
-    require(actual["actual_model"] == metadata.get("model")
+    # Runners record a blank or label-like response model as null. Older runs copied it.
+    reported = metadata.get("model")
+    require((reported is None or (isinstance(reported, str) and reported.isprintable()))
+            and actual["actual_model"] in (reported, exact_model_id(reported))
             and actual["actual_reasoning"] == (reasoning.get("effort") if isinstance(reasoning, dict) else None),
             f"Execution settings disagree with provider receipt: {pid}")
     return attempt["parsed"]

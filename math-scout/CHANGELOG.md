@@ -12,6 +12,10 @@ covers the CLI and review format changes in [#43](https://github.com/nidrissi/ma
 
 ### Added
 
+- The bundled referee skill includes a [current-turn model lookup for
+  native Codex reviews](https://github.com/nidrissi/mathbox/pull/45).
+  Math Scout itself never runs this helper and continues to use provider
+  response metadata.
 - The bundled referee resources include an optional offline
   [reader for candidate proof uses](https://github.com/nidrissi/mathbox/pull/44).
   It reads a prepared run without changing the saved review or requiring
@@ -31,6 +35,15 @@ covers the CLI and review format changes in [#43](https://github.com/nidrissi/ma
   the wording of major concerns against their evidence and separate
   mathematical impact from repair effort. The review format is unchanged.
   [#44](https://github.com/nidrissi/mathbox/pull/44)
+- Reports and model assignments follow the referee skill’s updated
+  attribution rules. Scout still takes `actual_model` and the report byline
+  from provider response metadata only. A blank or label-like response model
+  is now recorded as unconfirmed, giving an `unknown` byline, instead of
+  stopping the review. Verification rejects completed receipts with a
+  non-string or nonprintable model even when `actual_model` is null.
+  Lanes that depend on the changed referee contract
+  files are reviewed again rather than reused.
+  [#45](https://github.com/nidrissi/mathbox/pull/45)
 - **Breaking change.** `--dry-run` now means offline `plan`, even with `--yes`.
   Scripts that require token counts should use `estimate --remote --yes`.
   A bare manuscript path still invokes `review`.

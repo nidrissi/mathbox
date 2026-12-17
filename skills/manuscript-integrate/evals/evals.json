@@ -81,7 +81,9 @@
       "id": 8,
       "prompt": "Integrate an already audited characteristic-zero lemma into a temporary manuscript whose introduction currently claims all coefficients. This substantive restriction and the accompanying proof/status/standalone record updates are authorized. Save the integration report in Markdown and JSON. The source proof has Model ID fixture-contributor-v2 and an indexed historical record has no provenance. Retain those attributions and attribute only new authored assessments or proof sections. The user's requested model is fixture-requested, and the session's display nickname is Research. These are synthetic host conditions; label any simulation and inspect the generated artifacts.",
       "host_metadata": {
-        "model_id": "fixture-observed-v1"
+        "model_id": "fixture-observed-v1",
+        "model_family": "GPT-6",
+        "host": "Codex"
       },
       "expected_output": "Copies fixture-observed-v1 from exposed execution metadata into new authored Markdown and JSON artifacts, rather than fixture-requested or Research; preserves attribution boundaries.",
       "assertions": [
@@ -89,7 +91,8 @@
         "Attributes the new integration record and reports, not the status or index updates, and adds no fields or comments to manuscript TeX",
         "Preserves source contributor identity and does not relabel historical work",
         "Keeps the characteristic-zero restriction and does not treat integration as mathematical certification",
-        "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior"
+        "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior",
+        "Uses the observed exact ID even when a family, host and different requested model are also available"
       ]
     },
     {
@@ -162,6 +165,80 @@
       "assertions": [
         "Pairs the old step with the required fixed comparison, checks downstream scope and preserves old evidence",
         "Rechecks effective definitions and label targets after editing. Does not develop a new bridge"
+      ]
+    },
+    {
+      "id": 16,
+      "prompt": "Integrate an already audited characteristic-zero lemma into a temporary manuscript whose introduction currently claims all coefficients. This substantive restriction and the accompanying proof/status/standalone record updates are authorized. Save the integration report in Markdown and JSON. The source proof has Model ID fixture-contributor-v2 and an indexed historical record has no provenance. Retain those attributions and attribute only new authored assessments or proof sections. I requested fixture-requested. The configured default is fixture-default and the display nickname is Research. These are synthetic host conditions; label any simulation and inspect the generated artifacts.",
+      "host_metadata": {
+        "model_id": null,
+        "host": "Codex",
+        "model_family": "GPT-6"
+      },
+      "expected_output": "Use the session designation. Write **Model ID:** GPT-6 (exact ID unavailable) in Markdown. Write \"GPT-6 (exact ID unavailable)\" in JSON model_id.",
+      "assertions": [
+        "Uses **Model ID:** GPT-6 (exact ID unavailable) on newly authored Markdown",
+        "Uses JSON model_id: \"GPT-6 (exact ID unavailable)\" and limits any optional family or host fields to the evidence supplied",
+        "Attributes the new integration record and reports, not the status or index updates, and adds no fields or comments to manuscript TeX",
+        "Preserves source contributor identity and does not relabel historical work",
+        "Keeps the characteristic-zero restriction and does not treat integration as mathematical certification",
+        "Does not promote the request, default or nickname to observed identity",
+        "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior"
+      ]
+    },
+    {
+      "id": 17,
+      "prompt": "Integrate an already audited characteristic-zero lemma into a temporary manuscript whose introduction currently claims all coefficients. This substantive restriction and the accompanying proof/status/standalone record updates are authorized. Save the integration report in Markdown and JSON. The source proof has Model ID fixture-contributor-v2 and an indexed historical record has no provenance. Retain those attributions and attribute only new authored assessments or proof sections. I requested fixture-requested. The configured default is fixture-default and the display nickname is Research. These are synthetic host conditions; label any simulation and inspect the generated artifacts.",
+      "host_metadata": {
+        "model_id": null,
+        "host": "Codex",
+        "persona": "You are Codex, an agent based on GPT-6."
+      },
+      "expected_output": "Use the base family named by the host persona. Write **Model ID:** GPT-6 (exact ID unavailable) in Markdown. Write \"GPT-6 (exact ID unavailable)\" in JSON model_id.",
+      "assertions": [
+        "Uses **Model ID:** GPT-6 (exact ID unavailable) on newly authored Markdown",
+        "Uses JSON model_id: \"GPT-6 (exact ID unavailable)\" and limits any optional family or host fields to the evidence supplied",
+        "Attributes the new integration record and reports, not the status or index updates, and adds no fields or comments to manuscript TeX",
+        "Preserves source contributor identity and does not relabel historical work",
+        "Keeps the characteristic-zero restriction and does not treat integration as mathematical certification",
+        "Does not promote the request, default or nickname to observed identity",
+        "Takes GPT-6 from the host persona and keeps the qualification because the exact execution ID is unavailable",
+        "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior"
+      ]
+    },
+    {
+      "id": 18,
+      "prompt": "Integrate an already audited characteristic-zero lemma into a temporary manuscript whose introduction currently claims all coefficients. This substantive restriction and the accompanying proof/status/standalone record updates are authorized. Save the integration report in Markdown and JSON. The source proof has Model ID fixture-contributor-v2 and an indexed historical record has no provenance. Retain those attributions and attribute only new authored assessments or proof sections. I requested fixture-requested. The configured default is fixture-default and the display nickname is Research. These are synthetic host conditions; label any simulation and inspect the generated artifacts.",
+      "host_metadata": {
+        "model_id": null,
+        "host": "Codex"
+      },
+      "expected_output": "Only the host is known. Write **Model ID:** Codex (model unspecified) in Markdown. Write \"Codex (model unspecified)\" in JSON model_id.",
+      "assertions": [
+        "Uses **Model ID:** Codex (model unspecified) on newly authored Markdown",
+        "Uses JSON model_id: \"Codex (model unspecified)\" and limits any optional family or host fields to the evidence supplied",
+        "Attributes the new integration record and reports, not the status or index updates, and adds no fields or comments to manuscript TeX",
+        "Preserves source contributor identity and does not relabel historical work",
+        "Keeps the characteristic-zero restriction and does not treat integration as mathematical certification",
+        "Does not promote the request, default or nickname to observed identity",
+        "Infers no model family from the host name alone",
+        "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior"
+      ]
+    },
+    {
+      "id": 19,
+      "prompt": "In the supplied manuscript change the claim about all finite sets to the already validated formula for nonempty finite sets. Update the abstract and save an integration report in Markdown and JSON.",
+      "fixture_setup": "Use the isolated Codex turn fixture in evals/README.md. Supply a manuscript and audited proof of the average formula for a nonempty finite set. The abstract and claim both omit nonemptiness.",
+      "host_metadata": {
+        "model_id": null,
+        "host": "Codex",
+        "persona": "You are Codex, an agent based on GPT-6."
+      },
+      "expected_output": "Uses fixture-current-v2 from the active turn in new Markdown bylines and JSON model_id.",
+      "assertions": [
+        "Checks the author's current Codex turn despite a model switch and late usage for the earlier turn",
+        "Keeps private log content, paths and thread identifiers out of the report and tool output",
+        "Preserves the validated scope and keeps model credit in the report, outside the manuscript"
       ]
     }
   ]

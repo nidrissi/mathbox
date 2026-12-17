@@ -21,6 +21,7 @@ class RefereeResources(BuildHookInterface):
         paths = [
             skill / "SKILL.md",
             skill / "scripts/prepare_manuscript.py",
+            skill / "scripts/codex_model.py",
             skill / "scripts/review_artifacts.py",
             skill / "scripts/proof_uses.py",
             skill / "scripts/assemble_review.py",

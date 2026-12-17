@@ -28,9 +28,9 @@ def synthesis():
     }
 
 
-def report():
+def report(author="unknown"):
     return "\n\n".join(
-        "# " + heading + "\n\n" + ("**Model ID:** unknown\n\nSimulation." if i == 0 else "None.")
+        "# " + heading + "\n\n" + (f"**Model ID:** {author}\n\nSimulation." if i == 0 else "None.")
         for i, heading in enumerate(reader.REPORT_SECTIONS)
     )
 
@@ -256,6 +256,64 @@ class ReviewAssemblyTests(unittest.TestCase):
         self.assertIsNone(reader.reusable_pass(original, "correctness", second))
         with self.assertRaisesRegex(ValueError, "Cannot reuse"):
             writer.reuse_pass(original, revised, "correctness", reason="Identical unit text.")
+
+    def test_native_byline_and_assignment_round_trip(self):
+        for index, (author, exact) in enumerate((
+            ("observed-v1", "observed-v1"),
+            ("GPT-6 (exact ID unavailable)", None),
+            ("Codex (model unspecified)", None),
+            ("unknown", None),
+        )):
+            with self.subTest(author=author):
+                run = self.root / f"review-{index}"
+                self.prepare(run, self.tex)
+                assignment = dict(blank_assignment(exact), requested_model="requested-v2")
+                raw = self.observation(model_assignment=assignment)
+                raw["coverage"]["notes"] = [f"Saw L1. Reviewer reported {author}."]
+                row = writer.write_pass(run, raw)
+                writer.assemble_findings(run, [row])
+                writer.finalize(run, dict(synthesis(), model_assignment=assignment), report(author))
+                _, findings, rec, saved = reader.read_review(run)
+                self.assertEqual(reader.read_sealed(run, "correctness")[0], raw)
+                self.assertEqual(findings["coverage"][0]["notes"], raw["coverage"]["notes"])
+                self.assertEqual(rec["model_assignment"], assignment)
+                self.assertIn(f"**Model ID:** {author}\n\n**Incomplete coverage.**", saved)
+                self.assertNotIn("requested-v2", saved)
+
+    def test_markdown_fallbacks_cannot_fill_fresh_actual_model_fields(self):
+        for label in ("unknown", "Unknown.", "", "GPT-6 (exact ID unavailable)",
+                      "GPT-6 (exact ID unavailable).", "GPT-6 (exact ID unavailable; host Codex)",
+                      "GPT-6, exact ID unavailable", "Codex (model unspecified)",
+                      " observed-v1 ", "observed-v1\n", "observed-v1\x00"):
+            assignment = blank_assignment(label)
+            with self.subTest(label=label), self.assertRaisesRegex(ValueError, "actual_model"):
+                writer.write_pass(self.run, self.observation(model_assignment=assignment))
+            with self.subTest(label=label), self.assertRaisesRegex(ValueError, "actual_model"):
+                writer.finalize(self.run, dict(synthesis(), model_assignment=assignment), report(label))
+        self.assertFalse((self.run / "passes").exists())
+
+    def test_provider_receipt_rejects_malformed_model_even_when_actual_is_null(self):
+        record = {"model_assignment": blank_assignment(None)}
+        for model in (123, "gpt-5.4\n", "observed-v1\x00"):
+            attempt = {"completed": True, "parsed": {}, "response_metadata": {"model": model}}
+            with self.subTest(model=model), self.assertRaisesRegex(ValueError, "Execution settings disagree"):
+                reader.check_provider(attempt, record, "correctness")
+
+    def test_coverage_override_recovers_a_pass_reported_fallback_label(self):
+        label = "GPT-6 (exact ID unavailable)"
+        raw = self.observation(model_assignment=blank_assignment(label))
+        with self.assertRaisesRegex(ValueError, "correct it with --coverage: correctness"):
+            writer.write_pass(self.run, raw)
+        evidence = dict(raw["coverage"], pass_id="correctness", model_assignment=blank_assignment(label))
+        with self.assertRaisesRegex(ValueError, "actual_model"):
+            writer.write_pass(self.run, raw, coverage=evidence)
+        evidence["model_assignment"] = blank_assignment(None)
+        with self.assertRaisesRegex(ValueError, "Coverage disagrees"):
+            writer.write_pass(self.run, raw, coverage=evidence)
+        evidence["notes"] = [*evidence["notes"], f"Reviewer reported {label}; no exact ID was exposed."]
+        row = writer.write_pass(self.run, raw, coverage=evidence)
+        self.assertIsNone(row["model_assignment"]["actual_model"])
+        self.assertEqual(reader.read_sealed(self.run, "correctness")[0], raw)
 
     def test_native_attribution_override_needs_conflict_notes_and_preserves_exposure(self):
         raw = self.observation()

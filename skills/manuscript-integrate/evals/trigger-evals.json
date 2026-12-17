@@ -62,5 +62,13 @@
   {
     "query": "Is this shortened proof logically sound if the choice of map varies?",
     "should_trigger": false
+  },
+  {
+    "query": "Insert the verified replacement lemma into the manuscript and include the editing agent’s model family in a separate JSON report.",
+    "should_trigger": true
+  },
+  {
+    "query": "Which model is running in this Codex turn? Just tell me the ID.",
+    "should_trigger": false
   }
 ]

@@ -25,7 +25,7 @@ and relevant conditions into the handoff; do not paste its route history.
 
 For continuation:
 
-- When saved, its author's Model ID per [attribution.md](attribution.md).
+- When saved, include its author's byline per [attribution.md](attribution.md).
 - Checkpoint identifier, base Git revision or ledger event, and paths and hashes
   or preserved copies of dirty or untracked inputs used. When neither a Git
   revision nor a ledger event identifies the inputs, name the snapshot and

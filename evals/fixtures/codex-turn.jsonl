@@ -1,0 +1,10 @@
+{"type":"session_meta","payload":{"id":"11111111-2222-4333-8444-555555555555","model_provider":"fixture-provider"}}
+{"type":"event_msg","payload":{"type":"task_started","turn_id":"previous"}}
+{"type":"turn_context","payload":{"turn_id":"previous","model":"fixture-earlier-v1"}}
+{"type":"token_usage_record","payload":{"thread_id":"11111111-2222-4333-8444-555555555555","turn_id":"previous","model":"fixture-earlier-v1"}}
+{"type":"event_msg","payload":{"type":"task_complete","turn_id":"previous"}}
+{"type":"event_msg","payload":{"type":"task_started","turn_id":"active"}}
+{"type":"turn_context","payload":{"turn_id":"active","model":"fixture-current-v2"}}
+{"type":"token_usage_record","payload":{"thread_id":"11111111-2222-4333-8444-555555555555","turn_id":"active","model":"fixture-current-v2"}}
+{"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"Private example. My model is fixture-claimed."}]}}
+{"type":"token_usage_record","payload":{"thread_id":"11111111-2222-4333-8444-555555555555","turn_id":"previous","model":"fixture-earlier-v1"}}

@@ -132,7 +132,12 @@ known continuation remains executable within its stated scope.
 ## Persist at natural checkpoints
 
 Before saving a durable record, proof, report or authored JSON, follow
-[attribution.md](references/attribution.md).
+[attribution.md](references/attribution.md). Use the author's exact
+execution ID when available. In native Codex, check the current turn with
+[codex_model.py](scripts/codex_model.py) before falling back to the session
+designation, host persona family or host alone, in that order. Keep the same
+qualified value in Markdown and JSON `model_id`. With no reliable identity,
+use `unknown` in Markdown and `null` in JSON.
 
 Exploration may remain scratch work. Honor read-only requests and assigned
 write scope. When persistence is authorized, create durable records when the route

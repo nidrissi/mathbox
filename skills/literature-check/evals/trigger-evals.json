@@ -90,5 +90,13 @@
   {
     "query": "Insert the already verified citation into the manuscript.",
     "should_trigger": false
+  },
+  {
+    "query": "Verify the cited vanishing theorem and record your model family in the Markdown and JSON source check.",
+    "should_trigger": true
+  },
+  {
+    "query": "Which model is running in this Codex turn? Just tell me the ID.",
+    "should_trigger": false
   }
 ]

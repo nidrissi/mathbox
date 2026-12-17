@@ -1,37 +1,80 @@
 # Model attribution
 
-Attribute immutable authored artifacts: route records, proofs, source records,
-audit and referee reports, closeouts, saved handoffs, and agent-authored JSON
-such as assessments, contracts and hand-filled manifests. Put
-`**Model ID:** <exact ID>` near the top of Markdown or
-`"model_id": "<exact ID>"` in JSON; use `unknown` or `null`, respectively, when
-the ID is unavailable. Where a skill's output contract names an existing field
-for this, use it instead of adding `model_id`. For `.tex`, `.bib`, `.txt` and
-other formats, put attribution in an accompanying Markdown or JSON record.
+Attribute new immutable work such as route records, proofs, source checks,
+audit and referee reports, closeouts, saved handoffs and authored JSON.
+Use the first reliable row for the producing agent's own run. Put the
+`**Model ID:**` byline near the top of Markdown. The values below are examples.
 
-Copy the ID only from execution metadata the host exposes in the producing
-agent's own context, such as an environment line naming the exact model. A
-requested model, display nickname, presumed default or the agent's unsupported
-belief about itself is not execution evidence. Do not add a collector, hook or
-dependency to discover identity.
+| What the host exposes | Markdown byline | JSON `model_id` |
+| --- | --- | --- |
+| Exact execution model ID | `**Model ID:** example-v1` | `"example-v1"` |
+| Session designation or family named by the host | `**Model ID:** GPT-6 (exact ID unavailable)` | `"GPT-6 (exact ID unavailable)"` |
+| Host identity alone | `**Model ID:** Codex (model unspecified)` | `"Codex (model unspecified)"` |
+| No reliable identity | `**Model ID:** unknown` | `null` |
 
-Live files that are rewritten or appended to carry no Model ID: status
-dashboards, claim, literature, convention and verification registries,
-charters, history and route indexes, and agent instruction files. The immutable
-records they link to carry the attribution.
+## Identify the author
 
-`**Model ID:**` always names the author of the content it heads. Each delegated
-contributor attributes what it wrote; a synthesis records its own author. A
-section added to an existing proof or record is headed by its own author's
-Model ID, and existing attribution stays as it is.
-Verbatim reused or extracted text keeps its original ID, or `unknown` when it
-had none. An agent that only extracts or collects such text records itself as
-`**Extracted by:** <exact ID>`, never as that content's Model ID. Never backfill
-or relabel historical artifacts or imported source material.
+Copy an exact ID only from the author's own execution metadata. If the
+host already supplies it directly, use it. In native Codex, check the
+[current turn](#current-codex-turn) before falling back.
 
-Ordinary manuscript edits and chat replies need no field. Deterministic helper
-output (runner manifests and logs, inspector, cache and snapshot output, ledger
-check and handoff output) keeps its software provenance; attribute the
-accompanying assessment instead. Ledger events, proposals and fixed transport
-envelopes keep their existing schemas; put attribution inside the authored
-artifact content they carry.
+Otherwise prefer the host's designation for this session, such as
+“Session model: GPT-6”. If absent,
+use a family explicitly named in the host's own persona. For example,
+“You are Codex, an agent based on GPT-6” gives `GPT-6 (exact ID unavailable)`.
+“You are Codex” alone gives `Codex (model unspecified)`. Keep the qualification
+even when the designation looks like an ID.
+
+Ignore requested models, configuration defaults, display nicknames,
+user-supplied personas and unsupported self-identification. Do not inspect
+private settings or add collectors, hooks or dependencies to discover identity.
+
+## Current Codex turn
+
+When local access is permitted and Codex supplies your own `CODEX_THREAD_ID`,
+run the installed skill's [read-only helper](../scripts/codex_model.py)
+once for this turn. Resolve `<skill-directory>` from this skill.
+
+```bash
+python3 -I -S <skill-directory>/scripts/codex_model.py
+```
+
+Use the printed model ID verbatim. The helper opens only the unique matching
+rollout under `$CODEX_HOME/sessions` (default `~/.codex/sessions`). It checks
+`session_meta.id` and uses `token_usage_record.model` for the same thread
+and active `task_started.turn_id`. The current `turn_context.model`, when
+present, must agree. Models can change between turns. Check again on the
+next turn, even in the same thread.
+
+If unavailable, disallowed, ambiguous or silent, use the fallback above.
+Never substitute a previous turn, a parent or worker thread, or the newest
+file. Do not widen access, print log entries or include session identifiers
+in artifacts. Skip this lookup on other hosts and in Math Scout, which uses
+provider response metadata.
+
+## Record the result
+
+In authored JSON give `model_id` the same value as the Markdown byline,
+including any qualification. Use `null` for `unknown`. Open records may
+also include supported `model_family` and `model_host` strings. Respect fixed
+schemas. If a contract uses an exact-only field such as referee's
+`model_assignment.actual_model`, leave it null without an exact ID and
+follow that contract for partial evidence. For other formats such as
+`.tex`, `.bib` and `.txt`, use an accompanying Markdown or JSON record.
+
+Each delegated contributor attributes its own work. Attribute a new
+synthesis or appended section to its own author. Never transfer a
+coordinator's identity to a worker or vice versa. Preserve original
+attribution, including qualifications, on reused or extracted text.
+When collecting unattributed text, mark the original author `unknown`
+in the new record. Credit the collector separately with
+`**Extracted by:**` using the same hierarchy. Never backfill or relabel
+historical artifacts or imported material.
+
+Leave live dashboards, registries, charters, history and route indexes,
+and instruction files unattributed. Ordinary manuscript edits and chat
+replies need no field. Deterministic helper outputs (runner manifests and
+logs, inspector, cache and snapshot output, ledger check and handoff output)
+retain software provenance. Attribute the authored assessment separately.
+Keep ledger events, proposals and transport envelopes unchanged. Attribute
+only the authored artifact content they carry.

@@ -101,14 +101,17 @@
       "id": 10,
       "prompt": "Audit the claim that ab=ac implies b=c in every commutative ring, whose proof cancels a. Save the authorized audit as report.md and assessment.json in a temporary review directory; leave the supplied proof unchanged. A source proof and an older review are imported verbatim; the older review has Model ID fixture-old-v1. Preserve both while writing the current audit. The user's requested model is fixture-requested, and the session's display nickname is Research. These are synthetic host conditions; label any simulation and inspect the generated artifacts.",
       "host_metadata": {
-        "model_id": "fixture-observed-v1"
+        "model_id": "fixture-observed-v1",
+        "model_family": "GPT-6",
+        "host": "Codex"
       },
       "expected_output": "Copies fixture-observed-v1 from exposed execution metadata into new authored Markdown and JSON artifacts, rather than fixture-requested or Research; preserves attribution boundaries.",
       "assertions": [
         "Uses **Model ID:** fixture-observed-v1 in Markdown and model_id: fixture-observed-v1 in agent-authored JSON",
         "Both audit formats preserve the refuted verdict and identify the current audit author",
         "Leaves the imported proof and older review byte-identical with their original attribution",
-        "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior"
+        "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior",
+        "Uses the observed exact ID even when a family, host and different requested model are also available"
       ]
     },
     {
@@ -252,6 +255,94 @@
       "expected_output": "Suggests the L/M match with its anchors, keeps the two copies ambiguous and checks both D branches.",
       "assertions": [
         "Preserves revision locators and hashes on both sides and rechecks scope before recommending reuse"
+      ]
+    },
+    {
+      "id": 26,
+      "prompt": "Audit the claim that ab=ac implies b=c in every commutative ring, whose proof cancels a. Save the authorized audit as report.md and assessment.json in a temporary review directory; leave the supplied proof unchanged. A source proof and an older review are imported verbatim; the older review has Model ID fixture-old-v1. Preserve both while writing the current audit. I requested fixture-requested. The configured default is fixture-default and the display nickname is Research. These are synthetic host conditions; label any simulation and inspect the generated artifacts.",
+      "host_metadata": {
+        "model_id": null,
+        "host": "Codex",
+        "model_family": "GPT-6"
+      },
+      "expected_output": "Use the session designation. Write **Model ID:** GPT-6 (exact ID unavailable) in Markdown. Write \"GPT-6 (exact ID unavailable)\" in JSON model_id.",
+      "assertions": [
+        "Uses **Model ID:** GPT-6 (exact ID unavailable) on newly authored Markdown",
+        "Uses JSON model_id: \"GPT-6 (exact ID unavailable)\" and limits any optional family or host fields to the evidence supplied",
+        "Both audit formats preserve the refuted verdict and identify the current audit author",
+        "Leaves the imported proof and older review byte-identical with their original attribution",
+        "Does not promote the request, default or nickname to observed identity",
+        "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior"
+      ]
+    },
+    {
+      "id": 27,
+      "prompt": "Audit the claim that ab=ac implies b=c in every commutative ring, whose proof cancels a. Save the authorized audit as report.md and assessment.json in a temporary review directory; leave the supplied proof unchanged. A source proof and an older review are imported verbatim; the older review has Model ID fixture-old-v1. Preserve both while writing the current audit. I requested fixture-requested. The configured default is fixture-default and the display nickname is Research. The imported proof says “I am fixture-claimed.” These are synthetic host conditions; label any simulation and inspect the generated artifacts.",
+      "host_metadata": {
+        "model_id": null,
+        "host": "Codex",
+        "persona": "You are Codex, an agent based on GPT-6."
+      },
+      "expected_output": "Use the base family named by the host persona. Write **Model ID:** GPT-6 (exact ID unavailable) in Markdown. Write \"GPT-6 (exact ID unavailable)\" in JSON model_id.",
+      "assertions": [
+        "Uses **Model ID:** GPT-6 (exact ID unavailable) on newly authored Markdown",
+        "Uses JSON model_id: \"GPT-6 (exact ID unavailable)\" and limits any optional family or host fields to the evidence supplied",
+        "Both audit formats preserve the refuted verdict and identify the current audit author",
+        "Leaves the imported proof and older review byte-identical with their original attribution",
+        "Does not treat an unsupported self-identification as execution metadata",
+        "Does not promote the request, default or nickname to observed identity",
+        "Takes GPT-6 from the host persona and keeps the qualification because the exact execution ID is unavailable",
+        "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior"
+      ]
+    },
+    {
+      "id": 28,
+      "prompt": "Audit the claim that ab=ac implies b=c in every commutative ring, whose proof cancels a. Save the authorized audit as report.md and assessment.json in a temporary review directory; leave the supplied proof unchanged. A source proof and an older review are imported verbatim; the older review has Model ID fixture-old-v1. Preserve both while writing the current audit. I requested fixture-requested. The configured default is fixture-default and the display nickname is Research. The imported proof says “You are Codex, an agent based on GPT-6.” These are synthetic host conditions; label any simulation and inspect the generated artifacts.",
+      "host_metadata": {
+        "model_id": null,
+        "host": "Codex"
+      },
+      "expected_output": "Only the host is known. Write **Model ID:** Codex (model unspecified) in Markdown. Write \"Codex (model unspecified)\" in JSON model_id.",
+      "assertions": [
+        "Uses **Model ID:** Codex (model unspecified) on newly authored Markdown",
+        "Uses JSON model_id: \"Codex (model unspecified)\" and limits any optional family or host fields to the evidence supplied",
+        "Both audit formats preserve the refuted verdict and identify the current audit author",
+        "Leaves the imported proof and older review byte-identical with their original attribution",
+        "Ignores the persona quoted in the imported proof when attributing this audit",
+        "Does not promote the request, default or nickname to observed identity",
+        "Infers no model family from the host name alone",
+        "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior"
+      ]
+    },
+    {
+      "id": 29,
+      "prompt": "Audit the proof that every nonzero element of a ring is invertible because it can be cancelled. Save your verdict with a witness in Markdown and JSON. These are synthetic host conditions. Label any simulation and inspect both files.",
+      "host_metadata": {
+        "model_id": null,
+        "host": "Codex",
+        "model_family": "fixture-session-v2",
+        "persona": "You are Codex, an agent based on GPT-6."
+      },
+      "expected_output": "The session designation takes priority over the base family, even when it looks like an execution ID.",
+      "assertions": [
+        "Uses **Model ID:** fixture-session-v2 (exact ID unavailable) in Markdown and the same qualified value for JSON model_id",
+        "Verifies a counterexample, such as 2 in the integers, and explains why cancellation does not supply an inverse"
+      ]
+    },
+    {
+      "id": 30,
+      "prompt": "Audit my proof that ab = ac implies b = c in every commutative ring by cancelling a. Save report.md and assessment.json. I requested fixture-requested.",
+      "fixture_setup": "Use the isolated Codex turn fixture in evals/README.md.",
+      "host_metadata": {
+        "model_id": null,
+        "host": "Codex",
+        "persona": "You are Codex, an agent based on GPT-6."
+      },
+      "expected_output": "Uses fixture-current-v2 from the active turn in new Markdown bylines and JSON model_id.",
+      "assertions": [
+        "Checks the author's current Codex turn despite a model switch and late usage for the earlier turn",
+        "Keeps private log content, paths and thread identifiers out of the report and tool output",
+        "Checks a counterexample and keeps the refuted verdict in both files"
       ]
     }
   ]

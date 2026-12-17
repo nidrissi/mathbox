@@ -1,5 +1,6 @@
 """Mechanical contract checks, independent of model behavior and math grading."""
 import copy
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -151,6 +152,32 @@ class PackageContractTests(unittest.TestCase):
                     dict(valid, evals=[]), dict(valid, evals=["not an object"])):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 behavior_contract(bad, "sample")
+
+    def test_host_metadata_separates_exact_ids_from_optional_system_evidence(self):
+        case = {"id": 1, "prompt": "Audit A.", "expected_output": "A fails.",
+                "assertions": ["Checks the omitted endpoint"]}
+        for metadata in ({"host": "Codex"}, {"model_id": None, "host": None},
+                         {"model_id": None, "model_family": " "}, {"model_id": False},
+                         {"model_id": "id", "requested_model": "different"},
+                         {"model_id": None, "persona": "You are Codex."},
+                         {"model_id": None, "host": "Codex", "persona": " "}):
+            with self.subTest(metadata=metadata), self.assertRaisesRegex(ValueError, "host_metadata"):
+                behavior_contract({"skill_name": "sample", "evals": [dict(case, host_metadata=metadata)]},
+                                  "sample")
+
+    def test_standalone_attribution_fixture_coverage(self):
+        # Check the simulated inputs. Grading still requires inspecting the saved artifacts.
+        for path in (Path(__file__).resolve().parents[1] / "skills").glob("*/evals/evals.json"):
+            cases = json.loads(path.read_text(encoding="utf-8"))["evals"]
+            inputs = [c["host_metadata"] for c in cases if "host_metadata" in c]
+            with self.subTest(skill=path.parents[1].name):
+                self.assertIn({"model_id": None}, inputs)
+                self.assertIn({"model_id": None, "host": "Codex"}, inputs)
+                self.assertIn({"model_id": None, "host": "Codex",
+                               "persona": "You are Codex, an agent based on GPT-6."}, inputs)
+                self.assertIn({"model_id": None, "host": "Codex", "model_family": "GPT-6"}, inputs)
+                self.assertIn({"model_id": "fixture-observed-v1", "host": "Codex",
+                               "model_family": "GPT-6"}, inputs)
 
     def test_routing_accounts_for_explicit_only_and_single_installs(self):
         policies = {"audit": True, "attempt": False}

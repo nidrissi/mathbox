@@ -3,7 +3,7 @@
 ```markdown
 ### <Source ID>: <short result name>
 
-- **Model ID:** <exact execution ID, or unknown>
+- **Model ID:** <exact ID, family (exact ID unavailable), host (model unspecified), or unknown>
 - **Bibliographic record:**
 - **Stable locator / DOI / arXiv ID:**
 - **Version or revision date:**
@@ -41,8 +41,7 @@ the date of the inspected proof version from its publication date. In the
 caveats, give the evidence for any claim to first publication or historical
 priority, or leave that question open.
 
-The Model ID names the author of this source assessment, not the paper's author
-or the cache software; see [attribution.md](attribution.md). Each source record
-is an immutable entry even inside a shared literature file: a new assessment or
-correction is a new record with its own author's ID, and the registry table
-carries none.
+Use [attribution.md](attribution.md) for the author of the assessment.
+Keep paper authors and cache provenance separate. Each source record is
+immutable even inside a shared literature file. Give each new assessment
+or correction its own byline. Leave the registry table unattributed.

@@ -142,5 +142,13 @@
   {
     "query": "Which of these two lines still uses Lemma 3? No whole-paper review, please.",
     "should_trigger": false
+  },
+  {
+    "query": "Referee the whole paper and tell me which model reviewed each section, even if you only know the family.",
+    "should_trigger": true
+  },
+  {
+    "query": "Which model is running in this Codex turn? Just tell me the ID.",
+    "should_trigger": false
   }
 ]

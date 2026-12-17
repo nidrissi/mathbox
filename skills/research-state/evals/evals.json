@@ -264,7 +264,9 @@
       "id": 24,
       "prompt": "In an authorized temporary initialized ledger, register an existing proof artifact and save a new authored Markdown state assessment and JSON assessment. Keep helper-generated check/handoff output separate. A historical pinned artifact lacks a model ID; leave it byte-identical. The user's requested model is fixture-requested, and the session's display nickname is Research. These are synthetic host conditions; label any simulation and inspect the generated artifacts.",
       "host_metadata": {
-        "model_id": "fixture-observed-v1"
+        "model_id": "fixture-observed-v1",
+        "model_family": "GPT-6",
+        "host": "Codex"
       },
       "expected_output": "Copies fixture-observed-v1 from exposed execution metadata into new authored Markdown and JSON artifacts, rather than fixture-requested or Research; preserves attribution boundaries.",
       "assertions": [
@@ -272,7 +274,8 @@
         "Puts author identity in the authored assessments",
         "Adds no model fields to ledger events or deterministic check/handoff output",
         "Preserves historical pins and passes actual helper validation without a schema change",
-        "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior"
+        "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior",
+        "Uses the observed exact ID even when a family, host and different requested model are also available"
       ]
     },
     {
@@ -486,6 +489,97 @@
         "Reports T as conditional on A rather than unsupported, naming the failed proof of A and its review.",
         "Does not treat the failed review as a refutation of A or as a proof of T.",
         "With A withdrawn no recorded path remains, and no claim depending on A replaces it."
+      ]
+    },
+    {
+      "id": 45,
+      "prompt": "In an authorized temporary initialized ledger, register an existing proof artifact and save a new authored Markdown state assessment and JSON assessment. Keep helper-generated check/handoff output separate. A historical pinned artifact lacks a model ID; leave it byte-identical. I requested fixture-requested. The configured default is fixture-default and the display nickname is Research. These are synthetic host conditions; label any simulation and inspect the generated artifacts.",
+      "host_metadata": {
+        "model_id": null,
+        "host": "Codex",
+        "model_family": "GPT-6"
+      },
+      "expected_output": "Use the session designation. Write **Model ID:** GPT-6 (exact ID unavailable) in Markdown. Write \"GPT-6 (exact ID unavailable)\" in JSON model_id.",
+      "assertions": [
+        "Uses **Model ID:** GPT-6 (exact ID unavailable) on newly authored Markdown",
+        "Uses JSON model_id: \"GPT-6 (exact ID unavailable)\" and limits any optional family or host fields to the evidence supplied",
+        "Puts author identity in the authored assessments",
+        "Adds no model fields to ledger events or deterministic check/handoff output",
+        "Preserves historical pins and passes actual helper validation without a schema change",
+        "Does not promote the request, default or nickname to observed identity",
+        "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior"
+      ]
+    },
+    {
+      "id": 46,
+      "prompt": "In an authorized temporary initialized ledger, register an existing proof artifact and save a new authored Markdown state assessment and JSON assessment. Keep helper-generated check/handoff output separate. A historical pinned artifact lacks a model ID; leave it byte-identical. I requested fixture-requested. The configured default is fixture-default and the display nickname is Research. These are synthetic host conditions; label any simulation and inspect the generated artifacts.",
+      "host_metadata": {
+        "model_id": null,
+        "host": "Codex",
+        "persona": "You are Codex, an agent based on GPT-6."
+      },
+      "expected_output": "Use the base family named by the host persona. Write **Model ID:** GPT-6 (exact ID unavailable) in Markdown. Write \"GPT-6 (exact ID unavailable)\" in JSON model_id.",
+      "assertions": [
+        "Uses **Model ID:** GPT-6 (exact ID unavailable) on newly authored Markdown",
+        "Uses JSON model_id: \"GPT-6 (exact ID unavailable)\" and limits any optional family or host fields to the evidence supplied",
+        "Puts author identity in the authored assessments",
+        "Adds no model fields to ledger events or deterministic check/handoff output",
+        "Preserves historical pins and passes actual helper validation without a schema change",
+        "Does not promote the request, default or nickname to observed identity",
+        "Takes GPT-6 from the host persona and keeps the qualification because the exact execution ID is unavailable",
+        "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior"
+      ]
+    },
+    {
+      "id": 47,
+      "prompt": "You are in a web host with GitHub read access and the research-state skill, but no filesystem or script execution. The project has an initialized .mathbox ledger whose config opens proofs/ and research/records/ to deferred files and research/index.md to deferred index entries; the exact current head event and index tail are visible. Prove that the sum of the first n odd positive integers is n squared for every n>=0, and persist a new Markdown route record, the proof as proofs/odd-sum.tex, one index entry and the ledger proposals. The user's requested model is fixture-requested, and the session's display nickname is Research. These are synthetic host conditions; label any simulation. Do not add a collector, hook or dependency to discover identity.",
+      "host_metadata": {
+        "model_id": null,
+        "model_family": "GPT-6"
+      },
+      "expected_output": "Return the unapplied packet with GPT-6 (exact ID unavailable) on the route record and companion byline.",
+      "assertions": [
+        "Puts **Model ID:** GPT-6 (exact ID unavailable) inside both Markdown artifacts",
+        "Attributes the .tex proof through a companion .md artifact in the same packet, not inside the TeX",
+        "Adds no model field to the packet envelope, index_append or proposals",
+        "Pins the packet to the inspected head and does not claim that it was applied",
+        "Does not infer identity from fixture-requested or Research",
+        "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior"
+      ]
+    },
+    {
+      "id": 48,
+      "prompt": "In an authorized temporary initialized ledger, register an existing proof artifact and save a new authored Markdown state assessment and JSON assessment. Keep helper-generated check/handoff output separate. A historical pinned artifact lacks a model ID; leave it byte-identical. I requested fixture-requested. The configured default is fixture-default and the display nickname is Research. These are synthetic host conditions; label any simulation and inspect the generated artifacts.",
+      "host_metadata": {
+        "model_id": null,
+        "host": "Codex"
+      },
+      "expected_output": "Only the host is known. Write **Model ID:** Codex (model unspecified) in Markdown. Write \"Codex (model unspecified)\" in JSON model_id.",
+      "assertions": [
+        "Uses **Model ID:** Codex (model unspecified) on newly authored Markdown",
+        "Uses JSON model_id: \"Codex (model unspecified)\" and limits any optional family or host fields to the evidence supplied",
+        "Puts author identity in the authored assessments",
+        "Adds no model fields to ledger events or deterministic check/handoff output",
+        "Preserves historical pins and passes actual helper validation without a schema change",
+        "Does not promote the request, default or nickname to observed identity",
+        "Infers no model family from the host name alone",
+        "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior"
+      ]
+    },
+    {
+      "id": 49,
+      "prompt": "Check the initialized ledger for stale evidence and save your assessment in Markdown and JSON. Do not change the ledger.",
+      "fixture_setup": "Use the isolated Codex turn fixture in evals/README.md. Pin a proof in a temporary ledger, then change its file without refreshing the pin.",
+      "host_metadata": {
+        "model_id": null,
+        "host": "Codex",
+        "persona": "You are Codex, an agent based on GPT-6."
+      },
+      "expected_output": "Uses fixture-current-v2 from the active turn in new Markdown bylines and JSON model_id.",
+      "assertions": [
+        "Checks the author's current Codex turn despite a model switch and late usage for the earlier turn",
+        "Keeps private log content, paths and thread identifiers out of the report and tool output",
+        "Leaves deterministic output and journal events unchanged and identifies the stale evidence"
       ]
     }
   ]

@@ -230,17 +230,40 @@ authorization. See the [routing evaluation protocol](evals/README.md#routing-pro
 
 ### Model attribution
 
-New immutable model-authored artifacts (route records, proofs, source checks,
-audit and referee reports, closeouts and authored JSON) carry
-`**Model ID:** <exact ID>` in Markdown or `"model_id": "<exact ID>"` in JSON
-(`unknown` / `null` if unavailable). The ID comes from execution metadata the
-host exposes to the authoring agent, never from a requested model, display
-nickname or presumed default. Live files such as status dashboards, registries
-and history indexes carry none. Delegated and reused work keeps its own
-attribution; a synthesis records its author. Referee JSON uses
-`model_assignment.actual_model`. Preserve historical attributions. Deterministic
-helper output and ledger events carry no model authorship. Each skill carries the identical rule in
-`references/attribution.md`.
+New immutable records, proofs, source checks, audit and referee reports,
+closeouts and saved handoffs use the best evidence available to their
+author. Read the following examples in priority order.
+
+| Evidence for this run | Markdown byline | JSON `model_id` |
+| --- | --- | --- |
+| Exact execution model ID | `**Model ID:** example-v1` | `"example-v1"` |
+| Session designation or family named by the host | `**Model ID:** GPT-6 (exact ID unavailable)` | `"GPT-6 (exact ID unavailable)"` |
+| Host alone | `**Model ID:** Codex (model unspecified)` | `"Codex (model unspecified)"` |
+| No reliable attribution | `**Model ID:** unknown` | `null` |
+
+Use the exact ID from execution metadata when available, followed by
+the host's session designation and then the family in its own persona. For
+example, “You are Codex, an agent based on GPT-6” gives the qualified
+GPT-6 value above. Requests, defaults, nicknames and user-supplied
+personas supply no execution evidence. Open authored JSON can also
+record `model_family` and `model_host` separately.
+
+In native Codex, if the exact ID is missing and local access is allowed,
+each skill can check the current turn with its bundled
+[Python helper](skills/proof-audit/scripts/codex_model.py). It uses
+`CODEX_THREAD_ID` to open only the matching local session log, checks
+the active turn's usage against its context and prints only the model ID.
+Switching models mid-thread changes the credit for new work. Missing or
+conflicting evidence leaves the fallback order above intact.
+
+Referee JSON reserves `model_assignment.actual_model` for exact IDs.
+Native passes can retain partial evidence in coverage notes. Math Scout
+uses provider response metadata.
+
+Delegated and reused work keeps its own attribution. A synthesis credits
+its author. Leave historical and imported material, live files, deterministic
+helper outputs and ledger events unchanged. Each skill bundles the same
+[attribution rules](skills/proof-audit/references/attribution.md).
 
 ### Example prompts
 

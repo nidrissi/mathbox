@@ -29,7 +29,7 @@ work performed.
     "context": ["context.json", "sections/001-setup.tex"],
     "executor": "coordinator", "method": "self-review",
     "blind": true, "status": "complete",
-    "notes": ["The host exposed no execution settings."]
+    "notes": ["Reviewer reported GPT-6 (exact ID unavailable) from the host's session model line."]
   },
   "checks": ["Substituted n = 0 in the stated identity and evaluated both sides."],
   "unchecked_scopes": [],
@@ -70,8 +70,15 @@ work performed.
 ## Attribution and inventory
 
 Follow [attribution.md](attribution.md) and
-[model-assignments.md](model-assignments.md). The observation and final
-synthesis each record their author through `model_assignment.actual_model`.
+[model-assignments.md](model-assignments.md). In observations and synthesis
+use `model_assignment.actual_model` for the author's exact execution ID
+only. Leave it null for a family, designation, host alone or no evidence.
+Do not add `model_id`. In native passes preserve partial attribution in
+`coverage.notes` with its source. Give the report author a qualified byline
+when appropriate. If the synthesis author differs, credit that reviewer
+separately in the Summary. Math Scout supplies actual settings and the
+report byline from provider response metadata. Never supply guesses through
+its structured return channel.
 Copy requested model and reasoning preferences, their source and any
 `fallback_reason` from the briefing. Inherit defaults with null requested
 fields. Use only exposed execution metadata for actual fields. Explain
@@ -85,9 +92,10 @@ Deterministic snapshots, receipts and `findings.json` identify their software
 through the contract or runner and carry no model authorship of their own.
 
 Give prior leads stable IDs and retain them verbatim in `prior-leads.md`
-with their supplied scope, revision and original Model ID or `unknown`.
-Record the collector as `**Extracted by:**`. Never reconstruct missing
-historical confidence, grades, quotes or hashes. Reference every lead in
+with their supplied scope, revision and original attribution or `unknown`.
+Use the same hierarchy for the collector's `**Extracted by:**` line.
+Never reconstruct missing historical confidence, grades, quotes or hashes.
+Reference every lead in
 `prior_lead_ids`. Give a newly confirmed finding its own current provenance.
 
 The assembler writes `receipts/<pass_id>.json` with the observation's byte
@@ -138,7 +146,7 @@ synthesis field `report_format`.
 ```markdown
 # Summary
 
-**Model ID:** <exact ID of the report author, or unknown>
+**Model ID:** <exact ID, family (exact ID unavailable), host (model unspecified), or unknown>
 
 # Main mathematical concerns
 # Other mathematical concerns

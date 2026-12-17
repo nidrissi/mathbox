@@ -63,10 +63,22 @@ def save(path, value):
         staged.unlink(missing_ok=True)
 
 
+def check_new_assignment(record, hint=""):
+    """Keep Markdown fallback labels out of fresh assignments without regrading old runs."""
+    reader.check_assignment(record)
+    model = record["model_assignment"]["actual_model"]
+    require(model is None or reader.exact_model_id(model) is not None,
+            "actual_model must be an exact model ID or null" + hint)
+
+
 def write_pass(run, raw, *, coverage=None, failure_category=None):
     """Save a fresh runner return or seal an existing native file byte-for-byte."""
     run = writable_run(run)
     row = reader.observation_coverage(raw, coverage, failure_category)
+    # The sealed pass stays as returned. A launch-evidence row replaces a mislabelled
+    # pass-reported model, and observation_coverage requires a note disclosing the change.
+    check_new_assignment(row, "" if coverage is not None else
+                         f". Keep the pass and correct it with --coverage: {row['pass_id']}")
     pid = row["pass_id"]
     require(isinstance(pid, str) and reader.SAFE_ID.fullmatch(pid), "Invalid pass ID")
     manifest = reader.read_json(run / "manifest.json")
@@ -146,6 +158,7 @@ def assemble_findings(run, coverage, *, executor="native", prior_lead_ids=()):
 def finalize(run, synthesis, report):
     """Validate synthesis and bind both directions before publishing the completion marker."""
     run = writable_run(run)
+    check_new_assignment(synthesis)
     snapshot = current_snapshot(run)
     manifest, tex, context = snapshot
     findings = reader.read_json(run / "findings.json")

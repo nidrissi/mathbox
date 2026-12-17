@@ -10,19 +10,6 @@ manifests have their own schema versions, independent of the plugin version.
 
 ## [Unreleased]
 
-### Added
-
-- The [Codex and Claude Code trial](../evals/results/roadmap-v5/README.md#two-proof-edits-on-codex-and-claude-code)
-  records how both builds handled two proof edits and why the worked example
-  in 5.0.0 limits the comparison ([#44](https://github.com/nidrissi/mathbox/pull/44)).
-
-### Changed
-
-- The [comparison harness](../evals/try-mathbox.md) now uses only the
-  bundled cases. Existing pilot runs still work. Trials prepared with
-  `--plan` need their original offline harness
-  ([#44](https://github.com/nidrissi/mathbox/pull/44)).
-
 ## [5.0.0] — 2026-12-17 — Proof revisions, discovery and theorem search
 
 The [v5 roadmap](https://github.com/nidrissi/mathbox/blob/v5.0.0/docs/roadmap-v5.md)
@@ -65,12 +52,37 @@ requires no data migration.
   unfilled three-cubes templates give command-line guidance.
 - [Try Mathbox](https://github.com/nidrissi/mathbox/blob/v5.0.0/evals/try-mathbox.md)
   replays the new helpers offline
-  and compares the committed checkout with 4.7.0 on matching projects.
+  and compares the committed checkout with 4.7.0 on matching projects
+  built from its bundled cases.
   It can verify separate Codex installations, record one answer at a time
   and shuffle copies for human review.
+- The [Codex and Claude Code trial](https://github.com/nidrissi/mathbox/blob/v5.0.0/evals/results/roadmap-v5/README.md#two-proof-edits-on-codex-and-claude-code)
+  records how both builds handled two proof edits and why the worked example
+  in 5.0.0 limits the comparison ([#44](https://github.com/nidrissi/mathbox/pull/44)).
+- In Codex, all eleven skills can now recover the author's exact model ID
+  from the active turn in the local session log. The bundled
+  `scripts/codex_model.py` helper prints only that ID. A model switch in
+  the same thread takes effect on new work. Missing or conflicting records
+  and placeholders such as `Unknown.` leave the usual fallbacks in place
+  ([#45](https://github.com/nidrissi/mathbox/pull/45)).
 
 ### Changed
 
+- All eleven skills preserve partial model attribution in Markdown bylines
+  and authored JSON `model_id`, including hand-filled computation manifests.
+  A session designation or a family named in the host persona gives
+  `GPT-6 (exact ID unavailable)`, and a host alone gives
+  `Codex (model unspecified)`. Without reliable attribution the byline reads
+  `unknown` and JSON uses `null`. The manifest validator rejects any other
+  label, surrounding whitespace and control characters
+  ([#45](https://github.com/nidrissi/mathbox/pull/45)).
+- Native referee passes keep qualified family and host labels in coverage
+  notes. The assembler reserves `actual_model` for exact IDs or `null`. When
+  a native referee pass reports a qualified label in that field, keep the
+  pass and correct its coverage with `--coverage`. Math Scout continues to
+  use provider response metadata. Verification rejects completed receipts
+  with non-string or nonprintable model values even when `actual_model` is null
+  ([#45](https://github.com/nidrissi/mathbox/pull/45)).
 - `proof-audit` now pairs a disputed inference with its source passage and
   governing assumptions. It traces quantity changes, reconstructs proposed
   cuts and separates formal statement fidelity, proof route and trust.

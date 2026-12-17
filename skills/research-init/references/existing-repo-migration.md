@@ -88,9 +88,9 @@ trigger migration.
    records. Historical closeouts separate cutoff from later assessment.
 
 Follow [attribution.md](attribution.md). An extracted historical record keeps
-its original Model ID, or `**Model ID:** unknown` when it had none; the
-migrating agent records itself only as `**Extracted by:** <exact ID>`. A newly
-authored migration assessment carries its author's own Model ID.
+its original byline including any qualification, or `**Model ID:** unknown`
+when it had none. The migrating agent uses the same hierarchy for
+`**Extracted by:**` and for its own byline on a new migration assessment.
 
 ## Migrate a long flat history index
 

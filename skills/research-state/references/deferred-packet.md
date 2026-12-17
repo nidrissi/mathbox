@@ -31,11 +31,11 @@ Return one complete JSON object. The following example uses v1.
   "artifacts": [
     {
       "path": "research/records/2026-09-24-obstruction.md",
-      "content": "# Obstruction\n\n**Model ID:** unknown\n\nThe complete durable route record.\n"
+      "content": "# Obstruction\n\n**Model ID:** Codex (model unspecified)\n\nThe complete durable route record.\n"
     },
     {
       "path": "proofs/obstruction-lemma.md",
-      "content": "# Obstruction lemma\n\n**Model ID:** unknown\n\nThe complete argument.\n"
+      "content": "# Obstruction lemma\n\n**Model ID:** Codex (model unspecified)\n\nThe complete argument.\n"
     }
   ],
   "index_append": {
@@ -65,9 +65,10 @@ for both. Ingest rejects either value differing from the current ledger head.
 
 Attribute each new Markdown artifact inside its content, following
 [attribution.md](attribution.md). A `.tex`, `.txt` or `.bib` artifact gets a
-companion `.md` artifact in the same packet carrying its Model ID. The packet
-envelope, `index_append` and proposals carry none. The `unknown` values above
-illustrate unavailable identity, not a default when the exact ID is exposed.
+companion `.md` artifact in the same packet carrying its author's byline.
+The example assumes only the host name is known. Use the producing
+agent's own evidence, independently of the proposal actor. Leave the
+envelope, `index_append` and proposals unattributed.
 
 `artifacts` contains complete UTF-8 text for **new** files strictly inside an
 artifact root configured under the local write policy below, with a `.md`, `.tex`, `.txt` or `.bib` suffix. No

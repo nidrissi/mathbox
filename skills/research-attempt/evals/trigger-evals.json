@@ -126,5 +126,13 @@
   {
     "query": "Audit the coverage of this existing orbit enumerator without pursuing a new route.",
     "should_trigger": false
+  },
+  {
+    "query": "Try induction up to the first failed step and save the route record and JSON assessment with your model family.",
+    "should_trigger": true
+  },
+  {
+    "query": "Which model is running in this Codex turn? Just tell me the ID.",
+    "should_trigger": false
   }
 ]

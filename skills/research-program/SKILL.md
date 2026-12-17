@@ -167,7 +167,12 @@ the underlying mathematics.
 ## Persist and report
 
 Before saving a durable record, proof, report or authored JSON, follow
-[attribution.md](references/attribution.md).
+[attribution.md](references/attribution.md). Use the author's exact
+execution ID when available. In native Codex, check the current turn with
+[codex_model.py](scripts/codex_model.py) before falling back to the session
+designation, host persona family or host alone, in that order. Keep the same
+qualified value in Markdown and JSON `model_id`. With no reliable identity,
+use `unknown` in Markdown and `null` in JSON.
 
 Keep proofs in durable mathematical files, finite runs in computation records,
 failed mechanisms in linked route records, and current status in one live view.

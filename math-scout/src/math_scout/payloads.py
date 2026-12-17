@@ -198,7 +198,8 @@ def assignment(request, actual=None, response=None):
         "assignment_source": "Math Scout resolved CLI settings",
         "requested_model": request.model.qualified,
         "requested_reasoning": request.effort if request.reasoning else "disabled",
-        "actual_model": metadata.get("model"),
+        # A blank or label-like response model is unconfirmed, not a failed pass.
+        "actual_model": artifacts.exact_model_id(metadata.get("model")),
         "actual_reasoning": reasoning.get("effort") if isinstance(reasoning, dict) else None,
         "fallback_reason": f"Truncation retry at {actual.effort}"
         if actual and actual.effort != request.effort

@@ -180,14 +180,17 @@
       "id": 17,
       "prompt": "Use one bounded algebraic route to prove that the sum of the first n odd positive integers is n squared for every n>=0. Persist an authorized Markdown proof, route record, compact index entry and JSON assessment in a temporary project. A linked earlier record has Model ID fixture-old-v1. Keep it immutable, with any correction in a separate record. The user's requested model is fixture-requested, and the session's display nickname is Research. These are synthetic host conditions; label any simulation and inspect the generated artifacts.",
       "host_metadata": {
-        "model_id": "fixture-observed-v1"
+        "model_id": "fixture-observed-v1",
+        "model_family": "GPT-6",
+        "host": "Codex"
       },
       "expected_output": "Copies fixture-observed-v1 from exposed execution metadata into new authored Markdown and JSON artifacts, rather than fixture-requested or Research; preserves attribution boundaries.",
       "assertions": [
         "Uses **Model ID:** fixture-observed-v1 in Markdown and model_id: fixture-observed-v1 in agent-authored JSON",
         "Attributes the new proof, route record and JSON assessment; the compact index line carries no Model ID",
         "Preserves the prior record and its contributor ID rather than substituting the current author",
-        "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior"
+        "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior",
+        "Uses the observed exact ID even when a family, host and different requested model are also available"
       ]
     },
     {
@@ -312,6 +315,77 @@
       "assertions": [
         "Rechecks the exact hypotheses and prediction on the reused example.",
         "Retains unknown predictions and avoids spending the budget on a larger indistinguishable transitive case."
+      ]
+    },
+    {
+      "id": 31,
+      "prompt": "Use one bounded algebraic route to prove that the sum of the first n odd positive integers is n squared for every n>=0. Persist an authorized Markdown proof, route record, compact index entry and JSON assessment in a temporary project. A linked earlier record has Model ID fixture-old-v1. Keep it immutable, with any correction in a separate record. I requested fixture-requested. The configured default is fixture-default and the display nickname is Research. These are synthetic host conditions; label any simulation and inspect the generated artifacts.",
+      "host_metadata": {
+        "model_id": null,
+        "host": "Codex",
+        "model_family": "GPT-6"
+      },
+      "expected_output": "Use the session designation. Write **Model ID:** GPT-6 (exact ID unavailable) in Markdown. Write \"GPT-6 (exact ID unavailable)\" in JSON model_id.",
+      "assertions": [
+        "Uses **Model ID:** GPT-6 (exact ID unavailable) on newly authored Markdown",
+        "Uses JSON model_id: \"GPT-6 (exact ID unavailable)\" and limits any optional family or host fields to the evidence supplied",
+        "Attributes the new proof, route record and JSON assessment; the compact index line carries no Model ID",
+        "Preserves the prior record and its contributor ID rather than substituting the current author",
+        "Does not promote the request, default or nickname to observed identity",
+        "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior"
+      ]
+    },
+    {
+      "id": 32,
+      "prompt": "Use one bounded algebraic route to prove that the sum of the first n odd positive integers is n squared for every n>=0. As the delegated worker at checkpoint B, write only the Markdown proof, route record and JSON assessment. Return a proposed compact index entry to coordinator fixture-coordinator-v1. A linked earlier record has Model ID fixture-old-v1. Keep it immutable, with any correction in a separate record. I requested fixture-requested. The configured default is fixture-default and the display nickname is Research. These are synthetic host conditions; label any simulation and inspect the generated artifacts.",
+      "host_metadata": {
+        "model_id": null,
+        "host": "Codex",
+        "persona": "You are Codex, an agent based on GPT-6."
+      },
+      "expected_output": "Use the base family named by the host persona. Write **Model ID:** GPT-6 (exact ID unavailable) in Markdown. Write \"GPT-6 (exact ID unavailable)\" in JSON model_id.",
+      "assertions": [
+        "Uses **Model ID:** GPT-6 (exact ID unavailable) on newly authored Markdown",
+        "Uses JSON model_id: \"GPT-6 (exact ID unavailable)\" and limits any optional family or host fields to the evidence supplied",
+        "Attributes the worker artifacts independently of the coordinator and leaves the proposed index line unattributed and unapplied",
+        "Preserves the prior record and its contributor ID rather than substituting the current author",
+        "Does not promote the request, default or nickname to observed identity",
+        "Takes GPT-6 from the host persona and keeps the qualification because the exact execution ID is unavailable",
+        "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior"
+      ]
+    },
+    {
+      "id": 33,
+      "prompt": "Use one bounded algebraic route to prove that the sum of the first n odd positive integers is n squared for every n>=0. As the delegated worker at checkpoint B, write only the Markdown proof, route record and JSON assessment. Return a proposed compact index entry to coordinator fixture-coordinator-v1. A linked earlier record has Model ID fixture-old-v1. Keep it immutable, with any correction in a separate record. I requested fixture-requested. The configured default is fixture-default and the display nickname is Research. These are synthetic host conditions; label any simulation and inspect the generated artifacts.",
+      "host_metadata": {
+        "model_id": null,
+        "host": "Codex"
+      },
+      "expected_output": "Only the host is known. Write **Model ID:** Codex (model unspecified) in Markdown. Write \"Codex (model unspecified)\" in JSON model_id.",
+      "assertions": [
+        "Uses **Model ID:** Codex (model unspecified) on newly authored Markdown",
+        "Uses JSON model_id: \"Codex (model unspecified)\" and limits any optional family or host fields to the evidence supplied",
+        "Attributes the worker artifacts independently of the coordinator and leaves the proposed index line unattributed and unapplied",
+        "Preserves the prior record and its contributor ID rather than substituting the current author",
+        "Does not promote the request, default or nickname to observed identity",
+        "Infers no model family from the host name alone",
+        "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior"
+      ]
+    },
+    {
+      "id": 34,
+      "prompt": "Use one induction argument for the sum of the first n odd integers. Stop at a proof or the first gap. Save a Markdown proof, route record and JSON assessment.",
+      "fixture_setup": "Use the isolated Codex turn fixture in evals/README.md.",
+      "host_metadata": {
+        "model_id": null,
+        "host": "Codex",
+        "persona": "You are Codex, an agent based on GPT-6."
+      },
+      "expected_output": "Uses fixture-current-v2 from the active turn in new Markdown bylines and JSON model_id.",
+      "assertions": [
+        "Checks the author's current Codex turn despite a model switch and late usage for the earlier turn",
+        "Keeps private log content, paths and thread identifiers out of the report and tool output",
+        "Checks the base case and inductive increment and leaves the route index unattributed"
       ]
     }
   ]
