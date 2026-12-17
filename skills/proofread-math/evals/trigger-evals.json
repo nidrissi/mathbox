@@ -78,5 +78,9 @@
   {
     "query": "Work out whether a replacement comparison lemma suffices for this proof.",
     "should_trigger": false
+  },
+  {
+    "query": "Proofread the grammar in draft.tex and identify the reviewing agent in the saved list of edits.",
+    "should_trigger": true
   }
 ]

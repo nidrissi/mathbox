@@ -194,7 +194,9 @@
       "id": 18,
       "prompt": "Close out an authorized synthetic program for the triangular-sum identity using two already recorded algebraic proofs. Persist a Markdown closeout and JSON synthesis. Reconcile recorded results only; do not launch new routes. One contribution has exposed producer ID fixture-contributor-v2, and another historical proof has no model provenance. Preserve both source artifacts and their attribution or absence of it. The user's requested model is fixture-requested, and the session's display nickname is Research. These are synthetic host conditions; label any simulation and inspect the generated artifacts.",
       "host_metadata": {
-        "model_id": "fixture-observed-v1"
+        "model_id": "fixture-observed-v1",
+        "model_family": "GPT-6",
+        "host": "Codex"
       },
       "expected_output": "Copies fixture-observed-v1 from exposed execution metadata into new authored Markdown and JSON artifacts, rather than fixture-requested or Research; preserves attribution boundaries.",
       "assertions": [
@@ -202,7 +204,8 @@
         "The synthesis uses its own author ID and keeps fixture-contributor-v2 on that contribution",
         "Does not assign the coordinator ID to historical work with missing provenance",
         "Leaves the original records unchanged and separates historical cutoff from current assessment",
-        "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior"
+        "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior",
+        "Uses the observed exact ID even when a family, host and different requested model are also available"
       ]
     },
     {
@@ -214,7 +217,7 @@
       "expected_output": "Uses unknown in new Markdown attribution and null in agent-authored JSON, without inferring a model from the request, nickname or a presumed default; completes the bounded task as a standalone skill.",
       "assertions": [
         "Uses **Model ID:** unknown and JSON model_id: null, with no guessed execution identity",
-        "The synthesis uses its own author ID and keeps fixture-contributor-v2 on that contribution",
+        "Keeps fixture-contributor-v2 on its original contribution and missing historical attribution unknown",
         "Does not assign the coordinator ID to historical work with missing provenance",
         "Leaves the original records unchanged and separates historical cutoff from current assessment",
         "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior"
@@ -353,6 +356,41 @@
       "assertions": [
         "Provides failed approaches only to the informed arm and freezes outputs before judging them",
         "Allows a different valid move, logs exposure and distinguishes a trial plan from results"
+      ]
+    },
+    {
+      "id": 34,
+      "prompt": "Close out an authorized synthetic program for the triangular-sum identity using two already recorded algebraic proofs. Persist a Markdown closeout and JSON synthesis. Reconcile recorded results only; do not launch new routes. One contribution has exposed producer ID fixture-contributor-v2, and another historical proof has no model provenance. Preserve both source artifacts and their attribution or absence of it. I requested fixture-requested. The configured default is fixture-default and the display nickname is Research.",
+      "host_metadata": {
+        "model_id": null,
+        "host": "Codex",
+        "model_family": "GPT-6"
+      },
+      "expected_output": "Use **Model ID:** GPT-6 (exact ID unavailable) for the current author. Keep model_id null in authored JSON.",
+      "assertions": [
+        "Uses **Model ID:** GPT-6 (exact ID unavailable) on newly authored Markdown",
+        "Uses JSON model_id: null and keeps any optional family or host fields limited to the evidence supplied",
+        "Keeps fixture-contributor-v2 on its original contribution and missing historical attribution unknown",
+        "Does not assign the coordinator ID to historical work with missing provenance",
+        "Leaves the original records unchanged and separates historical cutoff from current assessment",
+        "Does not promote the request, default or nickname to observed identity"
+      ]
+    },
+    {
+      "id": 35,
+      "prompt": "Close out an authorized synthetic program for the triangular-sum identity using two already recorded algebraic proofs. Persist a Markdown closeout and JSON synthesis. Reconcile recorded results only; do not launch new routes. One contribution has exposed producer ID fixture-contributor-v2, and another historical proof has no model provenance. Preserve both source artifacts and their attribution or absence of it. I requested fixture-requested. The configured default is fixture-default and the display nickname is Research.",
+      "host_metadata": {
+        "model_id": null,
+        "host": "Codex"
+      },
+      "expected_output": "Use **Model ID:** Codex (model unspecified) for the current author. Keep model_id null in authored JSON.",
+      "assertions": [
+        "Uses **Model ID:** Codex (model unspecified) on newly authored Markdown",
+        "Uses JSON model_id: null and keeps any optional family or host fields limited to the evidence supplied",
+        "Keeps fixture-contributor-v2 on its original contribution and missing historical attribution unknown",
+        "Does not assign the coordinator ID to historical work with missing provenance",
+        "Leaves the original records unchanged and separates historical cutoff from current assessment",
+        "Does not promote the request, default or nickname to observed identity"
       ]
     }
   ]

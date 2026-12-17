@@ -40,7 +40,7 @@ class ExperimentTests(unittest.TestCase):
         manifest["input_artifacts"] = [{"path": "run.py", "sha256": sha(self.code), "sha256_after": sha(self.code)}]
         manifest["outputs"] = [{"path": "result.txt", "sha256": sha(result), "kind": "result"}]
         self.assertEqual(validate(manifest, root=self.root), [])
-        for model_id in ("", "unknown", 42):
+        for model_id in ("", "unknown", 42, "GPT-6 (exact ID unavailable)", "Codex (model unspecified)"):
             manifest["model_id"] = model_id
             self.assertIn("model_id must be an exact model ID or null", validate(manifest, root=self.root))
         for model_id in (None, "fixture-observed-v1"):
@@ -86,6 +86,14 @@ class ExperimentTests(unittest.TestCase):
         self.assertTrue(path.exists())
         self.assertEqual(manifest["mathematics"]["bounds"], {"n":[0,20]})
         self.assertEqual(manifest["execution_artifacts"], ["run.py"])
+
+    def test_runner_does_not_inherit_the_contract_author(self):
+        contract = json.loads(self.contract.read_text())
+        contract.update(model_id=None, model_family="GPT-6", model_host="Codex")
+        self.contract.write_text(json.dumps(contract))
+        manifest, path = execute(self.args())
+        self.assertEqual(json.loads(path.read_text()), manifest)
+        self.assertTrue({"model_id", "model_family", "model_host"}.isdisjoint(manifest))
 
     def test_failed_assertion_is_recorded_failure(self):
         self.code.write_text("assert False, 'mathematical benchmark failed'\n")

@@ -122,6 +122,8 @@ class ResearchStateTests(unittest.TestCase):
 
     def test_deferred_dry_run_and_ingest_pin_staged_content(self):
         packet = self.deferred_setup()
+        packet["artifacts"][1]["content"] = "# Proof\n\n**Model ID:** GPT-6 (exact ID unavailable)\n\nArgument.\n"
+        packet["artifacts"][2]["content"] = "# Review\n\n**Model ID:** Codex (model unspecified)\n\nChecked.\n"
         before = (self.root / "research/index.md").read_bytes()
         preview = self.ledger.ingest(packet, dry_run=True)
         self.assertEqual(len(self.ledger.read()["events"]), 1)
@@ -131,6 +133,10 @@ class ResearchStateTests(unittest.TestCase):
         self.assertEqual(preview[0]["payload"]["artifacts"][0]["sha256"],
                          hashlib.sha256(packet["artifacts"][1]["content"].encode()).hexdigest())
         events = self.ledger.ingest(packet)
+        for artifact in packet["artifacts"]:
+            self.assertEqual((self.root / artifact["path"]).read_text(), artifact["content"])
+        for field in ("model_id", "model_family", "model_host", "**Model ID:**"):
+            self.assertNotIn(field, json.dumps(events))
         self.assertEqual(len(self.ledger.read()["events"]), 3)
         self.assertEqual(events[1]["payload"]["evidence"], events[0]["event_id"])
         self.assertEqual(file_hash(self.root / "proofs/new.md"),

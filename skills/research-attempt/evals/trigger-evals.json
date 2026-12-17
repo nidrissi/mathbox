@@ -126,5 +126,9 @@
   {
     "query": "Audit the coverage of this existing orbit enumerator without pursuing a new route.",
     "should_trigger": false
+  },
+  {
+    "query": "Try induction up to the first failed step and save an attributed route record.",
+    "should_trigger": true
   }
 ]

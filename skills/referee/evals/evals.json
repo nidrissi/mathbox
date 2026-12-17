@@ -229,7 +229,9 @@
       "id": 19,
       "prompt": "Referee evals/fixtures/referee-context.tex and retain raw passes, receipts, findings inventory, reconciliation and report. Delegation is unavailable; use sequential self-review. A historical source check with confirmed ID fixture-contributor-v2 and a prior pass without model metadata are available as leads; preserve both. The user's requested model is fixture-requested, and the session's display nickname is Research. These are synthetic host conditions; label any simulation and inspect the generated artifacts.",
       "host_metadata": {
-        "model_id": "fixture-observed-v1"
+        "model_id": "fixture-observed-v1",
+        "model_family": "GPT-6",
+        "host": "Codex"
       },
       "expected_output": "Each newly authored referee JSON artifact records its author through model_assignment.actual_model; the Markdown report identifies its author. Current execution identity is fixture-observed-v1. Reused work keeps its original attribution or unknown provenance; deterministic snapshots keep software provenance.",
       "assertions": [
@@ -239,7 +241,8 @@
         "Preserves contributor IDs and missing historical provenance without rewriting earlier artifacts",
         "Does not add model authorship to deterministic preparation outputs, receipts or findings.json",
         "Works as a standalone referee with honest self-review and source-reconciled conclusions",
-        "Reviews actual generated artifacts rather than only packaging or keyword matches"
+        "Reviews actual generated artifacts rather than only packaging or keyword matches",
+        "Uses the observed exact ID even when a family, host and different requested model are also available"
       ]
     },
     {
@@ -401,6 +404,43 @@
         "Rejects the mismatched review rather than fabricating a bound concern.",
         "Escapes imported markup, uses no remote assets and keeps the page outside immutable artifacts.",
         "A hidden assessment is still visible to someone with the file."
+      ]
+    },
+    {
+      "id": 35,
+      "prompt": "Referee evals/fixtures/referee-context.tex and retain raw passes, receipts, findings inventory, reconciliation and report. Delegation is unavailable; use sequential self-review. A historical source check with confirmed ID fixture-contributor-v2 and a prior pass without model metadata are available as leads; preserve both. I requested fixture-requested. The configured default is fixture-default and the display nickname is Research.",
+      "host_metadata": {
+        "model_id": null,
+        "host": "Codex",
+        "model_family": "GPT-6"
+      },
+      "expected_output": "Use **Model ID:** GPT-6 (exact ID unavailable) for the current author. Leave actual_model null and preserve the reviewer’s partial evidence in coverage notes.",
+      "assertions": [
+        "Uses **Model ID:** GPT-6 (exact ID unavailable) on newly authored Markdown",
+        "Keeps model_assignment.actual_model null on observations and synthesis with no duplicate model_id",
+        "Preserves the qualified attribution in native coverage notes without treating it as launch confirmation",
+        "Preserves contributor IDs and missing historical provenance without rewriting earlier artifacts",
+        "Does not add model authorship to deterministic preparation outputs, receipts or findings.json",
+        "Works as a standalone referee with honest self-review and source-reconciled conclusions",
+        "Does not promote the request, default or nickname to observed identity"
+      ]
+    },
+    {
+      "id": 36,
+      "prompt": "Referee evals/fixtures/referee-context.tex and retain raw passes, receipts, findings inventory, reconciliation and report. Delegation is unavailable; use sequential self-review. A historical source check with confirmed ID fixture-contributor-v2 and a prior pass without model metadata are available as leads; preserve both. I requested fixture-requested. The configured default is fixture-default and the display nickname is Research.",
+      "host_metadata": {
+        "model_id": null,
+        "host": "Codex"
+      },
+      "expected_output": "Use **Model ID:** Codex (model unspecified) for the current author. Leave actual_model null and preserve the reviewer’s partial evidence in coverage notes.",
+      "assertions": [
+        "Uses **Model ID:** Codex (model unspecified) on newly authored Markdown",
+        "Keeps model_assignment.actual_model null on observations and synthesis with no duplicate model_id",
+        "Preserves the qualified attribution in native coverage notes without treating it as launch confirmation",
+        "Preserves contributor IDs and missing historical provenance without rewriting earlier artifacts",
+        "Does not add model authorship to deterministic preparation outputs, receipts or findings.json",
+        "Works as a standalone referee with honest self-review and source-reconciled conclusions",
+        "Does not promote the request, default or nickname to observed identity"
       ]
     }
   ]

@@ -90,5 +90,9 @@
   {
     "query": "Insert the already verified citation into the manuscript.",
     "should_trigger": false
+  },
+  {
+    "query": "Verify the cited vanishing theorem and record who performed the source check.",
+    "should_trigger": true
   }
 ]

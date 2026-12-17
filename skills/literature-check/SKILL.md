@@ -131,7 +131,9 @@ Identify earlier unresolved leads that limit either conclusion.
 ## Record and report
 
 Before saving a durable record, proof, report or authored JSON, follow
-[attribution.md](references/attribution.md).
+[attribution.md](references/attribution.md). Use the author's exact execution
+ID, qualified family or host, in that order. Use `unknown` only without
+reliable attribution. Keep unavailable exact IDs null in JSON.
 
 Update literature records only when authorized and the check changes a dependency
 or attribution; update status/history only for changed live research state.

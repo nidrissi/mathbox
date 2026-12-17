@@ -102,5 +102,9 @@
   {
     "query": "Give a read-only review of the past failures and suggest one next move.",
     "should_trigger": false
+  },
+  {
+    "query": "Close out phase 2 of the splitting program and credit the agents who contributed proofs.",
+    "should_trigger": true
   }
 ]

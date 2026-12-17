@@ -230,17 +230,29 @@ authorization. See the [routing evaluation protocol](evals/README.md#routing-pro
 
 ### Model attribution
 
-New immutable model-authored artifacts (route records, proofs, source checks,
-audit and referee reports, closeouts and authored JSON) carry
-`**Model ID:** <exact ID>` in Markdown or `"model_id": "<exact ID>"` in JSON
-(`unknown` / `null` if unavailable). The ID comes from execution metadata the
-host exposes to the authoring agent, never from a requested model, display
-nickname or presumed default. Live files such as status dashboards, registries
-and history indexes carry none. Delegated and reused work keeps its own
-attribution; a synthesis records its author. Referee JSON uses
-`model_assignment.actual_model`. Preserve historical attributions. Deterministic
-helper output and ledger events carry no model authorship. Each skill carries the identical rule in
-`references/attribution.md`.
+New immutable records, proofs, source checks, audit and referee reports,
+closeouts and saved handoffs use the best evidence available to their
+author. Read the following examples in priority order.
+
+| Evidence for this run | Markdown byline | JSON `model_id` |
+| --- | --- | --- |
+| Exact execution model ID | `**Model ID:** example-v1` | `"example-v1"` |
+| Host-supplied family or designation | `**Model ID:** GPT-6 (exact ID unavailable)` | `null` |
+| Host alone | `**Model ID:** Codex (model unspecified)` | `null` |
+| No reliable attribution | `**Model ID:** unknown` | `null` |
+
+A system description from the host identifying Codex as based on GPT-6
+supports the second row. Requests, configuration defaults, display nicknames
+and unsupported self-identification cannot establish execution identity.
+Open authored JSON can record `model_family` and `model_host` separately.
+Referee JSON reserves `model_assignment.actual_model` for exact IDs.
+Native passes can retain partial evidence in coverage notes. Math Scout
+uses provider response metadata.
+
+Delegated and reused work keeps its own attribution. A synthesis credits
+its author. Leave historical and imported material, live files, deterministic
+helper outputs and ledger events unchanged. Each skill bundles the same
+[attribution rules](skills/proof-audit/references/attribution.md).
 
 ### Example prompts
 

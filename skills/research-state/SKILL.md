@@ -181,7 +181,9 @@ completion does not close a route or promote a claim.
 ## Report and persist
 
 Before saving a durable record, proof, report or authored JSON, follow
-[attribution.md](references/attribution.md).
+[attribution.md](references/attribution.md). Use the author's exact execution
+ID, qualified family or host, in that order. Use `unknown` only without
+reliable attribution. Keep unavailable exact IDs null in JSON.
 
 Commit events with their artifacts only under project Git authorization.
 Respect source-cache retention policy and keep one designated live view.

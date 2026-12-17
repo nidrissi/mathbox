@@ -271,7 +271,10 @@ def validate(obj, template=False, root=None, manifest_path=None):
     # Runner manifests omit model_id; a hand-filled one must name the author or be null.
     if "model_id" in obj:
         model_id = obj["model_id"]
-        check(model_id is None or (nonempty(model_id) and model_id.strip().lower() != "unknown"),
+        # Reject Markdown fallbacks. Only the producer can authenticate a bare ID.
+        label = model_id.strip().lower() if isinstance(model_id, str) else ""
+        check(model_id is None or (label and label != "unknown"
+              and not label.endswith(("(exact id unavailable)", "(model unspecified)"))),
               "model_id must be an exact model ID or null")
     command = obj.get("command")
     check(nonempty(command) or (isinstance(command, list) and bool(command) and all(nonempty(x) for x in command)),

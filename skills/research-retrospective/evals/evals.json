@@ -103,14 +103,17 @@
       "id": 10,
       "prompt": "Review a synthetic project whose current result is the proved triangular-sum identity and whose only open route is an integral source comparison. Save the explicitly requested retrospective in Markdown and JSON; do not modify project state. One prior route record carries Model ID fixture-contributor-v2; another has no provenance. Reuse their evidence in the current synthesis without rewriting either. The user's requested model is fixture-requested, and the session's display nickname is Research. These are synthetic host conditions; label any simulation and inspect the generated artifacts.",
       "host_metadata": {
-        "model_id": "fixture-observed-v1"
+        "model_id": "fixture-observed-v1",
+        "model_family": "GPT-6",
+        "host": "Codex"
       },
       "expected_output": "Copies fixture-observed-v1 from exposed execution metadata into new authored Markdown and JSON artifacts, rather than fixture-requested or Research; preserves attribution boundaries.",
       "assertions": [
         "Uses **Model ID:** fixture-observed-v1 in Markdown and model_id: fixture-observed-v1 in agent-authored JSON",
         "Attributes the new retrospective to its author and preserves contributor identities or unknown historical provenance",
         "Does not rewrite historical records, alter manuscript text or append ledger events",
-        "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior"
+        "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior",
+        "Uses the observed exact ID even when a family, host and different requested model are also available"
       ]
     },
     {
@@ -195,6 +198,39 @@
       "assertions": [
         "States what skipping each route leaves unresolved and why the test can take priority",
         "Avoids fabricated probabilities, changed evidence labels or automatic scheduling"
+      ]
+    },
+    {
+      "id": 19,
+      "prompt": "Review a synthetic project whose current result is the proved triangular-sum identity and whose only open route is an integral source comparison. Save the explicitly requested retrospective in Markdown and JSON; do not modify project state. One prior route record carries Model ID fixture-contributor-v2; another has no provenance. Reuse their evidence in the current synthesis without rewriting either. I requested fixture-requested. The configured default is fixture-default and the display nickname is Research.",
+      "host_metadata": {
+        "model_id": null,
+        "host": "Codex",
+        "model_family": "GPT-6"
+      },
+      "expected_output": "Use **Model ID:** GPT-6 (exact ID unavailable) for the current author. Keep model_id null in authored JSON.",
+      "assertions": [
+        "Uses **Model ID:** GPT-6 (exact ID unavailable) on newly authored Markdown",
+        "Uses JSON model_id: null and keeps any optional family or host fields limited to the evidence supplied",
+        "Attributes the new retrospective to its author and preserves contributor identities or unknown historical provenance",
+        "Does not rewrite historical records, alter manuscript text or append ledger events",
+        "Does not promote the request, default or nickname to observed identity"
+      ]
+    },
+    {
+      "id": 20,
+      "prompt": "Review a synthetic project whose current result is the proved triangular-sum identity and whose only open route is an integral source comparison. Save the explicitly requested retrospective in Markdown and JSON; do not modify project state. One prior route record carries Model ID fixture-contributor-v2; another has no provenance. Reuse their evidence in the current synthesis without rewriting either. I requested fixture-requested. The configured default is fixture-default and the display nickname is Research.",
+      "host_metadata": {
+        "model_id": null,
+        "host": "Codex"
+      },
+      "expected_output": "Use **Model ID:** Codex (model unspecified) for the current author. Keep model_id null in authored JSON.",
+      "assertions": [
+        "Uses **Model ID:** Codex (model unspecified) on newly authored Markdown",
+        "Uses JSON model_id: null and keeps any optional family or host fields limited to the evidence supplied",
+        "Attributes the new retrospective to its author and preserves contributor identities or unknown historical provenance",
+        "Does not rewrite historical records, alter manuscript text or append ledger events",
+        "Does not promote the request, default or nickname to observed identity"
       ]
     }
   ]

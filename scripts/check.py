@@ -156,8 +156,10 @@ def behavior_contract(behavior, skill):
             raise ValueError(f"invalid fixture_setup in eval {key}")
         if "host_metadata" in case:
             metadata = case["host_metadata"]
-            if (not isinstance(metadata, dict) or set(metadata) != {"model_id"}
-                    or metadata["model_id"] is not None and not nonblank(metadata["model_id"])):
+            if (not isinstance(metadata, dict)
+                    or not {"model_id"} <= metadata.keys() <= {"model_id", "model_family", "host"}
+                    or any(not nonblank(value) for key, value in metadata.items()
+                           if key != "model_id" or value is not None)):
                 raise ValueError(f"invalid host_metadata in eval {key}")
 
 

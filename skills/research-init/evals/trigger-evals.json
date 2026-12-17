@@ -94,5 +94,9 @@
   {
     "query": "Compute this suspension sign for a single proof.",
     "should_trigger": false
+  },
+  {
+    "query": "Migrate this flat research log into program indexes and preserve the original model credits.",
+    "should_trigger": true
   }
 ]

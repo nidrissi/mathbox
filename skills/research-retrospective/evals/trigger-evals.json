@@ -70,5 +70,9 @@
   {
     "query": "Restart the investigation, try the options and keep going.",
     "should_trigger": false
+  },
+  {
+    "query": "Review progress across the project and save an attributed handoff recommending the next three routes.",
+    "should_trigger": true
   }
 ]

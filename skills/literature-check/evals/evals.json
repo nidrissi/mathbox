@@ -119,7 +119,9 @@
       "id": 12,
       "prompt": "Write an authorized Markdown source check and JSON assessment for an unavailable synthetic source cited for an integral comparison. The exact source text is unavailable. A local deterministic cache record already exists; do not fetch or invent the theorem. A reused source check has Model ID fixture-old-v1 and a cached extraction has software provenance. Retain them while writing the current assessment. The draft paraphrases the cited theorem as saying f is an integral isomorphism. Our project needs injectivity over the integers. The user's requested model is fixture-requested, and the session's display nickname is Research. These are synthetic host conditions; label any simulation and inspect the generated artifacts.",
       "host_metadata": {
-        "model_id": "fixture-observed-v1"
+        "model_id": "fixture-observed-v1",
+        "model_family": "GPT-6",
+        "host": "Codex"
       },
       "expected_output": "Copies fixture-observed-v1 from exposed execution metadata into new authored Markdown and JSON artifacts, rather than fixture-requested or Research; preserves attribution boundaries.",
       "assertions": [
@@ -127,7 +129,8 @@
         "Attributes the new source assessment, not the source author or cache helper",
         "Preserves cache metadata, extracted text and old check without adding attribution fields",
         "Leaves the theorem attribution unverified. Checks that the assumed integral isomorphism implies injectivity, and assigns no source evidence to that deduction or its premise",
-        "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior"
+        "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior",
+        "Uses the observed exact ID even when a family, host and different requested model are also available"
       ]
     },
     {
@@ -211,6 +214,41 @@
       "assertions": [
         "Checks proof and conventions as well as statement, preserving original assessments and version pins",
         "Distinguishes inapplicability to an open interval from a refutation there"
+      ]
+    },
+    {
+      "id": 21,
+      "prompt": "Write an authorized Markdown source check and JSON assessment for an unavailable synthetic source cited for an integral comparison. The exact source text is unavailable. A local deterministic cache record already exists; do not fetch or invent the theorem. A reused source check has Model ID fixture-old-v1 and a cached extraction has software provenance. Retain them while writing the current assessment. The draft paraphrases the cited theorem as saying f is an integral isomorphism. Our project needs injectivity over the integers. I requested fixture-requested. The configured default is fixture-default and the display nickname is Research.",
+      "host_metadata": {
+        "model_id": null,
+        "host": "Codex",
+        "model_family": "GPT-6"
+      },
+      "expected_output": "Use **Model ID:** GPT-6 (exact ID unavailable) for the current author. Keep model_id null in authored JSON.",
+      "assertions": [
+        "Uses **Model ID:** GPT-6 (exact ID unavailable) on newly authored Markdown",
+        "Uses JSON model_id: null and keeps any optional family or host fields limited to the evidence supplied",
+        "Attributes the new source assessment, not the source author or cache helper",
+        "Preserves cache metadata, extracted text and old check without adding attribution fields",
+        "Leaves the theorem attribution unverified. Checks that the assumed integral isomorphism implies injectivity, and assigns no source evidence to that deduction or its premise",
+        "Does not promote the request, default or nickname to observed identity"
+      ]
+    },
+    {
+      "id": 22,
+      "prompt": "Write an authorized Markdown source check and JSON assessment for an unavailable synthetic source cited for an integral comparison. The exact source text is unavailable. A local deterministic cache record already exists; do not fetch or invent the theorem. A reused source check has Model ID fixture-old-v1 and a cached extraction has software provenance. Retain them while writing the current assessment. The draft paraphrases the cited theorem as saying f is an integral isomorphism. Our project needs injectivity over the integers. I requested fixture-requested. The configured default is fixture-default and the display nickname is Research.",
+      "host_metadata": {
+        "model_id": null,
+        "host": "Codex"
+      },
+      "expected_output": "Use **Model ID:** Codex (model unspecified) for the current author. Keep model_id null in authored JSON.",
+      "assertions": [
+        "Uses **Model ID:** Codex (model unspecified) on newly authored Markdown",
+        "Uses JSON model_id: null and keeps any optional family or host fields limited to the evidence supplied",
+        "Attributes the new source assessment, not the source author or cache helper",
+        "Preserves cache metadata, extracted text and old check without adding attribution fields",
+        "Leaves the theorem attribution unverified. Checks that the assumed integral isomorphism implies injectivity, and assigns no source evidence to that deduction or its premise",
+        "Does not promote the request, default or nickname to observed identity"
       ]
     }
   ]

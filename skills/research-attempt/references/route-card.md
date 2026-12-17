@@ -6,7 +6,7 @@ Write each durable route as a standalone Markdown file:
 # <Short title>
 
 - **Date:** <YYYY-MM-DD>
-- **Model ID:** <exact execution ID, or unknown>
+- **Model ID:** <exact ID, family (exact ID unavailable), host (model unspecified), or unknown>
 - **Kind:** <attempt, finding, counterexample, decision, correction, or project kind>
 - **Corrects:** <relative link, only for a correction>
 - **Program/route/claim IDs:** <existing IDs, or not registered>
@@ -64,8 +64,8 @@ Do not copy a detailed proof, computation manifest, or literature record into
 the route record. Link the authoritative artifact under `Artifacts and
 commands` and state only what it establishes.
 
-Fill the record's Model ID with its author's ID as in
-[attribution.md](attribution.md); the index line carries none.
+Attribute the record to its author following
+[attribution.md](attribution.md). Leave the index line unattributed.
 
 Use the existing fields for discovery. Under the target retain the original
 demand and identify any new candidate separately. In the decisive check give

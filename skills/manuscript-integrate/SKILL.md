@@ -89,7 +89,9 @@ load-bearing theorem changes.
 ## Synchronize durable state
 
 Before saving a durable record, proof, report or authored JSON, follow
-[attribution.md](references/attribution.md).
+[attribution.md](references/attribution.md). Use the author's exact execution
+ID, qualified family or host, in that order. Use `unknown` only without
+reliable attribution. Keep unavailable exact IDs null in JSON.
 
 When integration changes a claim's statement, scope or status and the project
 keeps research records, update only the durable artifacts made stale by the

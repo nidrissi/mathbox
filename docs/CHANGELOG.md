@@ -18,6 +18,12 @@ manifests have their own schema versions, independent of the plugin version.
 
 ### Changed
 
+- All eleven skills keep the host-supplied model family or designation
+  with `exact ID unavailable`, or the host alone with `model unspecified`.
+  New records use `unknown` only without reliable attribution. Exact-ID
+  fields stay null when the ID is unavailable. The computation manifest
+  validator and referee assembler reject these byline labels in exact-ID
+  fields. Math Scout continues to use provider response metadata.
 - The [comparison harness](../evals/try-mathbox.md) now uses only the
   bundled cases. Existing pilot runs still work. Trials prepared with
   `--plan` need their original offline harness

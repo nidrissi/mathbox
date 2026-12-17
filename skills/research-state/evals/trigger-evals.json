@@ -138,5 +138,9 @@
   {
     "query": "Is Lemma K logically necessary? Invent a new proof of T without it. We have no ledger.",
     "should_trigger": false
+  },
+  {
+    "query": "File this proof in our .mathbox ledger and identify the author of the separate state assessment.",
+    "should_trigger": true
   }
 ]

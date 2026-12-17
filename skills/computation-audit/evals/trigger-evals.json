@@ -90,5 +90,9 @@
   {
     "query": "Find a new general splitting criterion from this failed averaging proof, in one bounded research attempt.",
     "should_trigger": false
+  },
+  {
+    "query": "Audit the bounds of this rank computation and identify the reviewer in the reproducibility report.",
+    "should_trigger": true
   }
 ]

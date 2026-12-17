@@ -167,7 +167,9 @@ the underlying mathematics.
 ## Persist and report
 
 Before saving a durable record, proof, report or authored JSON, follow
-[attribution.md](references/attribution.md).
+[attribution.md](references/attribution.md). Use the author's exact execution
+ID, qualified family or host, in that order. Use `unknown` only without
+reliable attribution. Keep unavailable exact IDs null in JSON.
 
 Keep proofs in durable mathematical files, finite runs in computation records,
 failed mechanisms in linked route records, and current status in one live view.

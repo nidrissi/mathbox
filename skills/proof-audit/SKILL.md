@@ -149,7 +149,9 @@ supports only evidence asserting that scope.
 ## Output
 
 Before saving a durable record, proof, report or authored JSON, follow
-[attribution.md](references/attribution.md).
+[attribution.md](references/attribution.md). Use the author's exact execution
+ID, qualified family or host, in that order. Use `unknown` only without
+reliable attribution. Keep unavailable exact IDs null in JSON.
 
 For a clean, narrow question give one paragraph with the conclusion, decisive
 reason, scope and any limits. Expand the checks below for disputed steps,

@@ -110,5 +110,9 @@
   {
     "query": "Explain which recorded proof IDs survive a hypothetical withdrawal in .mathbox.",
     "should_trigger": false
+  },
+  {
+    "query": "Check the cancellation in Lemma 3 and save the proof audit with the reviewer’s model information.",
+    "should_trigger": true
   }
 ]

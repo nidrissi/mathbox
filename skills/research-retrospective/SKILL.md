@@ -146,7 +146,9 @@ minimal reconciliation set.
 ## Output
 
 Before saving a durable record, proof, report or authored JSON, follow
-[attribution.md](references/attribution.md).
+[attribution.md](references/attribution.md). Use the author's exact execution
+ID, qualified family or host, in that order. Use `unknown` only without
+reliable attribution. Keep unavailable exact IDs null in JSON.
 
 Lead with the user's decision. For a named goal give the target, changed
 result and scope, evidence and its review, remaining obstruction and next

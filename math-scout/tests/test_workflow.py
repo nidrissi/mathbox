@@ -89,6 +89,28 @@ def test_standalone_and_cli_interchange(paper, tmp_path, monkeypatch):
     assert reader.read_review(native) == reader.read_review(output)
 
 
+def test_missing_provider_model_does_not_promote_request_or_generated_byline(paper):
+    class Unconfirmed(Stub):
+        def generate(self, req):
+            result = super().generate(req)
+            if req.output_schema is Synthesis:
+                report = result.parsed.report.replace(
+                    "# Summary", "# Summary\n\n**Model ID:** GPT-6 (exact ID unavailable)"
+                )
+                parsed = result.parsed.model_copy(update={"report": report})
+                result = replace(result, parsed=parsed, text=parsed.model_dump_json())
+            return replace(result, response_metadata={})
+
+    result = run_pipeline(Unconfirmed(), paper, assume_yes=True)
+    assert result.report_path and not result.failures
+    _, findings, rec, report = reader.read_review(result.output_dir)
+    for record in [*findings["coverage"], rec]:
+        assert record["model_assignment"]["requested_model"]
+        assert record["model_assignment"]["actual_model"] is None
+    assert "**Model ID:** unknown" in report
+    assert "GPT-6" not in report
+
+
 def test_interruption_failed_synthesis_and_retry(paper):
     provider = Stub(interrupt_at=2)
     with pytest.raises(KeyboardInterrupt):

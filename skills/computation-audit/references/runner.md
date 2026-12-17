@@ -33,9 +33,10 @@ does not configure the child program's RNG.
 
 For an agent-authored contract or hand-filled manifest, set `model_id` as in
 [attribution.md](attribution.md). The manifest asset's empty `model_id` fails
-full validation until it is replaced by the exact ID or `null`. The runner does
-not collect or propagate model identity; do not patch its manifests, results or
-logs to add one.
+full validation until it is replaced by the exact ID or `null`. Keep family
+and host details separate, for example in the accompanying assessment.
+The runner does not collect or propagate model identity. Leave its manifests,
+results and logs unchanged.
 
 `mathematics.inputs` describes mathematical inputs and may include objects or
 families that are not files. The optional top-level `execution_artifacts` is a

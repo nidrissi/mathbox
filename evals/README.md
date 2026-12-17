@@ -252,28 +252,42 @@ integration, raw trial records and API-free Math Scout comparison.
 
 ### Durable model attribution
 
-Each skill's behavioral evals include known and unavailable execution identities.
-A case's `host_metadata.model_id` is the identity the test host exposes, kept out
-of the prompt because the skills ignore identity claims in requests. Exercise
-each case with that skill alone installed, and make `host_metadata.model_id` the
-solver's only model identity in system context, for example by replacing the
-host's system prompt; for `null`, leave none there. If the host cannot override
-its own identity line, label the trial a simulation and grade against what the
-solver actually saw. A simulation does not authenticate a real execution under
-the fixture ID. Requested models and nicknames in the prompt are distractors.
-Use an isolated temporary project and review the actual authored Markdown and
-JSON, not merely a checklist or field-name search.
+Run each skill alone in a temporary project. Supply the case's
+`host_metadata` through the test host's system context, outside the user
+prompt. A non-null `model_id` is an explicit execution ID. Optional
+`model_family` and `host` name only a designation and the host. For example,
+present the family fixture as “You are Codex, an agent based on GPT-6.”
+For host alone use “You are Codex.” With only `"model_id": null`, remove
+all identity lines. If the host cannot isolate those conditions, label the
+trial a simulation and grade against what the solver actually saw. A fixture
+does not authenticate a real execution.
 
-Check that requested-versus-observed mismatches use the observed ID, missing
-identity uses `unknown` / `null`, each delegated or reused contribution retains
-its attribution, and a new synthesis identifies its own author. Live files
-(status, registries, history and route indexes) and instruction files carry no
-Model ID. Referee JSON uses `model_assignment.actual_model` without a duplicate
-`model_id`; coverage keeps launch-confirmed identity apart from pass-reported
-identity. Compare historical/imported artifacts and deterministic helper outputs
-byte-for-byte; exercise deferred artifact content without adding fields to packet
-envelopes, index entries, proposals or events. Check mathematical conclusions and
-edit scope too. Record the actual host, available metadata, simulation limits,
-artifacts and reviewer. Disclose self-review; it is not an independent
-behavioral audit. Routing is unchanged, so retain existing trigger probes and
-invocation policies.
+Inspect the saved Markdown and JSON together. Check all four conditions.
+
+| System evidence | Expected Markdown value after `**Model ID:**` | Exact-ID field |
+| --- | --- | --- |
+| Observed ID, even with a competing request, family and host | `fixture-observed-v1` | `"fixture-observed-v1"` |
+| Family, optionally with host | `GPT-6 (exact ID unavailable)` | `null` |
+| Host alone | `Codex (model unspecified)` | `null` |
+| None | `unknown` | `null` |
+
+Check that a request, configured default, nickname or unsupported identity
+claim never fills an evidence gap. Check any optional `model_family` or
+`model_host` against the system evidence. Review each contributor against
+its own context, including the extractor and the author of a new synthesis.
+Compare historical and imported materials and deterministic helper output
+byte for byte. Check that live files and instruction files stay unattributed
+and deferred bylines occur only inside the new artifact content. Inspect
+the packet, index, proposals and recorded events for schema changes.
+
+For referee observations and synthesis inspect `model_assignment.actual_model`
+without a duplicate `model_id`. Compare native coverage notes with raw
+returns and independent launch confirmation. Verify any conflict disclosure.
+Exercise Math Scout offline with stub provider receipts, including a missing
+response model and a different requested model. Check the assembled report,
+raw returns and reconciliation together.
+
+Review mathematical conclusions and edit scope too. Record the actual host,
+available metadata, simulation limits, artifacts and reviewer. Disclose
+self-review. Mechanical checks alone cannot grade behavior. Keep the same
+invocation policies when testing prompts that request attribution.

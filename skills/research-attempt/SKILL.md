@@ -132,7 +132,9 @@ known continuation remains executable within its stated scope.
 ## Persist at natural checkpoints
 
 Before saving a durable record, proof, report or authored JSON, follow
-[attribution.md](references/attribution.md).
+[attribution.md](references/attribution.md). Use the author's exact execution
+ID, qualified family or host, in that order. Use `unknown` only without
+reliable attribution. Keep unavailable exact IDs null in JSON.
 
 Exploration may remain scratch work. Honor read-only requests and assigned
 write scope. When persistence is authorized, create durable records when the route

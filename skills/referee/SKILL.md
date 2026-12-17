@@ -159,7 +159,9 @@ leave anything not settled conditional.
 ## Reconcile and report
 
 Before saving a durable record, proof, report or authored JSON, follow
-[attribution.md](references/attribution.md).
+[attribution.md](references/attribution.md). Use the author's exact execution
+ID, qualified family or host, in that order. Use `unknown` only without
+reliable attribution. Keep unavailable exact IDs null in JSON.
 
 For prepared runs, follow [assembly.md](references/assembly.md) to assemble
 the observations, prior leads and any justified reuse decisions. Inspect

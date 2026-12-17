@@ -115,7 +115,9 @@ audit implementation or reach a new regime.
 ## Persist and report
 
 Before saving a durable record, proof, report or authored JSON, follow
-[attribution.md](references/attribution.md).
+[attribution.md](references/attribution.md). Use the author's exact execution
+ID, qualified family or host, in that order. Use `unknown` only without
+reliable attribution. Keep unavailable exact IDs null in JSON.
 
 When authorized, store reusable scripts in the designated computation area and
 update status only for material changes. Keep justified raw outputs or hashes

@@ -112,8 +112,10 @@ Claim `self_contained` only if all checks and local conclusions depend entirely
 on the stated unit and supplied indexed context.
 
 In native returns copy the requested fields from the briefing. Follow
-[attribution.md](attribution.md) for actual settings. Use `null` for unknown
-settings. Use the assigned ID prefix for each issue. Empty `issues` is valid.
+[attribution.md](attribution.md) for actual settings. Keep `actual_model`
+null without an exact execution ID and record any qualified family or
+host in native coverage notes. Leave unobserved reasoning null.
+Use the assigned ID prefix for each issue. Empty `issues` is valid.
 An example issue follows.
 
 ```json
