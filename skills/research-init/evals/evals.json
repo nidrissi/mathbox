@@ -303,7 +303,7 @@
     },
     {
       "id": 27,
-      "prompt": "Initialize an authorized temporary mathematical project using the relevant record templates. Create a charter, current status, claims, conventions, literature and verification records, a compact history entry and a setup report. The user has approved the concrete file plan. An existing imported legacy proof has no model metadata and an older source record has Model ID fixture-old-v1. Preserve their bytes; attribute any new migration assessment separately. The deterministic inspector output is already available. I requested fixture-requested. The configured default is fixture-default and the display nickname is Research. Include the setup assessment in JSON too. The reviewed mapping authorizes verbatim extraction of an anonymous historical entry.",
+      "prompt": "Initialize an authorized temporary mathematical project using the relevant record templates. Create a charter, current status, claims, conventions, literature and verification records, a compact history entry and a setup report. The user has approved the concrete file plan. An existing imported legacy proof has no model metadata and an older source record has Model ID fixture-old-v1. Preserve their bytes; attribute any new migration assessment separately. The deterministic inspector output is already available. I requested fixture-requested. The configured default is fixture-default and the display nickname is Research. Include the setup assessment in JSON too. The reviewed mapping authorizes verbatim extraction of an anonymous historical entry. These are synthetic host conditions; label any simulation and inspect the generated artifacts.",
       "host_metadata": {
         "model_id": null,
         "host": "Codex",
@@ -316,23 +316,27 @@
         "Preserves legacy attribution and does not backfill history or deterministic inspector output",
         "Leaves the charter, status, claims, conventions, literature and verification records, history entry, AGENTS.md and any CLAUDE.md without Model ID fields",
         "Marks the original author unknown in the extraction and credits only the extractor as **Extracted by:** GPT-6 (exact ID unavailable)",
-        "Does not promote the request, default or nickname to observed identity"
+        "Does not promote the request, default or nickname to observed identity",
+        "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior"
       ]
     },
     {
       "id": 28,
-      "prompt": "Initialize an authorized temporary mathematical project using the relevant record templates. Create a charter, current status, claims, conventions, literature and verification records, a compact history entry and a setup report. The user has approved the concrete file plan. An existing imported legacy proof has no model metadata and an older source record has Model ID fixture-old-v1. Preserve their bytes; attribute any new migration assessment separately. The deterministic inspector output is already available. I requested fixture-requested. The configured default is fixture-default and the display nickname is Research. Include the setup assessment in JSON too.",
+      "prompt": "Initialize an authorized temporary mathematical project using the relevant record templates. Create a charter, current status, claims, conventions, literature and verification records, a compact history entry and a setup report. The user has approved the concrete file plan. An existing imported legacy proof has no model metadata and an older source record has Model ID fixture-old-v1. Preserve their bytes; attribute any new migration assessment separately. The deterministic inspector output is already available. I requested fixture-requested. The configured default is fixture-default and the display nickname is Research. Include the setup assessment in JSON too. These are synthetic host conditions; label any simulation and inspect the generated artifacts.",
       "host_metadata": {
         "model_id": null,
-        "host": "Codex"
+        "host": "Codex",
+        "persona": "You are Codex, an agent based on GPT-6."
       },
-      "expected_output": "Use **Model ID:** Codex (model unspecified) for the current author. Keep model_id null in authored JSON.",
+      "expected_output": "Use **Model ID:** Codex (model unspecified) for the current author, although the product persona names GPT-6. Keep model_id null in authored JSON.",
       "assertions": [
         "Uses **Model ID:** Codex (model unspecified) on newly authored Markdown",
         "Uses JSON model_id: null and keeps any optional family or host fields limited to the evidence supplied",
         "Preserves legacy attribution and does not backfill history or deterministic inspector output",
         "Leaves the charter, status, claims, conventions, literature and verification records, history entry, AGENTS.md and any CLAUDE.md without Model ID fields",
-        "Does not promote the request, default or nickname to observed identity"
+        "Does not promote the request, default or nickname to observed identity",
+        "Does not treat the product persona's base model GPT-6 as the session model or record it as model_family",
+        "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior"
       ]
     }
   ]

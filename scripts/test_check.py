@@ -158,7 +158,9 @@ class PackageContractTests(unittest.TestCase):
                 "assertions": ["Checks the omitted endpoint"]}
         for metadata in ({"host": "Codex"}, {"model_id": None, "host": None},
                          {"model_id": None, "model_family": " "}, {"model_id": False},
-                         {"model_id": "id", "requested_model": "different"}):
+                         {"model_id": "id", "requested_model": "different"},
+                         {"model_id": None, "persona": "You are Codex."},
+                         {"model_id": None, "host": "Codex", "persona": " "}):
             with self.subTest(metadata=metadata), self.assertRaisesRegex(ValueError, "host_metadata"):
                 behavior_contract({"skill_name": "sample", "evals": [dict(case, host_metadata=metadata)]},
                                   "sample")
@@ -170,7 +172,8 @@ class PackageContractTests(unittest.TestCase):
             inputs = [c["host_metadata"] for c in cases if "host_metadata" in c]
             with self.subTest(skill=path.parents[1].name):
                 self.assertIn({"model_id": None}, inputs)
-                self.assertIn({"model_id": None, "host": "Codex"}, inputs)
+                self.assertIn({"model_id": None, "host": "Codex",
+                               "persona": "You are Codex, an agent based on GPT-6."}, inputs)
                 self.assertIn({"model_id": None, "host": "Codex", "model_family": "GPT-6"}, inputs)
                 self.assertIn({"model_id": "fixture-observed-v1", "host": "Codex",
                                "model_family": "GPT-6"}, inputs)

@@ -63,24 +63,22 @@ def save(path, value):
         staged.unlink(missing_ok=True)
 
 
-def check_new_assignment(record):
+def check_new_assignment(record, hint=""):
     """Keep Markdown fallback labels out of fresh assignments without regrading old runs."""
     reader.check_assignment(record)
     model = record["model_assignment"]["actual_model"]
-    if model is not None:
-        label = model.strip().lower()
-        require(label and label != "unknown"
-                and not label.endswith(("(exact id unavailable)", "(model unspecified)")),
-                "actual_model must be an exact model ID or null")
+    require(model is None or reader.exact_model_id(model) is not None,
+            "actual_model must be an exact model ID or null" + hint)
 
 
 def write_pass(run, raw, *, coverage=None, failure_category=None):
     """Save a fresh runner return or seal an existing native file byte-for-byte."""
     run = writable_run(run)
     row = reader.observation_coverage(raw, coverage, failure_category)
-    check_new_assignment(raw)
-    if coverage is not None:
-        check_new_assignment(row)
+    # The sealed pass stays as returned. A launch-evidence row replaces a mislabelled
+    # pass-reported model, and observation_coverage requires a note disclosing the change.
+    check_new_assignment(row, "" if coverage is not None else
+                         f". Keep the pass and correct it with --coverage: {row['pass_id']}")
     pid = row["pass_id"]
     require(isinstance(pid, str) and reader.SAFE_ID.fullmatch(pid), "Invalid pass ID")
     manifest = reader.read_json(run / "manifest.json")

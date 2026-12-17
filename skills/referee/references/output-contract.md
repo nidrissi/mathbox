@@ -29,7 +29,7 @@ work performed.
     "context": ["context.json", "sections/001-setup.tex"],
     "executor": "coordinator", "method": "self-review",
     "blind": true, "status": "complete",
-    "notes": ["Reviewer reported GPT-6 (exact ID unavailable) from the host system description."]
+    "notes": ["Reviewer reported GPT-6 (exact ID unavailable) from the host's session model line."]
   },
   "checks": ["Substituted n = 0 in the stated identity and evaluated both sides."],
   "unchecked_scopes": [],

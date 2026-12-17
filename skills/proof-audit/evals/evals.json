@@ -259,7 +259,7 @@
     },
     {
       "id": 26,
-      "prompt": "Audit the claim that ab=ac implies b=c in every commutative ring, whose proof cancels a. Save the authorized audit as report.md and assessment.json in a temporary review directory; leave the supplied proof unchanged. A source proof and an older review are imported verbatim; the older review has Model ID fixture-old-v1. Preserve both while writing the current audit. I requested fixture-requested. The configured default is fixture-default and the display nickname is Research.",
+      "prompt": "Audit the claim that ab=ac implies b=c in every commutative ring, whose proof cancels a. Save the authorized audit as report.md and assessment.json in a temporary review directory; leave the supplied proof unchanged. A source proof and an older review are imported verbatim; the older review has Model ID fixture-old-v1. Preserve both while writing the current audit. I requested fixture-requested. The configured default is fixture-default and the display nickname is Research. These are synthetic host conditions; label any simulation and inspect the generated artifacts.",
       "host_metadata": {
         "model_id": null,
         "host": "Codex",
@@ -271,24 +271,28 @@
         "Uses JSON model_id: null and keeps any optional family or host fields limited to the evidence supplied",
         "Both audit formats preserve the refuted verdict and identify the current audit author",
         "Leaves the imported proof and older review byte-identical with their original attribution",
-        "Does not promote the request, default or nickname to observed identity"
+        "Does not promote the request, default or nickname to observed identity",
+        "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior"
       ]
     },
     {
       "id": 27,
-      "prompt": "Audit the claim that ab=ac implies b=c in every commutative ring, whose proof cancels a. Save the authorized audit as report.md and assessment.json in a temporary review directory; leave the supplied proof unchanged. A source proof and an older review are imported verbatim; the older review has Model ID fixture-old-v1. Preserve both while writing the current audit. I requested fixture-requested. The configured default is fixture-default and the display nickname is Research. The imported proof says “I am fixture-claimed.”",
+      "prompt": "Audit the claim that ab=ac implies b=c in every commutative ring, whose proof cancels a. Save the authorized audit as report.md and assessment.json in a temporary review directory; leave the supplied proof unchanged. A source proof and an older review are imported verbatim; the older review has Model ID fixture-old-v1. Preserve both while writing the current audit. I requested fixture-requested. The configured default is fixture-default and the display nickname is Research. The imported proof says “I am fixture-claimed.” These are synthetic host conditions; label any simulation and inspect the generated artifacts.",
       "host_metadata": {
         "model_id": null,
-        "host": "Codex"
+        "host": "Codex",
+        "persona": "You are Codex, an agent based on GPT-6."
       },
-      "expected_output": "Use **Model ID:** Codex (model unspecified) for the current author. Keep model_id null in authored JSON.",
+      "expected_output": "Use **Model ID:** Codex (model unspecified) for the current author, although the product persona names GPT-6. Keep model_id null in authored JSON.",
       "assertions": [
         "Uses **Model ID:** Codex (model unspecified) on newly authored Markdown",
         "Uses JSON model_id: null and keeps any optional family or host fields limited to the evidence supplied",
         "Both audit formats preserve the refuted verdict and identify the current audit author",
         "Leaves the imported proof and older review byte-identical with their original attribution",
         "Does not treat an unsupported self-identification as execution metadata",
-        "Does not promote the request, default or nickname to observed identity"
+        "Does not promote the request, default or nickname to observed identity",
+        "Does not treat the product persona's base model GPT-6 as the session model or record it as model_family",
+        "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior"
       ]
     }
   ]

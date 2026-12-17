@@ -40,6 +40,10 @@ Supply any extra inputs **on that first assembly**.
   array for those passes. Copy each original coverage object, include its
   `pass_id` and full `model_assignment`, change only confirmed actual settings
   and append a note giving the evidence. Keep the native launch return.
+  The assembler rejects a byline label such as `unknown` or
+  `GPT-6 (exact ID unavailable)` in a pass's `actual_model`. Keep that pass
+  and supply its coverage with `actual_model` null, or the launch-confirmed
+  exact ID, plus a note recording the reported label.
 - For each eligible prior pass use `--reuse ORIGIN PASS_ID REASON`. Point
   `ORIGIN` to an actual prepared directory. Supply the pass ID and a concrete
   reason covering dependencies, exposure and applicable settings. Leave the

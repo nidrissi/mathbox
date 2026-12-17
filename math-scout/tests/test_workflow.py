@@ -89,7 +89,8 @@ def test_standalone_and_cli_interchange(paper, tmp_path, monkeypatch):
     assert reader.read_review(native) == reader.read_review(output)
 
 
-def test_missing_provider_model_does_not_promote_request_or_generated_byline(paper):
+@pytest.mark.parametrize("metadata", [{}, {"model": ""}, {"model": "GPT-6 (exact ID unavailable)"}])
+def test_unconfirmed_provider_model_does_not_promote_request_or_generated_byline(paper, metadata):
     class Unconfirmed(Stub):
         def generate(self, req):
             result = super().generate(req)
@@ -99,7 +100,7 @@ def test_missing_provider_model_does_not_promote_request_or_generated_byline(pap
                 )
                 parsed = result.parsed.model_copy(update={"report": report})
                 result = replace(result, parsed=parsed, text=parsed.model_dump_json())
-            return replace(result, response_metadata={})
+            return replace(result, response_metadata=metadata)
 
     result = run_pipeline(Unconfirmed(), paper, assume_yes=True)
     assert result.report_path and not result.failures

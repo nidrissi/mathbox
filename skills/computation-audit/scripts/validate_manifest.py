@@ -271,10 +271,11 @@ def validate(obj, template=False, root=None, manifest_path=None):
     # Runner manifests omit model_id; a hand-filled one must name the author or be null.
     if "model_id" in obj:
         model_id = obj["model_id"]
-        # Reject Markdown fallbacks. Only the producer can authenticate a bare ID.
-        label = model_id.strip().lower() if isinstance(model_id, str) else ""
-        check(model_id is None or (label and label != "unknown"
-              and not label.endswith(("(exact id unavailable)", "(model unspecified)"))),
+        # Reject Markdown fallbacks and their variants: an exact ID has no whitespace or
+        # parentheses. A bare family name passes here; only the producer can authenticate it.
+        label = model_id.strip() if isinstance(model_id, str) else ""
+        check(model_id is None or (label and label.rstrip(".,;:!").lower() != "unknown"
+              and not any(c.isspace() or c in "()" for c in label)),
               "model_id must be an exact model ID or null")
     command = obj.get("command")
     check(nonempty(command) or (isinstance(command, list) and bool(command) and all(nonempty(x) for x in command)),

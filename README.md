@@ -237,13 +237,15 @@ author. Read the following examples in priority order.
 | Evidence for this run | Markdown byline | JSON `model_id` |
 | --- | --- | --- |
 | Exact execution model ID | `**Model ID:** example-v1` | `"example-v1"` |
-| Host-supplied family or designation | `**Model ID:** GPT-6 (exact ID unavailable)` | `null` |
+| Host-confirmed family or designation of the session model | `**Model ID:** GPT-6 (exact ID unavailable)` | `null` |
 | Host alone | `**Model ID:** Codex (model unspecified)` | `null` |
 | No reliable attribution | `**Model ID:** unknown` | `null` |
 
-A system description from the host identifying Codex as based on GPT-6
-supports the second row. Requests, configuration defaults, display nicknames
-and unsupported self-identification cannot establish execution identity.
+The second row needs a host statement naming the model running this
+session. A product persona such as “You are Codex, an agent based on GPT-6”
+can outlast a model or provider switch, so it supports only the host row.
+Requests, configuration defaults, display nicknames and unsupported
+self-identification cannot establish execution identity.
 Open authored JSON can record `model_family` and `model_host` separately.
 Referee JSON reserves `model_assignment.actual_model` for exact IDs.
 Native passes can retain partial evidence in coverage notes. Math Scout

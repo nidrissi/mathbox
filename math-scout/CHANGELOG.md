@@ -31,6 +31,13 @@ covers the CLI and review format changes in [#43](https://github.com/nidrissi/ma
   the wording of major concerns against their evidence and separate
   mathematical impact from repair effort. The review format is unchanged.
   [#44](https://github.com/nidrissi/mathbox/pull/44)
+- Reports and model assignments follow the referee skill’s updated
+  attribution rules. Scout still takes `actual_model` and the report byline
+  from provider response metadata only. A blank or label-like response model
+  is now recorded as unconfirmed, giving an `unknown` byline, instead of
+  stopping the review. Lanes that depend on the changed referee contract
+  files are reviewed again rather than reused.
+  [#45](https://github.com/nidrissi/mathbox/pull/45)
 - **Breaking change.** `--dry-run` now means offline `plan`, even with `--yes`.
   Scripts that require token counts should use `estimate --remote --yes`.
   A bare manuscript path still invokes `review`.

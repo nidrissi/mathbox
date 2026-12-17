@@ -12,9 +12,11 @@ Use the first reliable row for the producing agent's own run. Put the
 | Host identity alone | `**Model ID:** Codex (model unspecified)` | `null` |
 | No reliable identity | `**Model ID:** unknown` | `null` |
 
-Copy an exact ID only from execution metadata. A host-provided system
-description such as “You are Codex, an agent based on GPT-6” establishes
-the family and host only. Keep the qualification even if the designation
+Copy an exact ID only from execution metadata. Use the family row only
+when the host's system context names the model running this session, such
+as “Session model: GPT-6”. A product persona such as “You are Codex, an
+agent based on GPT-6” can outlast a model or provider switch, so it
+establishes the host only. Keep the qualification even if the designation
 looks like an ID. A requested model, configuration default, display nickname
 or unsupported self-identification supplies no execution evidence. Use the
 observed identity even when it differs from the request. Do not inspect
@@ -38,8 +40,8 @@ historical artifacts or imported material.
 
 Leave live dashboards, registries, charters, history and route indexes,
 and instruction files unattributed. Ordinary manuscript edits and chat
-replies need no field. Deterministic outputs (runner manifests and logs,
-inspector, cache, snapshot, ledger checks and handoffs) retain software
-provenance. Attribute the authored assessment separately. Keep ledger
-events, proposals and transport envelopes unchanged. Attribute only the
-authored artifact content they carry.
+replies need no field. Deterministic helper outputs (runner manifests and
+logs, inspector, cache and snapshot output, ledger check and handoff output)
+retain software provenance. Attribute the authored assessment separately.
+Keep ledger events, proposals and transport envelopes unchanged. Attribute
+only the authored artifact content they carry.

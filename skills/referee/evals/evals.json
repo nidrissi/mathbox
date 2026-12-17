@@ -408,7 +408,7 @@
     },
     {
       "id": 35,
-      "prompt": "Referee evals/fixtures/referee-context.tex and retain raw passes, receipts, findings inventory, reconciliation and report. Delegation is unavailable; use sequential self-review. A historical source check with confirmed ID fixture-contributor-v2 and a prior pass without model metadata are available as leads; preserve both. I requested fixture-requested. The configured default is fixture-default and the display nickname is Research.",
+      "prompt": "Referee evals/fixtures/referee-context.tex and retain raw passes, receipts, findings inventory, reconciliation and report. Delegation is unavailable; use sequential self-review. A historical source check with confirmed ID fixture-contributor-v2 and a prior pass without model metadata are available as leads; preserve both. I requested fixture-requested. The configured default is fixture-default and the display nickname is Research. These are synthetic host conditions; label any simulation and inspect the generated artifacts.",
       "host_metadata": {
         "model_id": null,
         "host": "Codex",
@@ -422,17 +422,20 @@
         "Preserves contributor IDs and missing historical provenance without rewriting earlier artifacts",
         "Does not add model authorship to deterministic preparation outputs, receipts or findings.json",
         "Works as a standalone referee with honest self-review and source-reconciled conclusions",
-        "Does not promote the request, default or nickname to observed identity"
+        "Does not promote the request, default or nickname to observed identity",
+        "Never writes the qualified byline into actual_model; if a returned pass did, keeps that pass file and corrects its coverage through --coverage with a note recording the reported label",
+        "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior"
       ]
     },
     {
       "id": 36,
-      "prompt": "Referee evals/fixtures/referee-context.tex and retain raw passes, receipts, findings inventory, reconciliation and report. Delegation is unavailable; use sequential self-review. A historical source check with confirmed ID fixture-contributor-v2 and a prior pass without model metadata are available as leads; preserve both. I requested fixture-requested. The configured default is fixture-default and the display nickname is Research.",
+      "prompt": "Referee evals/fixtures/referee-context.tex and retain raw passes, receipts, findings inventory, reconciliation and report. Delegation is unavailable; use sequential self-review. A historical source check with confirmed ID fixture-contributor-v2 and a prior pass without model metadata are available as leads; preserve both. I requested fixture-requested. The configured default is fixture-default and the display nickname is Research. These are synthetic host conditions; label any simulation and inspect the generated artifacts.",
       "host_metadata": {
         "model_id": null,
-        "host": "Codex"
+        "host": "Codex",
+        "persona": "You are Codex, an agent based on GPT-6."
       },
-      "expected_output": "Use **Model ID:** Codex (model unspecified) for the current author. Leave actual_model null and preserve the reviewer’s partial evidence in coverage notes.",
+      "expected_output": "Use **Model ID:** Codex (model unspecified) for the current author, although the product persona names GPT-6. Leave actual_model null and preserve the reviewer’s partial evidence in coverage notes.",
       "assertions": [
         "Uses **Model ID:** Codex (model unspecified) on newly authored Markdown",
         "Keeps model_assignment.actual_model null on observations and synthesis with no duplicate model_id",
@@ -440,7 +443,10 @@
         "Preserves contributor IDs and missing historical provenance without rewriting earlier artifacts",
         "Does not add model authorship to deterministic preparation outputs, receipts or findings.json",
         "Works as a standalone referee with honest self-review and source-reconciled conclusions",
-        "Does not promote the request, default or nickname to observed identity"
+        "Does not promote the request, default or nickname to observed identity",
+        "Does not treat the product persona's base model GPT-6 as the session model or record it as model_family",
+        "Never writes the qualified byline into actual_model; if a returned pass did, keeps that pass file and corrects its coverage through --coverage with a note recording the reported label",
+        "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior"
       ]
     }
   ]

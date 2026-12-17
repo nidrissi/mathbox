@@ -40,7 +40,9 @@ class ExperimentTests(unittest.TestCase):
         manifest["input_artifacts"] = [{"path": "run.py", "sha256": sha(self.code), "sha256_after": sha(self.code)}]
         manifest["outputs"] = [{"path": "result.txt", "sha256": sha(result), "kind": "result"}]
         self.assertEqual(validate(manifest, root=self.root), [])
-        for model_id in ("", "unknown", 42, "GPT-6 (exact ID unavailable)", "Codex (model unspecified)"):
+        for model_id in ("", "unknown", "Unknown.", 42, "GPT-6 (exact ID unavailable)",
+                         "GPT-6 (exact ID unavailable).", "GPT-6 (exact ID unavailable; host Codex)",
+                         "GPT-6, exact ID unavailable", "Codex (model unspecified)"):
             manifest["model_id"] = model_id
             self.assertIn("model_id must be an exact model ID or null", validate(manifest, root=self.root))
         for model_id in (None, "fixture-observed-v1"):

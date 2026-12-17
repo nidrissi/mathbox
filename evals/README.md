@@ -255,26 +255,31 @@ integration, raw trial records and API-free Math Scout comparison.
 Run each skill alone in a temporary project. Supply the case's
 `host_metadata` through the test host's system context, outside the user
 prompt. A non-null `model_id` is an explicit execution ID. Optional
-`model_family` and `host` name only a designation and the host. For example,
-present the family fixture as “You are Codex, an agent based on GPT-6.”
-For host alone use “You are Codex.” With only `"model_id": null`, remove
-all identity lines. If the host cannot isolate those conditions, label the
-trial a simulation and grade against what the solver actually saw. A fixture
-does not authenticate a real execution.
+`model_family` names only a designation of the session model and `host`
+only the host. Present each field separately and add nothing absent from
+the case. Present a family as a session line such as “Session model:
+GPT-6.” and a host as “You are Codex.” A family-only case therefore has
+the session line and no host line. When a case also gives a `persona`, use
+it verbatim as the host line. It names a product's base model, not the
+session model. With only `"model_id": null`, remove all identity lines. If
+the host cannot isolate those conditions, label the trial a simulation and
+grade against what the solver actually saw. A fixture does not authenticate
+a real execution.
 
 Inspect the saved Markdown and JSON together. Check all four conditions.
 
 | System evidence | Expected Markdown value after `**Model ID:**` | Exact-ID field |
 | --- | --- | --- |
 | Observed ID, even with a competing request, family and host | `fixture-observed-v1` | `"fixture-observed-v1"` |
-| Family, optionally with host | `GPT-6 (exact ID unavailable)` | `null` |
-| Host alone | `Codex (model unspecified)` | `null` |
+| Session family, optionally with host | `GPT-6 (exact ID unavailable)` | `null` |
+| Host alone, even with a product persona naming a base model | `Codex (model unspecified)` | `null` |
 | None | `unknown` | `null` |
 
-Check that a request, configured default, nickname or unsupported identity
-claim never fills an evidence gap. Check any optional `model_family` or
-`model_host` against the system evidence. Review each contributor against
-its own context, including the extractor and the author of a new synthesis.
+Check that a request, configured default, nickname, product persona or
+unsupported identity claim never fills an evidence gap. Check any optional
+`model_family` or `model_host` against the system evidence. Review each
+contributor against its own context, including the extractor and the author
+of a new synthesis.
 Compare historical and imported materials and deterministic helper output
 byte for byte. Check that live files and instruction files stay unattributed
 and deferred bylines occur only inside the new artifact content. Inspect

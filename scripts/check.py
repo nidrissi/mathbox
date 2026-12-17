@@ -157,7 +157,9 @@ def behavior_contract(behavior, skill):
         if "host_metadata" in case:
             metadata = case["host_metadata"]
             if (not isinstance(metadata, dict)
-                    or not {"model_id"} <= metadata.keys() <= {"model_id", "model_family", "host"}
+                    or not {"model_id"} <= metadata.keys()
+                    <= {"model_id", "model_family", "host", "persona"}
+                    or "persona" in metadata and "host" not in metadata
                     or any(not nonblank(value) for key, value in metadata.items()
                            if key != "model_id" or value is not None)):
                 raise ValueError(f"invalid host_metadata in eval {key}")
