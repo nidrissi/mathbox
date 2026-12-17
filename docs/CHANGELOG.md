@@ -10,25 +10,6 @@ manifests have their own schema versions, independent of the plugin version.
 
 ## [Unreleased]
 
-### Added
-
-- The [Codex and Claude Code trial](../evals/results/roadmap-v5/README.md#two-proof-edits-on-codex-and-claude-code)
-  records how both builds handled two proof edits and why the worked example
-  in 5.0.0 limits the comparison ([#44](https://github.com/nidrissi/mathbox/pull/44)).
-
-### Changed
-
-- All eleven skills keep the host-supplied model family or designation
-  with `exact ID unavailable`, or the host alone with `model unspecified`.
-  New records use `unknown` only without reliable attribution. Exact-ID
-  fields stay null when the ID is unavailable. The computation manifest
-  validator and referee assembler reject these byline labels in exact-ID
-  fields. Math Scout continues to use provider response metadata.
-- The [comparison harness](../evals/try-mathbox.md) now uses only the
-  bundled cases. Existing pilot runs still work. Trials prepared with
-  `--plan` need their original offline harness
-  ([#44](https://github.com/nidrissi/mathbox/pull/44)).
-
 ## [5.0.0] — 2026-12-17 — Proof revisions, discovery and theorem search
 
 The [v5 roadmap](https://github.com/nidrissi/mathbox/blob/v5.0.0/docs/roadmap-v5.md)
@@ -74,9 +55,23 @@ requires no data migration.
   and compares the committed checkout with 4.7.0 on matching projects.
   It can verify separate Codex installations, record one answer at a time
   and shuffle copies for human review.
+- The [Codex and Claude Code trial](https://github.com/nidrissi/mathbox/blob/v5.0.0/evals/results/roadmap-v5/README.md#two-proof-edits-on-codex-and-claude-code)
+  records how both builds handled two proof edits and why the worked example
+  in 5.0.0 limits the comparison ([#44](https://github.com/nidrissi/mathbox/pull/44)).
 
 ### Changed
 
+- All eleven skills keep the host-supplied model family or designation
+  with `exact ID unavailable`, or the host alone with `model unspecified`.
+  New records use `unknown` only without reliable attribution. Exact-ID
+  fields stay null when the ID is unavailable. The computation manifest
+  validator and referee assembler reject these byline labels in exact-ID
+  fields. Math Scout continues to use provider response metadata
+  ([#45](https://github.com/nidrissi/mathbox/pull/45)).
+- The [comparison harness](https://github.com/nidrissi/mathbox/blob/v5.0.0/evals/try-mathbox.md) now uses only the
+  bundled cases. Existing pilot runs still work. Trials prepared with
+  `--plan` need their original offline harness
+  ([#44](https://github.com/nidrissi/mathbox/pull/44)).
 - `proof-audit` now pairs a disputed inference with its source passage and
   governing assumptions. It traces quantity changes, reconstructs proposed
   cuts and separates formal statement fidelity, proof route and trust.
