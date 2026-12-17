@@ -10,10 +10,14 @@ manifests have their own schema versions, independent of the plugin version.
 
 ## [Unreleased]
 
-The [v5 roadmap](roadmap-v5.md) guides these changes in
-[#44](https://github.com/nidrissi/mathbox/pull/44).
-See the [examples and trial results](roadmap-v5-implementation.md) for
-what each check establishes.
+## [5.0.0] — 2026-12-17 — Proof revisions, discovery and theorem search
+
+The [v5 roadmap](https://github.com/nidrissi/mathbox/blob/v5.0.0/docs/roadmap-v5.md)
+guides these changes in [#44](https://github.com/nidrissi/mathbox/pull/44).
+See the [examples and trial results](https://github.com/nidrissi/mathbox/blob/v5.0.0/docs/roadmap-v5-implementation.md)
+for what each check establishes. All eleven skills keep their names and
+invocation policies. [Upgrading from 4.7](https://github.com/nidrissi/mathbox/blob/v5.0.0/docs/upgrade.md#if-you-already-use-mathbox-47)
+requires no data migration.
 
 ### Added
 
@@ -39,17 +43,18 @@ what each check establishes.
   integer shifts hidden by parity.
   Computation audits and bounded attempts can test a reduced witness,
   restore orbit counts and reuse checked examples to separate predictions.
-- Contributors can reproduce the [development trials](../evals/results/roadmap-v5/README.md)
-  and [screen paired revision grades](../evals/roadmap/README.md) with
+- Contributors can reproduce the [development trials](https://github.com/nidrissi/mathbox/blob/v5.0.0/evals/results/roadmap-v5/README.md)
+  and [screen paired revision grades](https://github.com/nidrissi/mathbox/blob/v5.0.0/evals/roadmap/README.md) with
   separate counts for diagnoses, false blockers and false assurances.
   The paired bootstrap gives the same intervals in any run order.
   The three-cubes replay checks integer triples, accepts cancelling
   pairs and rejects duplicate targets. Invalid revision selections and
   unfilled three-cubes templates give command-line guidance.
-- [Try Mathbox](../evals/try-mathbox.md) replays the new helpers offline
+- [Try Mathbox](https://github.com/nidrissi/mathbox/blob/v5.0.0/evals/try-mathbox.md)
+  replays the new helpers offline
   and compares the committed checkout with 4.7.0 on matching projects.
   It can verify separate Codex installations, record one answer at a time
-  and shuffle copies for human review. [#44](https://github.com/nidrissi/mathbox/pull/44)
+  and shuffle copies for human review.
 
 ### Changed
 
@@ -693,7 +698,8 @@ This history predates versioned releases; the project was first called
 - August 2026: packaged as a plugin, renamed `mathbox`, and prepared for
   release as 2.0.0.
 
-[Unreleased]: https://github.com/nidrissi/mathbox/compare/v4.7.0...HEAD
+[Unreleased]: https://github.com/nidrissi/mathbox/compare/v5.0.0...HEAD
+[5.0.0]: https://github.com/nidrissi/mathbox/compare/v4.7.0...v5.0.0
 [4.7.0]: https://github.com/nidrissi/mathbox/compare/v4.6.0...v4.7.0
 [4.6.0]: https://github.com/nidrissi/mathbox/compare/v4.5.0...v4.6.0
 [4.5.0]: https://github.com/nidrissi/mathbox/compare/v4.4.0...v4.5.0

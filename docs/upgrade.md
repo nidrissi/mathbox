@@ -1,8 +1,9 @@
-# Moving from Mathbox 4.6.0 and Math Scout 0.7.0
+# Upgrading to Mathbox 5.0.0
 
-This guide describes the changes in the checkout. The plugin and CLI still
+All eleven skills retain their names and invocation policies. If you use
+Mathbox 4.7, [start here](#if-you-already-use-mathbox-47). The table also
+covers upgrades from Mathbox 4.6.0 and Math Scout 0.7.0. The plugin and CLI
 ship independently. Check the installed commands before updating scripts.
-All eleven skills retain their names and invocation policies.
 
 | Existing work | What to do |
 |---|---|
@@ -18,7 +19,9 @@ All eleven skills retain their names and invocation policies.
 
 The [roadmap changes](roadmap-v5-implementation.md) need no new ledger,
 receipt or computation manifest format. Keep any existing pins. Refresh the
-whole skill directory when upgrading a standalone copy.
+whole skill directory when upgrading a standalone copy. To compare the two
+versions without changing your normal installation, [run the offline demo
+or try two proof edits](../evals/try-mathbox.md).
 
 - Helper 2.1 adds the read-only [alternatives view](../skills/research-state/references/alternatives.md)
   to existing v2 projects. With v1, inspect the proof artifacts manually.
