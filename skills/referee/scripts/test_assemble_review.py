@@ -283,13 +283,21 @@ class ReviewAssemblyTests(unittest.TestCase):
     def test_markdown_fallbacks_cannot_fill_fresh_actual_model_fields(self):
         for label in ("unknown", "Unknown.", "", "GPT-6 (exact ID unavailable)",
                       "GPT-6 (exact ID unavailable).", "GPT-6 (exact ID unavailable; host Codex)",
-                      "GPT-6, exact ID unavailable", "Codex (model unspecified)"):
+                      "GPT-6, exact ID unavailable", "Codex (model unspecified)",
+                      " observed-v1 ", "observed-v1\n", "observed-v1\x00"):
             assignment = blank_assignment(label)
             with self.subTest(label=label), self.assertRaisesRegex(ValueError, "actual_model"):
                 writer.write_pass(self.run, self.observation(model_assignment=assignment))
             with self.subTest(label=label), self.assertRaisesRegex(ValueError, "actual_model"):
                 writer.finalize(self.run, dict(synthesis(), model_assignment=assignment), report(label))
         self.assertFalse((self.run / "passes").exists())
+
+    def test_provider_receipt_rejects_malformed_model_even_when_actual_is_null(self):
+        record = {"model_assignment": blank_assignment(None)}
+        for model in (123, "gpt-5.4\n", "observed-v1\x00"):
+            attempt = {"completed": True, "parsed": {}, "response_metadata": {"model": model}}
+            with self.subTest(model=model), self.assertRaisesRegex(ValueError, "Execution settings disagree"):
+                reader.check_provider(attempt, record, "correctness")
 
     def test_coverage_override_recovers_a_pass_reported_fallback_label(self):
         label = "GPT-6 (exact ID unavailable)"

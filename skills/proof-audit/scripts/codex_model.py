@@ -7,6 +7,12 @@ import re
 from uuid import UUID
 
 
+def recorded_model(data):
+    # A malformed value still conflicts with a real ID but is never printed.
+    model = data["model"]
+    return model if isinstance(model, str) else None
+
+
 def active_model(stream, thread):
     header = json.loads(next(stream))
     if header["type"] != "session_meta" or header["payload"]["id"] != thread:
@@ -31,16 +37,18 @@ def active_model(stream, thread):
             if data["turn_id"] != turn:
                 turn = None
             else:
-                models.add(data["model"])
+                models.add(recorded_model(data))
         elif turn and kind == "token_usage_record" and data["turn_id"] == turn:
             if data["thread_id"] != thread:
                 return None
-            models.add(data["model"])
+            models.add(recorded_model(data))
             observed = True
 
     if isinstance(turn, str) and turn.strip() and observed and len(models) == 1:
         model = models.pop()
-        if re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._:/+-]*", model) and model.lower() != "unknown":
+        if (isinstance(model, str)
+                and re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._:/+-]*", model)
+                and model.rstrip(".,;:!").lower() != "unknown"):
             return model
     return None
 

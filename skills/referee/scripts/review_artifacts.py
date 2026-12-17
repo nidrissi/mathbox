@@ -231,10 +231,9 @@ def exact_model_id(value):
     variants never qualify: an exact ID has no whitespace or parentheses. A bare
     family name cannot be told apart from an ID here; only its producer can authenticate it.
     """
-    if not nonblank(value):
+    if not nonblank(value) or not value.isprintable():
         return None
-    label = value.strip()
-    if any(c.isspace() or c in "()" for c in label) or label.rstrip(".,;:!").lower() == "unknown":
+    if any(c.isspace() or c in "()" for c in value) or value.rstrip(".,;:!").lower() == "unknown":
         return None
     return value
 
@@ -560,7 +559,8 @@ def check_provider(attempt, record, pid):
     actual = record["model_assignment"]
     # Runners record a blank or label-like response model as null. Older runs copied it.
     reported = metadata.get("model")
-    require(actual["actual_model"] in (reported, exact_model_id(reported))
+    require((reported is None or (isinstance(reported, str) and reported.isprintable()))
+            and actual["actual_model"] in (reported, exact_model_id(reported))
             and actual["actual_reasoning"] == (reasoning.get("effort") if isinstance(reasoning, dict) else None),
             f"Execution settings disagree with provider receipt: {pid}")
     return attempt["parsed"]

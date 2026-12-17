@@ -242,9 +242,9 @@ def valid_model_id(value):
     """Check attribution syntax. Only the author can verify the identity."""
     if value is None:
         return True
-    if not isinstance(value, str):
+    if not isinstance(value, str) or not value.isprintable():
         return False
-    label = value.strip()
+    label = value
     partial = re.fullmatch(
         r"([^()\s]+(?: [^()\s]+)*) \((?:exact ID unavailable|model unspecified)\)", label
     )
@@ -252,7 +252,7 @@ def valid_model_id(value):
         label = partial.group(1)
     elif not re.fullmatch(r"[^()\s]+", label):
         return False
-    return label.isprintable() and label.rstrip(".,;:!").lower() != "unknown"
+    return label.rstrip(".,;:!").lower() != "unknown"
 
 
 def validate(obj, template=False, root=None, manifest_path=None):

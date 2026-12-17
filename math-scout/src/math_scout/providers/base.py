@@ -311,12 +311,16 @@ def parse_response_text(
     # SDK streams construct response objects without validating every field.
     # Missing attribution stays unknown, but malformed values cannot be copied
     # into coverage or credited as an actual execution setting.
+    model = metadata.get("model")
     reasoning = metadata.get("reasoning")
     effort = reasoning.get("effort") if isinstance(reasoning, dict) else None
-    if (reasoning is not None and not isinstance(reasoning, dict)) or any(
-        value is not None
-        and (not isinstance(value, str) or not value.strip() or not value.isprintable())
-        for value in (metadata.get("model"), effort)
+    if (
+        (reasoning is not None and not isinstance(reasoning, dict))
+        or (model is not None and (not isinstance(model, str) or not model.isprintable()))
+        or (
+            effort is not None
+            and (not isinstance(effort, str) or not effort.strip() or not effort.isprintable())
+        )
     ):
         raise ProviderRequestError(
             "Provider returned invalid model or reasoning metadata.",

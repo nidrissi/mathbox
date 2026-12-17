@@ -39,7 +39,9 @@ covers the CLI and review format changes in [#43](https://github.com/nidrissi/ma
   attribution rules. Scout still takes `actual_model` and the report byline
   from provider response metadata only. A blank or label-like response model
   is now recorded as unconfirmed, giving an `unknown` byline, instead of
-  stopping the review. Lanes that depend on the changed referee contract
+  stopping the review. Verification rejects completed receipts with a
+  non-string or nonprintable model even when `actual_model` is null.
+  Lanes that depend on the changed referee contract
   files are reviewed again rather than reused.
   [#45](https://github.com/nidrissi/mathbox/pull/45)
 - **Breaking change.** `--dry-run` now means offline `plan`, even with `--yes`.

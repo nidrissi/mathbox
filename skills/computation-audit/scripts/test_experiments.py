@@ -43,12 +43,14 @@ class ExperimentTests(unittest.TestCase):
         for model_id in ("", " ", "unknown", "Unknown.", 42, False, [], {},
                          "GPT-6 (exact ID unavailable).", "GPT-6 (exact ID unavailable; host Codex)",
                          "GPT-6, exact ID unavailable", " (model unspecified)", "Unknown (model unspecified)",
-                         "GPT-6 (guessed)", "Codex\n(model unspecified)", "Model Family"):
+                         "GPT-6 (guessed)", "Codex\n(model unspecified)", "Model Family",
+                         "fixture-observed-v1\n", "\nGPT-6 (exact ID unavailable)\n", "fixture-observed-v1\x00",
+                         " fixture-observed-v1 ", " GPT-6 (exact ID unavailable)", "Codex (model unspecified) "):
             with self.subTest(model_id=model_id):
                 manifest["model_id"] = model_id
                 self.assertIn("model_id must be an exact ID, a qualified family or host, or null",
                               validate(manifest, root=self.root))
-        for model_id in (None, "fixture-observed-v1", " fixture-observed-v1 ", "GPT-6 (exact ID unavailable)",
+        for model_id in (None, "fixture-observed-v1", "GPT-6 (exact ID unavailable)",
                          "Model Family (exact ID unavailable)", "Codex (model unspecified)",
                          "Claude Code (model unspecified)"):
             with self.subTest(model_id=model_id):

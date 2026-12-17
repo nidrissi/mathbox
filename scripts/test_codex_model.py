@@ -1,4 +1,6 @@
 """Exercise the standalone command against synthetic Codex homes only."""
+import importlib.util
+import io
 import json
 import os
 from pathlib import Path
@@ -66,7 +68,8 @@ class CodexModelTests(unittest.TestCase):
             with self.subTest(change=change):
                 self.write_log(json.dumps(dict(usage, payload=dict(usage["payload"], **change))))
                 self.check_output()
-        for value in (None, {}, "", "unknown", "family (exact ID unavailable)", "x\ny"):
+        for value in (None, {}, "", "unknown", "Unknown.", "UNKNOWN:",
+                      "family (exact ID unavailable)", "x\ny"):
             with self.subTest(value=value):
                 for record in self.records:
                     if record["type"] in ("turn_context", "token_usage_record"):
@@ -96,3 +99,18 @@ class CodexModelTests(unittest.TestCase):
         self.check_output()
         del self.env["CODEX_THREAD_ID"]
         self.check_output()
+
+    def test_active_model_returns_none_for_non_string_model_values(self):
+        spec = importlib.util.spec_from_file_location("codex_model", HELPER)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        for value in (None, 42, True, [], {}, ["fixture-current-v2"]):
+            with self.subTest(value=value):
+                records = [
+                    {"type": "session_meta", "payload": {"id": self.thread}},
+                    {"type": "event_msg", "payload": {"type": "task_started", "turn_id": "active"}},
+                    {"type": "token_usage_record",
+                     "payload": {"thread_id": self.thread, "turn_id": "active", "model": value}},
+                ]
+                stream = io.StringIO("".join(json.dumps(r) + "\n" for r in records))
+                self.assertIsNone(module.active_model(stream, self.thread))
