@@ -10,6 +10,15 @@ manifests have their own schema versions, independent of the plugin version.
 
 ## [Unreleased]
 
+### Changed
+
+- All eleven skills use a family named in the host persona when a more
+  specific session designation or exact execution ID is unavailable.
+  “Based on GPT-6” gives `GPT-6 (exact ID unavailable)` in both Markdown
+  and JSON `model_id`. Authored JSON and hand-filled computation manifests
+  also accept a host alone, such as `Codex (model unspecified)`. Use
+  `null` when attribution is unknown. [#45](https://github.com/nidrissi/mathbox/pull/45)
+
 ## [5.0.0] — 2026-12-17 — Proof revisions, discovery and theorem search
 
 The [v5 roadmap](https://github.com/nidrissi/mathbox/blob/v5.0.0/docs/roadmap-v5.md)
@@ -62,15 +71,10 @@ requires no data migration.
 
 ### Changed
 
-- All eleven skills keep a host-confirmed family or designation of the
-  session model with `exact ID unavailable`, or the host alone with
-  `model unspecified`. A product persona such as “You are Codex, an agent
-  based on GPT-6” identifies only the host. New records use `unknown` only
-  without reliable attribution. Exact-ID fields stay null when the ID is
-  unavailable. The computation manifest validator and referee assembler
-  reject `unknown` and any value with whitespace or parentheses there, which
-  covers these bylines and their variants. They cannot tell a bare family
-  name from an exact ID. When a native referee pass reports such a label,
+- All eleven skills preserve partial model attribution in Markdown.
+  Native referee passes keep qualified family and host labels in coverage
+  notes. The assembler reserves `actual_model` for exact IDs or `null`.
+  When a native referee pass reports a qualified label in that field,
   keep the pass and correct its coverage with `--coverage`. Math Scout
   continues to use provider response metadata
   ([#45](https://github.com/nidrissi/mathbox/pull/45)).

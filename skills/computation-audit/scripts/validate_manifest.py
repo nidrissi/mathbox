@@ -238,6 +238,23 @@ def validate_path_roles(obj, root, manifest_path):
     return errors
 
 
+def valid_model_id(value):
+    """Check attribution syntax. Only the author can verify the identity."""
+    if value is None:
+        return True
+    if not isinstance(value, str):
+        return False
+    label = value.strip()
+    partial = re.fullmatch(
+        r"([^()\s]+(?: [^()\s]+)*) \((?:exact ID unavailable|model unspecified)\)", label
+    )
+    if partial:
+        label = partial.group(1)
+    elif not re.fullmatch(r"[^()\s]+", label):
+        return False
+    return label.isprintable() and label.rstrip(".,;:!").lower() != "unknown"
+
+
 def validate(obj, template=False, root=None, manifest_path=None):
     errors = []
 
@@ -268,15 +285,9 @@ def validate(obj, template=False, root=None, manifest_path=None):
 
     for key in ("claim_id", "result"):
         check(nonempty(obj.get(key)), f"{key} must be nonempty")
-    # Runner manifests omit model_id; a hand-filled one must name the author or be null.
-    if "model_id" in obj:
-        model_id = obj["model_id"]
-        # Reject Markdown fallbacks and their variants: an exact ID has no whitespace or
-        # parentheses. A bare family name passes here; only the producer can authenticate it.
-        label = model_id.strip() if isinstance(model_id, str) else ""
-        check(model_id is None or (label and label.rstrip(".,;:!").lower() != "unknown"
-              and not any(c.isspace() or c in "()" for c in label)),
-              "model_id must be an exact model ID or null")
+    # Runner manifests and older records may omit model_id.
+    check(valid_model_id(obj.get("model_id")),
+          "model_id must be an exact ID, a qualified family or host, or null")
     command = obj.get("command")
     check(nonempty(command) or (isinstance(command, list) and bool(command) and all(nonempty(x) for x in command)),
           "command must be nonempty text or an argv array")

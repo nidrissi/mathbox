@@ -116,9 +116,11 @@ Never import confident prose as proof.
 ## Phase 4 — write the authorized project layer
 
 Before saving a durable record, proof, report or authored JSON, follow
-[attribution.md](references/attribution.md). Use the author's exact execution
-ID, qualified family or host, in that order. Use `unknown` only without
-reliable attribution. Keep unavailable exact IDs null in JSON.
+[attribution.md](references/attribution.md). Prefer the author's exact
+execution ID, then the session designation, the family named in the host
+persona, and finally the host alone. Include the same qualified partial
+value in Markdown and JSON `model_id`. With no reliable identity, use
+`unknown` in Markdown and `null` in JSON.
 
 Read [output-contract.md](references/output-contract.md) **before writing**.
 Before editing, capture the initial contents or hashes of affected and explicitly

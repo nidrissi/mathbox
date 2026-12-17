@@ -172,6 +172,7 @@ class PackageContractTests(unittest.TestCase):
             inputs = [c["host_metadata"] for c in cases if "host_metadata" in c]
             with self.subTest(skill=path.parents[1].name):
                 self.assertIn({"model_id": None}, inputs)
+                self.assertIn({"model_id": None, "host": "Codex"}, inputs)
                 self.assertIn({"model_id": None, "host": "Codex",
                                "persona": "You are Codex, an agent based on GPT-6."}, inputs)
                 self.assertIn({"model_id": None, "host": "Codex", "model_family": "GPT-6"}, inputs)

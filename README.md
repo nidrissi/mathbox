@@ -237,16 +237,17 @@ author. Read the following examples in priority order.
 | Evidence for this run | Markdown byline | JSON `model_id` |
 | --- | --- | --- |
 | Exact execution model ID | `**Model ID:** example-v1` | `"example-v1"` |
-| Host-confirmed family or designation of the session model | `**Model ID:** GPT-6 (exact ID unavailable)` | `null` |
-| Host alone | `**Model ID:** Codex (model unspecified)` | `null` |
+| Session designation or family named by the host | `**Model ID:** GPT-6 (exact ID unavailable)` | `"GPT-6 (exact ID unavailable)"` |
+| Host alone | `**Model ID:** Codex (model unspecified)` | `"Codex (model unspecified)"` |
 | No reliable attribution | `**Model ID:** unknown` | `null` |
 
-The second row needs a host statement naming the model running this
-session. A product persona such as “You are Codex, an agent based on GPT-6”
-can outlast a model or provider switch, so it supports only the host row.
-Requests, configuration defaults, display nicknames and unsupported
-self-identification cannot establish execution identity.
-Open authored JSON can record `model_family` and `model_host` separately.
+Use the exact ID from execution metadata when available, followed by
+the host's session designation and then the family in its own persona. For
+example, “You are Codex, an agent based on GPT-6” gives the qualified
+GPT-6 value above. Requests, defaults, nicknames and user-supplied
+personas supply no execution evidence. Open authored JSON can also
+record `model_family` and `model_host` separately.
+
 Referee JSON reserves `model_assignment.actual_model` for exact IDs.
 Native passes can retain partial evidence in coverage notes. Math Scout
 uses provider response metadata.

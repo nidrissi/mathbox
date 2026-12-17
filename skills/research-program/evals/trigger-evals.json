@@ -104,7 +104,7 @@
     "should_trigger": false
   },
   {
-    "query": "Close out phase 2 of the splitting program and credit the agents who contributed proofs.",
+    "query": "Close out phase 2 of the splitting program, credit the proof authors and give your model family in the JSON synthesis.",
     "should_trigger": true
   }
 ]

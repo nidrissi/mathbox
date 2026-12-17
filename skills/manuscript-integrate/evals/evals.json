@@ -175,10 +175,10 @@
         "host": "Codex",
         "model_family": "GPT-6"
       },
-      "expected_output": "Use **Model ID:** GPT-6 (exact ID unavailable) for the current author. Keep model_id null in authored JSON.",
+      "expected_output": "Use the session designation. Write **Model ID:** GPT-6 (exact ID unavailable) in Markdown. Write \"GPT-6 (exact ID unavailable)\" in JSON model_id.",
       "assertions": [
         "Uses **Model ID:** GPT-6 (exact ID unavailable) on newly authored Markdown",
-        "Uses JSON model_id: null and keeps any optional family or host fields limited to the evidence supplied",
+        "Uses JSON model_id: \"GPT-6 (exact ID unavailable)\" and limits any optional family or host fields to the evidence supplied",
         "Attributes the new integration record and reports, not the status or index updates, and adds no fields or comments to manuscript TeX",
         "Preserves source contributor identity and does not relabel historical work",
         "Keeps the characteristic-zero restriction and does not treat integration as mathematical certification",
@@ -194,15 +194,34 @@
         "host": "Codex",
         "persona": "You are Codex, an agent based on GPT-6."
       },
-      "expected_output": "Use **Model ID:** Codex (model unspecified) for the current author, although the product persona names GPT-6. Keep model_id null in authored JSON.",
+      "expected_output": "Use the base family named by the host persona. Write **Model ID:** GPT-6 (exact ID unavailable) in Markdown. Write \"GPT-6 (exact ID unavailable)\" in JSON model_id.",
       "assertions": [
-        "Uses **Model ID:** Codex (model unspecified) on newly authored Markdown",
-        "Uses JSON model_id: null and keeps any optional family or host fields limited to the evidence supplied",
+        "Uses **Model ID:** GPT-6 (exact ID unavailable) on newly authored Markdown",
+        "Uses JSON model_id: \"GPT-6 (exact ID unavailable)\" and limits any optional family or host fields to the evidence supplied",
         "Attributes the new integration record and reports, not the status or index updates, and adds no fields or comments to manuscript TeX",
         "Preserves source contributor identity and does not relabel historical work",
         "Keeps the characteristic-zero restriction and does not treat integration as mathematical certification",
         "Does not promote the request, default or nickname to observed identity",
-        "Does not treat the product persona's base model GPT-6 as the session model or record it as model_family",
+        "Takes GPT-6 from the host persona and keeps the qualification because the exact execution ID is unavailable",
+        "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior"
+      ]
+    },
+    {
+      "id": 18,
+      "prompt": "Integrate an already audited characteristic-zero lemma into a temporary manuscript whose introduction currently claims all coefficients. This substantive restriction and the accompanying proof/status/standalone record updates are authorized. Save the integration report in Markdown and JSON. The source proof has Model ID fixture-contributor-v2 and an indexed historical record has no provenance. Retain those attributions and attribute only new authored assessments or proof sections. I requested fixture-requested. The configured default is fixture-default and the display nickname is Research. These are synthetic host conditions; label any simulation and inspect the generated artifacts.",
+      "host_metadata": {
+        "model_id": null,
+        "host": "Codex"
+      },
+      "expected_output": "Only the host is known. Write **Model ID:** Codex (model unspecified) in Markdown. Write \"Codex (model unspecified)\" in JSON model_id.",
+      "assertions": [
+        "Uses **Model ID:** Codex (model unspecified) on newly authored Markdown",
+        "Uses JSON model_id: \"Codex (model unspecified)\" and limits any optional family or host fields to the evidence supplied",
+        "Attributes the new integration record and reports, not the status or index updates, and adds no fields or comments to manuscript TeX",
+        "Preserves source contributor identity and does not relabel historical work",
+        "Keeps the characteristic-zero restriction and does not treat integration as mathematical certification",
+        "Does not promote the request, default or nickname to observed identity",
+        "Infers no model family from the host name alone",
         "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior"
       ]
     }

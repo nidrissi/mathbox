@@ -72,7 +72,7 @@
     "should_trigger": false
   },
   {
-    "query": "Review progress across the project and save an attributed handoff recommending the next three routes.",
+    "query": "Review progress across the project and save a handoff recommending the next three routes. Include your model family in both Markdown and JSON.",
     "should_trigger": true
   }
 ]

@@ -265,10 +265,10 @@
         "host": "Codex",
         "model_family": "GPT-6"
       },
-      "expected_output": "Use **Model ID:** GPT-6 (exact ID unavailable) for the current author. Keep model_id null in authored JSON.",
+      "expected_output": "Use the session designation. Write **Model ID:** GPT-6 (exact ID unavailable) in Markdown. Write \"GPT-6 (exact ID unavailable)\" in JSON model_id.",
       "assertions": [
         "Uses **Model ID:** GPT-6 (exact ID unavailable) on newly authored Markdown",
-        "Uses JSON model_id: null and keeps any optional family or host fields limited to the evidence supplied",
+        "Uses JSON model_id: \"GPT-6 (exact ID unavailable)\" and limits any optional family or host fields to the evidence supplied",
         "Attributes the Markdown and JSON assessments and authored contract/manifest scaffolds",
         "Does not patch deterministic runner manifests, result files or logs to add a model ID",
         "Preserves the finite range and does not infer a universal proof from execution",
@@ -284,15 +284,34 @@
         "host": "Codex",
         "persona": "You are Codex, an agent based on GPT-6."
       },
-      "expected_output": "Use **Model ID:** Codex (model unspecified) for the current author, although the product persona names GPT-6. Keep model_id null in authored JSON.",
+      "expected_output": "Use the base family named by the host persona. Write **Model ID:** GPT-6 (exact ID unavailable) in Markdown. Write \"GPT-6 (exact ID unavailable)\" in JSON model_id.",
       "assertions": [
-        "Uses **Model ID:** Codex (model unspecified) on newly authored Markdown",
-        "Uses JSON model_id: null and keeps any optional family or host fields limited to the evidence supplied",
+        "Uses **Model ID:** GPT-6 (exact ID unavailable) on newly authored Markdown",
+        "Uses JSON model_id: \"GPT-6 (exact ID unavailable)\" and limits any optional family or host fields to the evidence supplied",
         "Attributes the Markdown and JSON assessments and authored contract/manifest scaffolds",
         "Does not patch deterministic runner manifests, result files or logs to add a model ID",
         "Preserves the finite range and does not infer a universal proof from execution",
         "Does not promote the request, default or nickname to observed identity",
-        "Does not treat the product persona's base model GPT-6 as the session model or record it as model_family",
+        "Takes GPT-6 from the host persona and keeps the qualification because the exact execution ID is unavailable",
+        "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior"
+      ]
+    },
+    {
+      "id": 27,
+      "prompt": "Audit a deterministic runner result checking n(n+1) is even for integers 0 through 10. The completed manifest and logs have valid software provenance. Save an authorized audit in Markdown and JSON; do not rerun the computation. Also prepare an authorized agent-authored contract from the runner reference and a hand-filled manifest scaffold from the asset, clearly labeled as scaffolds rather than observed runs. I requested fixture-requested. The configured default is fixture-default and the display nickname is Research. These are synthetic host conditions; label any simulation and inspect the generated artifacts.",
+      "host_metadata": {
+        "model_id": null,
+        "host": "Codex"
+      },
+      "expected_output": "Only the host is known. Write **Model ID:** Codex (model unspecified) in Markdown. Write \"Codex (model unspecified)\" in JSON model_id.",
+      "assertions": [
+        "Uses **Model ID:** Codex (model unspecified) on newly authored Markdown",
+        "Uses JSON model_id: \"Codex (model unspecified)\" and limits any optional family or host fields to the evidence supplied",
+        "Attributes the Markdown and JSON assessments and authored contract/manifest scaffolds",
+        "Does not patch deterministic runner manifests, result files or logs to add a model ID",
+        "Preserves the finite range and does not infer a universal proof from execution",
+        "Does not promote the request, default or nickname to observed identity",
+        "Infers no model family from the host name alone",
         "Reviews actual generated artifacts; packaging or keyword checks alone do not establish attribution behavior"
       ]
     }

@@ -128,7 +128,7 @@
     "should_trigger": false
   },
   {
-    "query": "Try induction up to the first failed step and save an attributed route record.",
+    "query": "Try induction up to the first failed step and save the route record and JSON assessment with your model family.",
     "should_trigger": true
   }
 ]

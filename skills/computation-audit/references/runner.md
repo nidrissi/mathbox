@@ -9,7 +9,7 @@ Create a contract JSON with these fields (this is a concrete small example):
 
 ```json
 {
-  "model_id": null,
+  "model_id": "GPT-6 (exact ID unavailable)",
   "claim_id": "C_PARITY",
   "mathematics": {
     "assertion_tested": "n(n+1) is even for each tested n",
@@ -32,9 +32,10 @@ seed and generator when random sampling is used; the runner records them but
 does not configure the child program's RNG.
 
 For an agent-authored contract or hand-filled manifest, set `model_id` as in
-[attribution.md](attribution.md). The manifest asset's empty `model_id` fails
-full validation until it is replaced by the exact ID or `null`. Keep family
-and host details separate, for example in the accompanying assessment.
+[attribution.md](attribution.md). This example assumes the host persona
+names GPT-6. Replace the manifest asset's empty `model_id` with the exact ID,
+qualified family or host, or `null` for unknown attribution. Full validation
+checks the format. Only the author can verify the source of the label.
 The runner does not collect or propagate model identity. Leave its manifests,
 results and logs unchanged.
 

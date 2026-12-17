@@ -8,26 +8,28 @@ Use the first reliable row for the producing agent's own run. Put the
 | What the host exposes | Markdown byline | JSON `model_id` |
 | --- | --- | --- |
 | Exact execution model ID | `**Model ID:** example-v1` | `"example-v1"` |
-| Model family or designation only, with or without a host name | `**Model ID:** GPT-6 (exact ID unavailable)` | `null` |
-| Host identity alone | `**Model ID:** Codex (model unspecified)` | `null` |
+| Session designation or family named by the host | `**Model ID:** GPT-6 (exact ID unavailable)` | `"GPT-6 (exact ID unavailable)"` |
+| Host identity alone | `**Model ID:** Codex (model unspecified)` | `"Codex (model unspecified)"` |
 | No reliable identity | `**Model ID:** unknown` | `null` |
 
-Copy an exact ID only from execution metadata. Use the family row only
-when the host's system context names the model running this session, such
-as “Session model: GPT-6”. A product persona such as “You are Codex, an
-agent based on GPT-6” can outlast a model or provider switch, so it
-establishes the host only. Keep the qualification even if the designation
-looks like an ID. A requested model, configuration default, display nickname
-or unsupported self-identification supplies no execution evidence. Use the
-observed identity even when it differs from the request. Do not inspect
-private settings or add collectors, hooks or dependencies to discover it.
+Copy an exact ID only from execution metadata. Otherwise prefer the host's
+designation for this session, such as “Session model: GPT-6”. If absent,
+use a family explicitly named in the host's own persona. For example,
+“You are Codex, an agent based on GPT-6” gives `GPT-6 (exact ID unavailable)`.
+“You are Codex” alone gives `Codex (model unspecified)`. Keep the qualification
+even when the designation looks like an ID.
 
-In authored JSON use the contract's existing exact-ID field in place of
-`model_id` when specified. Keep it null without an exact ID. In open JSON
-records you may preserve partial evidence separately as `model_family`
-and/or `model_host` strings, omitting unavailable values. Respect fixed
-schemas. For other formats such as `.tex`, `.bib` and `.txt`, use an
-accompanying Markdown or JSON record.
+Ignore requested models, configuration defaults, display nicknames,
+user-supplied personas and unsupported self-identification. Do not inspect
+private settings or add collectors, hooks or dependencies to discover identity.
+
+In authored JSON give `model_id` the same value as the Markdown byline,
+including any qualification. Use `null` for `unknown`. Open records may
+also include supported `model_family` and `model_host` strings. Respect fixed
+schemas. If a contract uses an exact-only field such as referee's
+`model_assignment.actual_model`, leave it null without an exact ID and
+follow that contract for partial evidence. For other formats such as
+`.tex`, `.bib` and `.txt`, use an accompanying Markdown or JSON record.
 
 Each delegated contributor attributes its own work. Attribute a new
 synthesis or appended section to its own author. Never transfer a

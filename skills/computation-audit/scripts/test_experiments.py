@@ -40,14 +40,20 @@ class ExperimentTests(unittest.TestCase):
         manifest["input_artifacts"] = [{"path": "run.py", "sha256": sha(self.code), "sha256_after": sha(self.code)}]
         manifest["outputs"] = [{"path": "result.txt", "sha256": sha(result), "kind": "result"}]
         self.assertEqual(validate(manifest, root=self.root), [])
-        for model_id in ("", "unknown", "Unknown.", 42, "GPT-6 (exact ID unavailable)",
+        for model_id in ("", " ", "unknown", "Unknown.", 42, False, [], {},
                          "GPT-6 (exact ID unavailable).", "GPT-6 (exact ID unavailable; host Codex)",
-                         "GPT-6, exact ID unavailable", "Codex (model unspecified)"):
-            manifest["model_id"] = model_id
-            self.assertIn("model_id must be an exact model ID or null", validate(manifest, root=self.root))
-        for model_id in (None, "fixture-observed-v1"):
-            manifest["model_id"] = model_id
-            self.assertEqual(validate(manifest, root=self.root), [])
+                         "GPT-6, exact ID unavailable", " (model unspecified)", "Unknown (model unspecified)",
+                         "GPT-6 (guessed)", "Codex\n(model unspecified)", "Model Family"):
+            with self.subTest(model_id=model_id):
+                manifest["model_id"] = model_id
+                self.assertIn("model_id must be an exact ID, a qualified family or host, or null",
+                              validate(manifest, root=self.root))
+        for model_id in (None, "fixture-observed-v1", " fixture-observed-v1 ", "GPT-6 (exact ID unavailable)",
+                         "Model Family (exact ID unavailable)", "Codex (model unspecified)",
+                         "Claude Code (model unspecified)"):
+            with self.subTest(model_id=model_id):
+                manifest["model_id"] = model_id
+                self.assertEqual(validate(manifest, root=self.root), [])
         del manifest["model_id"]
         self.assertEqual(validate(manifest, root=self.root), [])
 
@@ -91,7 +97,7 @@ class ExperimentTests(unittest.TestCase):
 
     def test_runner_does_not_inherit_the_contract_author(self):
         contract = json.loads(self.contract.read_text())
-        contract.update(model_id=None, model_family="GPT-6", model_host="Codex")
+        contract.update(model_id="GPT-6 (exact ID unavailable)", model_family="GPT-6", model_host="Codex")
         self.contract.write_text(json.dumps(contract))
         manifest, path = execute(self.args())
         self.assertEqual(json.loads(path.read_text()), manifest)

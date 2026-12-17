@@ -115,9 +115,11 @@ audit implementation or reach a new regime.
 ## Persist and report
 
 Before saving a durable record, proof, report or authored JSON, follow
-[attribution.md](references/attribution.md). Use the author's exact execution
-ID, qualified family or host, in that order. Use `unknown` only without
-reliable attribution. Keep unavailable exact IDs null in JSON.
+[attribution.md](references/attribution.md). Prefer the author's exact
+execution ID, then the session designation, the family named in the host
+persona, and finally the host alone. Include the same qualified partial
+value in Markdown and JSON `model_id`. With no reliable identity, use
+`unknown` in Markdown and `null` in JSON.
 
 When authorized, store reusable scripts in the designated computation area and
 update status only for material changes. Keep justified raw outputs or hashes

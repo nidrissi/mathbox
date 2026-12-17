@@ -144,7 +144,7 @@
     "should_trigger": false
   },
   {
-    "query": "Referee the whole paper and tell me which model reviewed each section, if known.",
+    "query": "Referee the whole paper and tell me which model reviewed each section, even if you only know the family.",
     "should_trigger": true
   }
 ]

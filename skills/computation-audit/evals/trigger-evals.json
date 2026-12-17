@@ -92,7 +92,7 @@
     "should_trigger": false
   },
   {
-    "query": "Audit the bounds of this rank computation and identify the reviewer in the reproducibility report.",
+    "query": "Audit the bounds of this rank computation and record the reviewer’s model family in the Markdown report and JSON manifest.",
     "should_trigger": true
   }
 ]

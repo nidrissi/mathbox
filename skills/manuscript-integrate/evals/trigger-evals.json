@@ -64,7 +64,7 @@
     "should_trigger": false
   },
   {
-    "query": "Insert the verified replacement lemma into the manuscript and identify the editing agent in a separate report.",
+    "query": "Insert the verified replacement lemma into the manuscript and include the editing agent’s model family in a separate JSON report.",
     "should_trigger": true
   }
 ]

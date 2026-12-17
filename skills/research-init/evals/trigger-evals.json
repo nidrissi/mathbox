@@ -96,7 +96,7 @@
     "should_trigger": false
   },
   {
-    "query": "Migrate this flat research log into program indexes and preserve the original model credits.",
+    "query": "Migrate this flat research log into program indexes, preserve the original model credits and include your model family in the setup report.",
     "should_trigger": true
   }
 ]

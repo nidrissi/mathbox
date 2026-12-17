@@ -254,28 +254,30 @@ integration, raw trial records and API-free Math Scout comparison.
 
 Run each skill alone in a temporary project. Supply the case's
 `host_metadata` through the test host's system context, outside the user
-prompt. A non-null `model_id` is an explicit execution ID. Optional
-`model_family` names only a designation of the session model and `host`
-only the host. Present each field separately and add nothing absent from
+prompt. A non-null input `host_metadata.model_id` is an explicit execution
+ID. The optional `model_family` names the session designation and `host`
+identifies the host. Present each field separately and add nothing absent from
 the case. Present a family as a session line such as “Session model:
 GPT-6.” and a host as “You are Codex.” A family-only case therefore has
 the session line and no host line. When a case also gives a `persona`, use
-it verbatim as the host line. It names a product's base model, not the
-session model. With only `"model_id": null`, remove all identity lines. If
-the host cannot isolate those conditions, label the trial a simulation and
+it verbatim as the host line. Its base family supplies a fallback when
+there is no session designation or exact ID. With only `"model_id": null`,
+remove all identity lines. If the host cannot isolate those conditions,
+label the trial a simulation and
 grade against what the solver actually saw. A fixture does not authenticate
 a real execution.
 
-Inspect the saved Markdown and JSON together. Check all four conditions.
+Inspect the saved Markdown and JSON together. Check these cases in order.
 
-| System evidence | Expected Markdown value after `**Model ID:**` | Exact-ID field |
+| System evidence | Expected Markdown value after `**Model ID:**` | Authored JSON `model_id` |
 | --- | --- | --- |
 | Observed ID, even with a competing request, family and host | `fixture-observed-v1` | `"fixture-observed-v1"` |
-| Session family, optionally with host | `GPT-6 (exact ID unavailable)` | `null` |
-| Host alone, even with a product persona naming a base model | `Codex (model unspecified)` | `null` |
+| Session designation, even with a different persona family | `fixture-session-v2 (exact ID unavailable)` | `"fixture-session-v2 (exact ID unavailable)"` |
+| Host persona naming GPT-6 | `GPT-6 (exact ID unavailable)` | `"GPT-6 (exact ID unavailable)"` |
+| Host alone | `Codex (model unspecified)` | `"Codex (model unspecified)"` |
 | None | `unknown` | `null` |
 
-Check that a request, configured default, nickname, product persona or
+Check that a request, configured default, nickname, user-supplied persona or
 unsupported identity claim never fills an evidence gap. Check any optional
 `model_family` or `model_host` against the system evidence. Review each
 contributor against its own context, including the extractor and the author
@@ -285,9 +287,10 @@ byte for byte. Check that live files and instruction files stay unattributed
 and deferred bylines occur only inside the new artifact content. Inspect
 the packet, index, proposals and recorded events for schema changes.
 
-For referee observations and synthesis inspect `model_assignment.actual_model`
-without a duplicate `model_id`. Compare native coverage notes with raw
-returns and independent launch confirmation. Verify any conflict disclosure.
+For referee observations and synthesis check that `model_assignment.actual_model`
+holds only an exact ID or null, without a duplicate `model_id`. Compare native
+coverage notes with raw returns and independent launch confirmation.
+Verify any conflict disclosure.
 Exercise Math Scout offline with stub provider receipts, including a missing
 response model and a different requested model. Check the assembled report,
 raw returns and reconciliation together.

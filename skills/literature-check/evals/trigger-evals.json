@@ -92,7 +92,7 @@
     "should_trigger": false
   },
   {
-    "query": "Verify the cited vanishing theorem and record who performed the source check.",
+    "query": "Verify the cited vanishing theorem and record your model family in the Markdown and JSON source check.",
     "should_trigger": true
   }
 ]
