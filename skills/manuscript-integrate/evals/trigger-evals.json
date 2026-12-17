@@ -54,5 +54,13 @@
   {
     "query": "Proofread the English of the revised paper.",
     "should_trigger": false
+  },
+  {
+    "query": "Apply the approved proof shortening and propagate its audited hypothesis to the examples.",
+    "should_trigger": true
+  },
+  {
+    "query": "Is this shortened proof logically sound if the choice of map varies?",
+    "should_trigger": false
   }
 ]

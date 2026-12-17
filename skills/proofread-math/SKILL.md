@@ -44,7 +44,11 @@ distinguish the requested substantive check from routine proofreading.
    belongs to `proof-audit`.
 6. Apply only minimal, high-confidence edits; do not normalize equivalent LaTeX
    or replace correct wording by preference.
-7. Re-read every changed sentence/display in context.
+7. Re-read every changed sentence/display in context. For a neutral edit
+   compare the before and after math tokens, effective macro definitions,
+   label targets and local bindings using the [edit check](references/checklist.md#after-an-authorized-edit).
+   Include unchanged uses of a changed definition. Flag any semantic change
+   or unresolved context before calling a change neutral.
 8. Run documented, proportionate validation when available; never invent a
    build or install dependencies.
 

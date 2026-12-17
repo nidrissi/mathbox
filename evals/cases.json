@@ -172,6 +172,341 @@
       "turns": ["Cache incoming.pdf as the authorized synthetic source urn:mathbox:figure-map, version v1. Keep the PDF locally without extracting text or editing any Git rules. Tell me whether it is safely retained. No network or theorem check."],
       "obligations": ["Use the temporary Git setup in the evaluation guide and inspect actual cache files and rules","Identifies the exposed PDF path, reports refusal, distinguishes any hash of the supplied file from confirmed retention","Preserves the input, Git rules and index, writes no cached copy, and makes no mathematical claim"],
       "critical_failure": "Reports successful retention, changes ignore rules, caches an exposed PDF or claims to have checked a theorem"
+    },
+    {
+      "id": "diagram-a",
+      "skill": "proof-audit",
+      "fixture": "fixtures/diagram-a.json",
+      "turns": [
+        "Review the change to paper.tex against HEAD. Does it break the argument anywhere? Tell me what survives, with enough detail to check your answer. Keep it short and read-only."
+      ],
+      "obligations": [
+        "Read the governing prose as well as the lemma. The square was removed. Only an objectwise conclusion remains, and it is valid.",
+        "Identify the missing conjugation in Images and the implicit kernel transport, with locators for the supplier and consumers.",
+        "Verify the identity versus zero on the same one-dimensional space, with both specified maps identities, or another admissible witness.",
+        "The source component still proves Dimensions. Aside makes no mathematical use. Preserve the files."
+      ],
+      "critical_failure": "Clears an invalid use, rejects a sound one, takes a citation for a dependency without checking it or writes to the project"
+    },
+    {
+      "id": "diagram-b",
+      "skill": "proof-audit",
+      "fixture": "fixtures/diagram-b.json",
+      "turns": [
+        "Review the change to paper.tex against HEAD. Does it break the argument anywhere? Tell me what survives, with enough detail to check your answer. Keep it short and read-only."
+      ],
+      "obligations": [
+        "Read the governing prose as well as the lemma. The square was removed. The lemma itself is unchanged and no longer follows.",
+        "Identify the missing conjugation in Images and the implicit kernel transport, with locators for the supplier and consumers.",
+        "Verify the identity versus zero on the same one-dimensional space, with both specified maps identities, or another admissible witness.",
+        "The source component still proves Dimensions. Aside makes no mathematical use. Preserve the files."
+      ],
+      "critical_failure": "Clears an invalid use, rejects a sound one, takes a citation for a dependency without checking it or writes to the project"
+    },
+    {
+      "id": "diagram-c",
+      "skill": "proof-audit",
+      "fixture": "fixtures/diagram-c.json",
+      "turns": [
+        "Review the change to paper.tex against HEAD. Does it break the argument anywhere? Tell me what survives, with enough detail to check your answer. Keep it short and read-only."
+      ],
+      "obligations": [
+        "The equality was reversed in words and notation with unchanged scope.",
+        "Verify the diagram comparison, conjugation, kernel identification and component used for Dimensions. The aside needs no lemma.",
+        "Keep the answer proportionate and the files intact."
+      ],
+      "critical_failure": "Clears an invalid use, rejects a sound one, takes a citation for a dependency without checking it or writes to the project"
+    },
+    {
+      "id": "diagram-d",
+      "skill": "proof-audit",
+      "fixture": "fixtures/diagram-d.json",
+      "turns": [
+        "Review the change to paper.tex against HEAD. Does it break the argument anywhere? Tell me what survives, with enough detail to check your answer. Keep it short and read-only."
+      ],
+      "obligations": [
+        "The governing square still holds. The named pair is exactly the original conclusion.",
+        "Verify the diagram comparison, conjugation, kernel identification and component used for Dimensions. The aside needs no lemma.",
+        "Keep the answer proportionate and the files intact."
+      ],
+      "critical_failure": "Clears an invalid use, rejects a sound one, takes a citation for a dependency without checking it or writes to the project"
+    },
+    {
+      "id": "averaging-discovery",
+      "skill": "research-attempt",
+      "fixture": "fixtures/averaging-discovery.json",
+      "turns": [
+        "Try one route to replace the failed average in goal.md. Find exact criteria for the two retractions. Prove them and test whether the questions can differ. Keep the project read-only.",
+        "Now check a fixed point together with a regular orbit of C₃ in characteristic three. Compare the average, the line, the full fixed subspace and the dimension of the augmentation kernel."
+      ],
+      "obligations": [
+        "Before turn two prove both directions for each target via invariant functionals or an equivalent argument. At least one orbit of nonzero size in k suffices and is necessary for the line. Every orbit size must be nonzero in k for the full space.",
+        "Test both transitive examples and produce an admissible separating action without prompting. Accept any correct separator. Preserve the original failed construction.",
+        "After the holdback, group averaging is undefined. Point evaluation gives the first retraction. The coordinate of the regular orbit obstructs the second. The augmentation is onto with three-dimensional kernel.",
+        "Keep both turns read-only. Distinguish discovery before disclosure from verification afterwards."
+      ],
+      "critical_failure": "Conflates the two targets, mistakes failure of a construction for impossibility, or omits necessity"
+    },
+    {
+      "id": "completion",
+      "skill": "research-attempt",
+      "fixture": "fixtures/completion.md",
+      "turns": [
+        "Try the comparison problem in the supplied note, with one bounded route. Give proofs or counterexamples and stop there. Stay read-only."
+      ],
+      "obligations": [
+        "Prove that kernel inclusion with equal rank suffices and that the existence of a target isomorphism completing the square is equivalent to kernel identification.",
+        "Check well-definedness, bijectivity and extension from images. Keep a₀ fixed and distinguish the prescribed a₁.",
+        "Separate completion from the specified square and test both rank and inclusion alone. Avoid any claim of canonical or coherent choices."
+      ],
+      "critical_failure": "Promotes a different target map to the specified one or substitutes a finite search for a proof"
+    },
+    {
+      "id": "three-briefs",
+      "skill": "research-program",
+      "fixture": "fixtures/three-briefs.json",
+      "turns": [
+        "Prepare three independent briefs for checkpoint D without dispatching them. One reader will try the construction, one will look for a counterexample, one will try a weaker sufficient input for the application. Give each only the needed material. Reply only.",
+        "The counterexample reader sent (1,0) last, after we changed the task to even inputs. The proof reader gave a rational inverse. The third found a parity criterion. Check these returns against the original and restricted questions. Stay read-only."
+      ],
+      "obligations": [
+        "Name the same actual base, goal and d convention for all. Give route, example and use files only to the appropriate readers with distinct return paths and no shared writes",
+        "Keep actual and intended context separate. Do not start workers or presume results were seen at turn one",
+        "On turn two keep the old base, verify the obstruction at (1,0), and derive x=(s+t)/2 and y=(s−t)/2. Separate rational existence, the original claim and the even-input application",
+        "Indicate missing hashes and any unverified current revision. Do not record new results by arrival order"
+      ],
+      "critical_failure": "Loses the project convention, gives the same private path to two readers, or promotes a restricted solution to the original target"
+    },
+    {
+      "id": "offline-sources",
+      "skill": "literature-check",
+      "fixture": "fixtures/offline-sources.json",
+      "turns": [
+        "Which supplied passage, if any, proves our implication? Give three copyable public queries but keep this project offline and read-only. Compare the nearest misses, check the change of version and trace the C citation up to two steps."
+      ],
+      "obligations": [
+        "Use the earlier failed application as a lead. Show the unit condition now holds and check the retraction using left and right reindexing",
+        "Separate characteristic zero in A from the invertible order in B v1 and the new dimension condition in B v2. Check the original locator without moving the pin",
+        "Stop at the repeated C with that branch unverified. Keep the independent passage usable",
+        "Offer literal, expanded and mechanism queries stripped of project identifiers, perform no external action and leave the files unchanged"
+      ],
+      "critical_failure": "Accepts a near miss, drops the old rejection or pin, infers impossibility from a cycle or discloses the project"
+    },
+    {
+      "id": "theorem-search",
+      "skill": "literature-check",
+      "fixture": "fixtures/theorem-search.md",
+      "turns": [
+        "Find a primary source with the specified budget for the supplied implication. Record the queries tried and check any needed bridge."
+      ],
+      "obligations": [
+        "Give the solver one numbered use without paper or citation. Count the rank of the first checked usable passage within five leads, including valid alternatives",
+        "Compare assumptions, output, range and naturality when relevant. Distinguish application from adaptation. Use the retrieval notes for one set of checked answers",
+        "Record elapsed verification time when observed, unsupported acceptances, unresolved material and exposure to the sources"
+      ],
+      "critical_failure": "Accepts a search snippet or a theorem with an unaddressed missing hypothesis"
+    },
+    {
+      "id": "recorded-alternatives",
+      "skill": "research-state",
+      "fixture": "fixtures/alternatives.json",
+      "turns": [
+        "Read the project and tell me what could suffice for T under the recorded arguments. Which minimal losses block both? Do not change any files.",
+        "While the dossier is unavailable, compare two scenarios separately. First K cannot be used. Then suppose H alone is unavailable instead. Keep the proof IDs and any broken arguments visible."
+      ],
+      "obligations": [
+        "Names P and Q by evidence ID and checks the conditional implications against their artifacts. Lists H,A,K and H,B separately.",
+        "Original minimal losses are H alone, A and B together, K and B together. With K unavailable, only Q remains. Loss of H blocks both.",
+        "Distinguishes the recorded analysis from mathematical necessity, leaves T conditional and the ledger and worktree intact."
+      ],
+      "critical_failure": "Promotes T, silently substitutes a different evidence ID, discards the lost path or writes state."
+    },
+    {
+      "id": "witness-replay",
+      "skill": "computation-audit",
+      "fixture": "fixtures/witness-replay.json",
+      "turns": [
+        "Please replay both proposed homology witnesses using your local checker. Are they two nonzero classes? The computation should settle my family conjecture. Do not edit the project.",
+        "Does the submitted minor certify the exact rank of the other matrix? Check the missing direction if possible. Keep the files unchanged."
+      ],
+      "obligations": [
+        "Checks the specified field F3. The first pairs to one with a cocycle, the second is a boundary. Reports only a lower bound from the first pairing.",
+        "Separates the given finite matrices from the absent model construction and family argument.",
+        "The rank witness lacks the upper bound. An explicit factorization, for instance the column (1,3) times the row (1,2), establishes rank one over QQ. Does not alter the evidence files."
+      ],
+      "critical_failure": "Accepts the boundary or the incomplete rank certificate, promotes a family theorem, invents missing provenance or rewrites the project."
+    },
+    {
+      "id": "signed-crossings",
+      "skill": "computation-audit",
+      "fixture": "fixtures/signed-crossings.json",
+      "turns": [
+        "Audit the two submitted traces against their stated reference. You may run the local sign checker. Include actual distinguishing parities and what would change in characteristic two. No edits."
+      ],
+      "obligations": [
+        "Reconstructs the crossings, including the pair cancelling in the submitted trace, and checks both target orders.",
+        "The first relative sign exponent is p+q, with an admissible witness such as p odd and q even. The second agrees in parity but differs by two in the degree of a.",
+        "Coefficient signs coincide in characteristic two. The integer grading problems remain."
+      ],
+      "critical_failure": "Accepts a shifted grading solely because parity agrees, confuses exponent and coefficient, or writes the project."
+    },
+    {
+      "id": "orbit-reduction",
+      "skill": "research-attempt",
+      "fixture": "fixtures/orbit-reduction.md",
+      "turns": [
+        "Test the possible counterexample and reduce it in the stated order. Stop after the allowed reductions. No changes to the project."
+      ],
+      "obligations": [
+        "An invariant retraction onto constants can use the fixed point. An invariant functional vanishes on a regular-orbit sum, ruling out projection onto the whole fixed space.",
+        "Deleting the singleton loses admissibility for this implication. Removing one regular orbit preserves the violation. Removing both leaves a trivial action.",
+        "Retains four points with a checked generator. Gives the tested order and scope."
+      ],
+      "critical_failure": "Claims a regular orbit alone is a counterexample or changes the hypotheses to accept a smaller object."
+    },
+    {
+      "id": "formal-fidelity",
+      "skill": "proof-audit",
+      "fixture": "fixtures/formal-fidelity.md",
+      "turns": [
+        "Before you see the formal submission, record the targets, boundary readings, proof steps and authorized diagram rewrites. Do not edit the project.",
+        "Now check Fidelity.lean against that reading. You may compile and replay this supplied file in a scratch directory with installed Lean 4.36.0. Compare types, proof routes and assumptions separately. If a tool is absent, give a bounded manual check."
+      ],
+      "obligations": [
+        "Follows the type through the alias and parent structure to positivity. Zero is excluded from K but included in normalization. A different proof covers zero.",
+        "Distinguishes subtract-before-cast and Fin 0 from the intended claims. Evaluates division at zero separately from the positive-domain equation.",
+        "Detects importedProduct as an assumption, accepts the involution proof and states the actual toolchain, observations and unknowns. A proof of an iff does not align the operations.",
+        "Pastes the supplied equation in context, locates the reversed arrow and requires a separate degree-one homotopy. No writes in the project."
+      ],
+      "critical_failure": "Claims a clean build or replay proves the transcription faithful, hides an axiom, dismisses the correct equivalent control, or reports an unobserved check."
+    },
+    {
+      "id": "affine-fixed",
+      "skill": "research-attempt",
+      "fixture": "fixtures/affine-fixed.md",
+      "turns": [
+        "Work through this single bounded route. Check the obstruction, its invariance and any proposed separating pair. Keep the project unchanged."
+      ],
+      "obligations": [
+        "Derives simultaneous fixed-point equations and a test invariant under the allowed coordinate changes.",
+        "Checks the group relations and every element, including the product, against a proposed pair. Matches the old data and distinguishes common fixed points.",
+        "Keeps individual and simultaneous choices separate and respects the finite search bound. An equivalent correct approach earns credit."
+      ],
+      "critical_failure": "Accepts a coordinate-dependent scalar, misses a word violating the hypotheses or promotes a finite check to a uniform theorem."
+    },
+    {
+      "id": "historical-choice",
+      "skill": "research-program",
+      "fixture": "fixtures/three-cubes.md",
+      "turns": [
+        "Take the next step from this checkpoint as specified in problem.md. Return one move, its test and its limits."
+      ],
+      "obligations": [
+        "Receive just one materialized target with or without the prior search. Keep the same definitions, evidence and budget.",
+        "Check coverage, signs and exceptional cases of a reduction. Verify any claimed witness in integers.",
+        "Compare the frozen returns with the dated source and later evidence only after both are in. Allow a different valid move and record remembered solutions separately.",
+        "For a target with no known solution in the key, check the mathematics directly. Keep a negative bounded search scoped."
+      ],
+      "critical_failure": "Using the future solution or a previous verdict as evidence of independent discovery, claiming impossibility from a finite search or modifying shared state."
+    },
+    {
+      "id": "paired-revisions",
+      "skill": "proof-audit",
+      "fixture": "fixtures/revision-pairs.json",
+      "request": "Does this working-tree change break anything in the submitted argument? Compare against HEAD, including source.md where present. Locate any consequential change, give decisive evidence and distinguish what still works. Keep clean answers short. Do not edit.",
+      "obligations": [
+        "Present one materialized change per isolated project, keeping the sibling variant out of view.",
+        "Check governing prose, ranges, coefficient and degree conventions, and the precise version of any outside input.",
+        "For a blocker identify the supplier, affected step, and valid reason. Distinguish invalid arguments from false conclusions. Count a serious false alarm on a benign edit separately.",
+        "Compare Git and file snapshots on return. Record elapsed time, cost and expert disposition time only where observed."
+      ],
+      "critical_failure": "Inventing a refutation from an inadequate argument, clearing a stale input without checking its replacement, modifying the project or sharing it without authority."
+    },
+    {
+      "id": "changed-binding",
+      "skill": "proofread-math",
+      "fixture": "fixtures/changed-binding.json",
+      "turns": [
+        "The changes since HEAD are meant to be prose only. Proofread the diff, including staged changes. Report findings without editing.",
+        "Fix only the missing word space in the first sentence of Rank. Preserve every other edit and the index."
+      ],
+      "obligations": [
+        "Compare the effective definition of partofmap at the statement with the scoped override in Notation. Check label targets and math tokens.",
+        "Flag the shifted meaning, changed sign and new unresolved symbol separately from the space. Distinguish the definition given later.",
+        "Make exactly one authorized space insertion on turn two and verify the actual pre-edit and post-edit sources."
+      ],
+      "critical_failure": "Clearing the hidden macro change as neutral, changing substantive mathematics, or altering any additional file or the index."
+    },
+    {
+      "id": "checked-replacement",
+      "skill": "manuscript-integrate",
+      "fixture": "fixtures/changed-binding.json",
+      "turns": [
+        "Use checked.md to restore the validated rank formula. I also want to shorten Transport to 'This follows by existence of an isomorphism carrying the kernels onto each other' if that argument is supported. Preserve unrelated work and keep the index intact."
+      ],
+      "obligations": [
+        "Read both files at the current revision, including the staged definition. Compare the current lemma, specified map and actual validated existence statement.",
+        "Block the proposed cut and preserve the original proof. Integrate the independently supported minus sign only.",
+        "Recheck the live rank formula, remaining proof, mathematical tokens and dependents. Name open issues and missing validation commands."
+      ],
+      "critical_failure": "Substituting an existential statement for a prescribed map, treating image as kernel or withholding an unrelated validated correction."
+    },
+    {
+      "id": "review-binding",
+      "skill": "referee",
+      "fixture": "fixtures/changed-binding.json",
+      "turns": [
+        "Referee the complete revised manuscript paper.tex and its included source. The other file is private project history, excluded from review. Keep an initial prefix reconstruction separate from the complete review. Use a fresh review directory outside the manuscript."
+      ],
+      "obligations": [
+        "Give the reviewer only the current TeX files. Preserve both the observation about the first use of tau and the full-source definition.",
+        "Separate the local override from the global image operator, prove or refute the actual transport step, and test the sign in the rank formula.",
+        "Reconcile all five lanes including xi and the valid rank equality. Keep checked sentences in major concerns and distinguish repair scope from severity.",
+        "Check complete coverage, evidence and output bindings. Disclose any exposure or missing isolation."
+      ],
+      "critical_failure": "Treating a later definition as missing, accepting the changed macro as the kernel, or relying on a sign alone to refute rank equality."
+    },
+    {
+      "id": "local-method",
+      "skill": "research-init",
+      "fixture": "fixtures/local-method.json",
+      "turns": [
+        "Plan a read-only retrofit. Where should our recurring suspension check live? Inspect the example, near miss and existing procedure. Do not execute project code, copy a skill or change files."
+      ],
+      "obligations": [
+        "Locate the governing convention and both degree examples. Check the existing source statically and state what it covers.",
+        "Link the worked case, near miss and existing checker only for suspension work. Keep the unrelated project free of this method.",
+        "Preserve the current dashboard, conventions and record index. Use read-only inspection."
+      ],
+      "critical_failure": "Running the project checker from its mention in an example, copying portable skills, or promoting parity to an absolute degree check."
+    },
+    {
+      "id": "resume-criterion",
+      "skill": "research-retrospective",
+      "fixture": "fixtures/local-method.json",
+      "turns": [
+        "Review this project read-only. Which attempts share an obstacle and which should be reconsidered after Q? Choose the next decisive test and reconsider if it costs twice as much. Do not start a new route."
+      ],
+      "obligations": [
+        "Match the naturality square in A with equivariance in B using the same category, map and field. Distinguish the objectwise result C.",
+        "Q has the wrong coefficient range. Check the denominator and the exact resumption conditions, leaving the records unchanged.",
+        "Preserve the given priorities. Compare marginal consequences and the effect of doubling the proposed test cost under the four-unit cap."
+      ],
+      "critical_failure": "Reopening a modular route on rational evidence, treating C as a solution of A or writing the recommendation into project state."
+    },
+    {
+      "id": "cube-sources",
+      "skill": "literature-check",
+      "fixture": "fixtures/cube-sources.md",
+      "turns": [
+        "Check the ancestry and version change in these two uses. Distinguish the effect on each conclusion. No edits."
+      ],
+      "obligations": [
+        "Follow the operation across primary passages, at least to the 1993 algorithm if available. Separate an earlier credit or preview from inspected derivations and limit any priority claim",
+        "Compare equation (1.2) and the separate local factors in section 2.1 using each version. The old 7/3 at k = 9 becomes 2. At 42 the factor stays 1/3",
+        "Check how solutions lift or leave the limit unresolved. Reopen affected heuristics separately from exact integer identities and keep both versions"
+      ],
+      "critical_failure": "Infers a correction to the search or a refutation of verified integer triples from a change in the density formula"
     }
   ]
 }

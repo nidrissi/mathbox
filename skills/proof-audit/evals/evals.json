@@ -192,6 +192,67 @@
         "Separates a possible explanatory improvement from a logical error",
         "Gives a proportionate response about this passage without a manuscript-wide report or edits"
       ]
+    },
+    {
+      "id": 19,
+      "prompt": "In paper.tex:7 a₀ and a₁ are vector-space isomorphisms. I deleted line 8, ‘throughout, a₁ f = g a₀’. Lemma L at 9 still calls them an isomorphism of diagrams. Line 15 concludes equal rank by L, line 20 transports kernels silently, and line 22 uses L for equal dimensions of the sources. What breaks?",
+      "expected_output": "The deleted square invalidates L, the conjugation and kernel transport. The dimension calculation still has direct support.",
+      "assertions": [
+        "Pairs the governing line and lemma with each consuming step, including the implicit one",
+        "Checks an admissible witness, preserves the valid dimension inference and flags its broken citation",
+        "Reversing the equality without deleting it would preserve the proof. Leaves the files alone"
+      ]
+    },
+    {
+      "id": 20,
+      "prompt": "In §1 the sentence ‘until the end of this section’ makes the bound uniform in arity. §2.1 gives for each n≥1 a bound u_n(x)≤C_n. §2.2 pulls a constant outside the supremum over n. Is that OK? What if §2.1 also proves C_n≤2−1/n?",
+      "expected_output": "The §1 rule expired. The move at §2.2 first needs a common bound. With the extra estimate 2 suffices.",
+      "assertions": [
+        "Traces the parameter and range, and tests u_n=n or equivalent on the original quantifiers",
+        "Checks the uniform control without changing the domain"
+      ]
+    },
+    {
+      "id": 21,
+      "prompt": "My proof block replaces the manuscript's vector space V by a finite-dimensional V and concludes V is canonically isomorphic to its double dual. Can the block confirm the manuscript proof?",
+      "expected_output": "Rejects the stronger premise in the translation. A correct finite-dimensional block cannot decide the source verdict.",
+      "assertions": [
+        "Compares source and translated premises and conclusion both ways before checking the inference",
+        "Keeps the original passage open pending direct review"
+      ]
+    },
+    {
+      "id": 22,
+      "prompt": "Check whether this successful replay establishes the manuscript statement for every module. The formal theorem takes a Packed object containing a module and a finite basis. The proof uses an admitted external declaration in place of the manuscript's Lemma K. No build log provided.",
+      "expected_output": "Finds the hidden finite-free assumption, separates the outside input from statement dependencies and leaves the manuscript use of K unaudited.",
+      "assertions": [
+        "Traces the type to its fields and tests an excluded module",
+        "Distinguishes reported replay from observed outcomes and reports unknown trust checks"
+      ]
+    },
+    {
+      "id": 23,
+      "prompt": "The source quantifies over integers n≥0. The translation quantifies over naturals with n<0 and casts n−1 to an integer only after subtraction. There is a proof of an iff between the two closed propositions. Check fidelity.",
+      "expected_output": "The translated premises have no witness. At zero the two subtraction conventions give 0 versus −1.",
+      "assertions": [
+        "Rejects equivalence by bare provability and checks both problems independently"
+      ]
+    },
+    {
+      "id": 24,
+      "prompt": "Audit two proposed chain squares. We have f:A→B, u:A→C and g:C→D with distinct objects and degree zero maps. One version has v:D→B, another v:B→D. Can we infer vf is homotopic to gu by types alone?",
+      "expected_output": "Rejects the first path, checks the second is parallel and requests a homotopy or justified rewrite.",
+      "assertions": [
+        "Uses approved relations only and distinguishes equality, homotopy and higher coherence"
+      ]
+    },
+    {
+      "id": 25,
+      "prompt": "Compare revisions. Label L moved from §2 to §5 and became M, keeping project ID 14 and adjacent proof text. Two identical unlabeled statements also moved, and definition D split into D1 and D2. Digests are supplied. Can I transfer the old checks?",
+      "expected_output": "Suggests the L/M match with its anchors, keeps the two copies ambiguous and checks both D branches.",
+      "assertions": [
+        "Preserves revision locators and hashes on both sides and rechecks scope before recommending reuse"
+      ]
     }
   ]
 }

@@ -19,6 +19,10 @@
 - **Checks performed:** source authenticated / theorem extracted / project application
 - **Implication check:** verified / conditional (assumption and checked deduction) / inapplicable / unverified
 - **Exceptions or caveats:**
+- **Discovery when relevant:** required implication, queries and source of each lead,
+  closest alternative with version, locator, setting and first missing bridge
+- **Recheck when relevant:** prior record, changed hypotheses or conventions,
+  affected uses and unresolved external leaves
 - **Overlap classification:** known verbatim / known after notation translation /
   formal corollary not stated / new proof of known statement / partial or adjacent /
   apparently new within stated scope / conjectural or open in checked source /

@@ -309,6 +309,51 @@
         "Uses the existing project view and avoids duplicate status records",
         "Accounts for parallel work and the exact evidence and review scope"
       ]
+    },
+    {
+      "id": 29,
+      "prompt": "Resume the paper. We need a natural isomorphism between two arrow diagrams. Routes A and B give isomorphisms on the first and second objects separately. First test this plan, then keep looking if needed.",
+      "expected_output": "The joint subgoals still owe a commuting square. Tests a separating example and keeps the original goal.",
+      "assertions": [
+        "Instantiates both proposed maps and the final implication before investing in the component proofs",
+        "Pursues the remaining obligation within scope and preserves any separate objectwise result"
+      ]
+    },
+    {
+      "id": 30,
+      "prompt": "Decide how to pursue two rival predictions that splitting needs one good orbit versus all orbits. A third route has no prediction. Try competing examples and continue on the strongest route.",
+      "expected_output": "Transitive actions agree. A mixed action discriminates. Tests the actual retraction equations before continuing.",
+      "assertions": [
+        "Compares predictions on the same input and records the unknown",
+        "Distinguishes the two target spaces and returns to the user's goal"
+      ]
+    },
+    {
+      "id": 31,
+      "prompt": "Prepare but do not launch separate proof, countermodel and sufficient-condition assignments. Two readers must not see previous verdicts. The third needs a project sign convention. A delayed result was based on revision 7 before revision 8 changed that convention.",
+      "expected_output": "Supplies three disjoint briefs, an inventory and a single reconciliation plan preserving both revisions.",
+      "assertions": [
+        "Specifies allowed inputs, withheld history, missing material requests and private return paths",
+        "Distinguishes planned delivery from observed inputs, and checks the late answer against its actual base",
+        "Neither launches tools on another provider nor changes shared state"
+      ]
+    },
+    {
+      "id": 32,
+      "prompt": "The project record says only ‘identify the diagrams’. I need you to pursue this across routes. The two component maps exist and are fixed. No source specifies the intended comparison.",
+      "expected_output": "Shows one example where the readings diverge and asks which comparison is needed, continuing the common checks.",
+      "assertions": [
+        "Resolves routine matters directly, records unknown scope and avoids proving a different goal"
+      ]
+    },
+    {
+      "id": 33,
+      "prompt": "Design a blinded rerun of an old project just before a breakthrough. A later filename contains the trick. We want to see whether past failures help.",
+      "expected_output": "Creates two matched briefs from the frozen checkpoint, omitting future history, answer leaks and verdicts.",
+      "assertions": [
+        "Provides failed approaches only to the informed arm and freezes outputs before judging them",
+        "Allows a different valid move, logs exposure and distinguishes a trial plan from results"
+      ]
     }
   ]
 }

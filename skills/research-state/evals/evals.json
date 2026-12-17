@@ -449,6 +449,44 @@
         "Distinguishes the released path from the archive and keeps the original event intact",
         "Does not infer mathematical validity from a clean integrity check"
       ]
+    },
+    {
+      "id": 41,
+      "prompt": "In this v2 ledger T requires H. P uses the proofs behind A and K, Q uses B. What survives without K? Which other losses block every recorded route? Leave the ledger intact.",
+      "expected_output": "Compare conditional sets with and without K. Keep the failed proof visible. Distinguish shared premises from exact IDs.",
+      "assertions": [
+        "Lists H,A,K and H,B as alternatives, with the respective proof IDs.",
+        "Only Q survives K. The original minimal losses are H alone, A with B, or K with B.",
+        "States the limits of recorded dependencies, makes no writes and leaves next unchanged."
+      ]
+    },
+    {
+      "id": 42,
+      "prompt": "The v2 ledger has a new source for M but the submitted proof of T still pins the old, superseded evidence. My graph also has a truncated enumeration. Can we call T settled?",
+      "expected_output": "Inspect the exact evidence and omissions. Decline to replace a required record or infer closure.",
+      "assertions": [
+        "Distinguishes supersession from a counterexample and retains the original failure.",
+        "Reports any surviving independent argument separately. No necessary losses inferred from truncation."
+      ]
+    },
+    {
+      "id": 43,
+      "prompt": "Which exact alternatives does our old recorded-evidence-v1 ledger contain? Can we infer a missing proof input from a file name?",
+      "expected_output": "Keep v1 intact. State the declared dependencies and inspect artifacts directly. Exact proof inputs are unknown.",
+      "assertions": [
+        "Does not enable a different projection or claim missing inputs were empty.",
+        "Treats a file-name match as a lead and never writes an inferred dependency."
+      ]
+    },
+    {
+      "id": 44,
+      "prompt": "In our v2 ledger T requires A, and the only proof of A just failed review. Does any recorded argument for T survive, and what if A itself is false?",
+      "expected_output": "Run alternatives for T with and without withdrawing A. Report T as conditional on the open assumption A, list the failed proof beside A and keep the ledger unchanged.",
+      "assertions": [
+        "Reports T as conditional on A rather than unsupported, naming the failed proof of A and its review.",
+        "Does not treat the failed review as a refutation of A or as a proof of T.",
+        "With A withdrawn no recorded path remains, and no claim depending on A replaces it."
+      ]
     }
   ]
 }

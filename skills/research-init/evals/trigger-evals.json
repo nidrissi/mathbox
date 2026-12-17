@@ -86,5 +86,13 @@
   {
     "query": "Check whether Git ignores the PDFs under papers/local/ and show the rule source.",
     "should_trigger": false
+  },
+  {
+    "query": "Plan how to make our local sign convention, one example, one near miss and our checker available to future sessions.",
+    "should_trigger": true
+  },
+  {
+    "query": "Compute this suspension sign for a single proof.",
+    "should_trigger": false
   }
 ]

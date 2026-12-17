@@ -94,5 +94,21 @@
   {
     "query": "Rerun the whole-paper referee review against the new submission.",
     "should_trigger": false
+  },
+  {
+    "query": "Trace the exact substitution in this proof after the standing hypothesis changed.",
+    "should_trigger": true
+  },
+  {
+    "query": "Check that this Lean declaration really says the same thing as my theorem and inventory its assumptions.",
+    "should_trigger": true
+  },
+  {
+    "query": "Develop a new, simpler proof from scratch.",
+    "should_trigger": false
+  },
+  {
+    "query": "Explain which recorded proof IDs survive a hypothetical withdrawal in .mathbox.",
+    "should_trigger": false
   }
 ]

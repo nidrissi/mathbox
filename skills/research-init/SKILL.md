@@ -170,6 +170,11 @@ Mathbox skills or write skills under root `skills/`. The inspector's `CANONICAL`
 set defines the catalog; consult the skill-layer reference for approved project
 skills and authorized exact versioned vendoring.
 
+For a reusable local method, prefer an [on-demand pointer](references/skill-layer.md#local-methods)
+from the relevant convention to a worked success, a near miss and an
+existing checker. Verify the scope and destinations. Omit it when unrelated.
+Discovery of a checker gives no authority to run it.
+
 ## Phase 5 — validate and report
 
 Remove placeholders outside intentional fenced format examples; verify paths

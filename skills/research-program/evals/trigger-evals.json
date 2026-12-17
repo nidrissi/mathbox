@@ -90,5 +90,17 @@
   {
     "query": "Summarize existing progress read-only and recommend next routes without executing them.",
     "should_trigger": false
+  },
+  {
+    "query": "Test whether our proposed subgoals really imply the main theorem, then continue across routes.",
+    "should_trigger": true
+  },
+  {
+    "query": "Prepare three separate work packets for the ongoing mathematical program and a plan to reconcile them.",
+    "should_trigger": true
+  },
+  {
+    "query": "Give a read-only review of the past failures and suggest one next move.",
+    "should_trigger": false
   }
 ]

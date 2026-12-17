@@ -62,5 +62,33 @@
   {
     "query": "Attack the conjecture by searching for a counterexample up to n = 20 and record the route.",
     "should_trigger": false
+  },
+  {
+    "query": "Replay this exact cycle and separating cocycle from a finite homology calculation against both differentials.",
+    "should_trigger": true
+  },
+  {
+    "query": "Verify the claimed matrix rank using the supplied minor and product in the stated field. The replay hit a rational arithmetic limit.",
+    "should_trigger": true
+  },
+  {
+    "query": "Can you prove the rank-nullity theorem from scratch? There is no computation.",
+    "should_trigger": false
+  },
+  {
+    "query": "Audit these enumerated group actions for omitted stabilizers and recheck the proposed counterexample.",
+    "should_trigger": true
+  },
+  {
+    "query": "Check my computational Koszul signs against these two serialized crossing traces.",
+    "should_trigger": true
+  },
+  {
+    "query": "The signs agree but the implementation swapped two occurrences. Audit the exported permutations and integer shifts.",
+    "should_trigger": true
+  },
+  {
+    "query": "Find a new general splitting criterion from this failed averaging proof, in one bounded research attempt.",
+    "should_trigger": false
   }
 ]

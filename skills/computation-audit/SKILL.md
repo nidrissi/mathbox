@@ -47,6 +47,16 @@ Use [checklist.md](references/checklist.md). Check:
 
 Passing code tests does not automatically verify the theorem.
 
+For a homology class or exact matrix rank, ask for a small independent
+[witness](references/witnesses.md) with ordered bases and a pinned input.
+Check the construction and field separately. Report only a lower bound
+from one separating cocycle or a nonsingular minor alone.
+
+For [signs and separating examples](references/finite-checks.md), retain
+integer shifts alongside parity, challenge a quotient iterator with an
+independent construction and retest every hypothesis after shrinking.
+Reuse examples only after checking them in the current regime.
+
 ## Run proportionately
 
 Use the narrowest authorized command. Record revision, dirty state, argv,

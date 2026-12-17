@@ -10,6 +10,86 @@ manifests have their own schema versions, independent of the plugin version.
 
 ## [Unreleased]
 
+### Added
+
+- The [Codex and Claude Code trial](../evals/results/roadmap-v5/README.md#two-proof-edits-on-codex-and-claude-code)
+  records how both builds handled two proof edits and why the worked example
+  in 5.0.0 limits the comparison ([#44](https://github.com/nidrissi/mathbox/pull/44)).
+
+### Changed
+
+- The [comparison harness](../evals/try-mathbox.md) now uses only the
+  bundled cases. Existing pilot runs still work. Trials prepared with
+  `--plan` need their original offline harness
+  ([#44](https://github.com/nidrissi/mathbox/pull/44)).
+
+## [5.0.0] — 2026-12-17 — Proof revisions, discovery and theorem search
+
+The [v5 roadmap](https://github.com/nidrissi/mathbox/blob/v5.0.0/docs/roadmap-v5.md)
+guides these changes in [#44](https://github.com/nidrissi/mathbox/pull/44).
+See the [examples and trial results](https://github.com/nidrissi/mathbox/blob/v5.0.0/docs/roadmap-v5-implementation.md)
+for what each check establishes. All eleven skills keep their names and
+invocation policies. [Upgrading from 4.7](https://github.com/nidrissi/mathbox/blob/v5.0.0/docs/upgrade.md#if-you-already-use-mathbox-47)
+requires no data migration.
+
+### Added
+
+- The optional `referee` helper `proof_uses.py` compares candidate uses of a
+  prepared statement with an earlier version and locally supplied evidence.
+  It distinguishes single labels containing commas from reference lists,
+  checks literal matches against the source and rejects repeated annotation keys.
+  Inspect JSON or an offline page with collapsible assessments. Neither
+  output changes coverage or records dependencies.
+- `research-state alternatives --goal CLAIM` shows which recorded v2
+  arguments could survive a hypothetical loss of a claim or exact evidence.
+  It lists minimal unresolved inputs and losses, preserving failed proof IDs,
+  the original route ranking and the existing journal format. A premise
+  whose recorded proofs are all stale, failed or withdrawn stays an open
+  assumption, shown with those records.
+- `computation-audit` can replay a nonzero homology class or both bounds
+  on matrix rank over the rationals or a small prime field. The independent
+  `check_witness.py` helper checks exact arithmetic against pinned input
+  bytes using standard Python. The rational size limit applies to products
+  and partial sums even if later terms cancel.
+- `computation-audit` can compare two Koszul sign calculations, check
+  permutation endpoints, identify distinguishing parities and expose
+  integer shifts hidden by parity.
+  Computation audits and bounded attempts can test a reduced witness,
+  restore orbit counts and reuse checked examples to separate predictions.
+- Contributors can reproduce the [development trials](https://github.com/nidrissi/mathbox/blob/v5.0.0/evals/results/roadmap-v5/README.md)
+  and [screen paired revision grades](https://github.com/nidrissi/mathbox/blob/v5.0.0/evals/roadmap/README.md) with
+  separate counts for diagnoses, false blockers and false assurances.
+  The paired bootstrap gives the same intervals in any run order.
+  The three-cubes replay checks integer triples, accepts cancelling
+  pairs and rejects duplicate targets. Invalid revision selections and
+  unfilled three-cubes templates give command-line guidance.
+- [Try Mathbox](https://github.com/nidrissi/mathbox/blob/v5.0.0/evals/try-mathbox.md)
+  replays the new helpers offline
+  and compares the committed checkout with 4.7.0 on matching projects.
+  It can verify separate Codex installations, record one answer at a time
+  and shuffle copies for human review.
+
+### Changed
+
+- `proof-audit` now pairs a disputed inference with its source passage and
+  governing assumptions. It traces quantity changes, reconstructs proposed
+  cuts and separates formal statement fidelity, proof route and trust.
+  Clean local checks can stay in one paragraph.
+- `referee` and Math Scout connect serious objections to the exact wording
+  the reviewer checked and distinguish impact from repair effort.
+  `proofread-math` and `manuscript-integrate` check effective macro
+  definitions, references and bindings after authorized edits.
+- Research programs test whether proposed subgoals imply the original goal,
+  compare predictions and prepare separate assignments with explicit inputs.
+  Attempts can derive weaker sufficient conditions and separating examples.
+  Retrospectives compare shared obstacles, changed evidence and route costs.
+  `research-init` can link a local method with a worked example, near miss
+  and existing check without copying the skill.
+- `literature-check` can search for the missing implication, compare the
+  closest mismatch, revisit earlier rejected applications and trace proof
+  methods or source changes. Offline queries and manually supplied leads
+  keep confidential work local.
+
 ## [4.7.0] — 2026-12-13 — Research handoffs and revision review
 
 See the [upgrade guide](https://github.com/nidrissi/mathbox/blob/v4.7.0/docs/upgrade.md) for the compatibility and migration
@@ -631,7 +711,8 @@ This history predates versioned releases; the project was first called
 - August 2026: packaged as a plugin, renamed `mathbox`, and prepared for
   release as 2.0.0.
 
-[Unreleased]: https://github.com/nidrissi/mathbox/compare/v4.7.0...HEAD
+[Unreleased]: https://github.com/nidrissi/mathbox/compare/v5.0.0...HEAD
+[5.0.0]: https://github.com/nidrissi/mathbox/compare/v4.7.0...v5.0.0
 [4.7.0]: https://github.com/nidrissi/mathbox/compare/v4.6.0...v4.7.0
 [4.6.0]: https://github.com/nidrissi/mathbox/compare/v4.5.0...v4.6.0
 [4.5.0]: https://github.com/nidrissi/mathbox/compare/v4.4.0...v4.5.0

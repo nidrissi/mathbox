@@ -250,6 +250,69 @@
         "Checks the actual inputs and labels any unavailable data",
         "Does not treat an unobserved initial condition as a failure of the identity or close the larger investigation"
       ]
+    },
+    {
+      "id": 24,
+      "prompt": "Try to repair the kernel step in completion.md. Keep the two fixed comparison maps in view. Stop after the sufficient conditions and their limits.",
+      "expected_output": "Proves two valid replacements and separates them from commutation for the specified maps.",
+      "assertions": [
+        "Checks rank-nullity, kernel inclusion and extension from images with both directions justified",
+        "Gives a separating example and avoids promoting noncanonical choices"
+      ]
+    },
+    {
+      "id": 25,
+      "prompt": "Find sharp criteria for the two questions in goal.md of the averaging discovery project, in one bounded attempt.",
+      "expected_output": "Parameterizes invariant functionals and proves necessity and sufficiency for both targets over the stated field.",
+      "assertions": [
+        "Separates a single invertible orbit size from invertibility on every orbit with an admissible action",
+        "Retains the failed averaging argument and the original goal independently of the repaired claims"
+      ]
+    },
+    {
+      "id": 26,
+      "prompt": "Try an obstruction invariant for solving Ax=b in the integers where labels of the rows may change. The old test compares rational ranks. Test A=(2), b=1 versus b=2 and say which failed implications propagate.",
+      "expected_output": "Takes the class of b modulo the integral image. It vanishes exactly for integral solvability and is transported by row permutations.",
+      "assertions": [
+        "Shows how the residual changes on changing x and separates the same rational ranks",
+        "Checks invariant transport and rejects a raw first-row value. Uses failure of a necessary condition in the correct direction"
+      ]
+    },
+    {
+      "id": 27,
+      "prompt": "Try a single transfer to fill the missing cell. We checked plain linear sections over Q and F₃ and equivariant sections over Q and F₅ for a surjection of C₃-modules. Can the averaging step be used at 3? Test the augmentation of the regular module.",
+      "expected_output": "Places the four checked results on two axes, identifies the denominator and tests an equivariant lift of one at the missing prime.",
+      "assertions": [
+        "Explains why the invariant vectors all map to zero in the regular module at 3",
+        "Separates the target from its nonequivariant version without claiming priority from an empty cell"
+      ]
+    },
+    {
+      "id": 28,
+      "prompt": "Compare two proposed simplifications of an image-dimension argument as one research task. One invokes full semisimplicity. One proves a rank equality by a pair of invertible basis changes. The proof currently establishes a natural family but only uses this rank.",
+      "expected_output": "Checks the exact final inference and compares removed assumptions with the stronger outside dependency.",
+      "assertions": [
+        "Counts independent proof inputs, names remaining hypotheses and preserves the original claim",
+        "Assesses readability and does not choose by length alone"
+      ]
+    },
+    {
+      "id": 29,
+      "prompt": "Find a smaller C3-action separating splitting of constants from splitting all invariants over F3. Start with one singleton and two regular orbits. Try whole-orbit deletions only and keep the action nontrivial.",
+      "expected_output": "Test each reduction against all constraints, keeping the singleton and one regular orbit.",
+      "assertions": [
+        "Checks admissibility and the failed conclusion. Deleting the fixed point loses the line splitting.",
+        "States the reduction order and limits minimality to tested operations."
+      ]
+    },
+    {
+      "id": 30,
+      "prompt": "One more bounded test is authorized. All transitive examples so far agree on the two splitting predictions. Choose a low-cost separating example from the recorded candidates and verify it again.",
+      "expected_output": "Compare predicted outcomes and actual cost before choosing the mixed orbit.",
+      "assertions": [
+        "Rechecks the exact hypotheses and prediction on the reused example.",
+        "Retains unknown predictions and avoids spending the budget on a larger indistinguishable transitive case."
+      ]
     }
   ]
 }

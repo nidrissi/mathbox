@@ -22,6 +22,7 @@ class RefereeResources(BuildHookInterface):
             skill / "SKILL.md",
             skill / "scripts/prepare_manuscript.py",
             skill / "scripts/review_artifacts.py",
+            skill / "scripts/proof_uses.py",
             skill / "scripts/assemble_review.py",
             *sorted((skill / "references").rglob("*")),
         ]

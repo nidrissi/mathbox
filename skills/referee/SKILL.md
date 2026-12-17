@@ -52,6 +52,16 @@ its load-bearing proofs and sections. Read abstract/introduction together with
 actual theorem statements. Extracted context is an index, not proof evidence;
 read referenced definitions and arguments in full.
 
+For a disputed use, locate both the supplied conclusion and the consuming
+step, including scoped assumptions, implicit substitutions and exceptions.
+For a prepared source with many cross-references, the optional
+[candidate reader](references/proof-uses.md) can locate an uncited term
+alongside references, annotations and earlier versions. Check each role
+against the argument. Keep verdicts out of blind passes.
+For a shortened proof, a fresh prefix reading can diagnose exposition.
+Check the reconstruction against the full source before deciding validity.
+Keep that limited reading separate from the five coverage obligations.
+
 Choose review units by dependency structure: one section or subsection, a
 theorem and proof, several tightly coupled sections, or one whole-paper
 question. Include substantive front matter and appendices. Inspect skipped
@@ -180,6 +190,11 @@ python3 <skill-directory>/scripts/review_artifacts.py RUN --require-complete --j
 Keep partial reviews with explicit gaps. A strict check distinguishes incomplete
 coverage from broken evidence. It cannot certify actual reading, independence or
 mathematical correctness.
+
+For each major or critical concern, check the exact sentence the author
+will read against its evidence, including in the Summary. Separate effect
+on the result from repair effort. Keep any unsettled part open. The
+artifact reader checks only bindings, not whether the wording fits the evidence.
 
 For a revised manuscript follow [preparation.md](references/preparation.md).
 Check context, dependencies, review contract and prior artifacts even when

@@ -108,6 +108,155 @@
       "installed": ["research-init"],
       "first": ["research-init"], "followups": [],
       "excluded": [], "codex_auto": []
+    },
+    {
+      "id": "translation",
+      "query": "Compare the elaborated theorem to the source claim, including bundled assumptions.",
+      "first": [
+        "proof-audit"
+      ],
+      "followups": [],
+      "excluded": [
+        "computation-audit",
+        "proofread-math"
+      ],
+      "codex_auto": [
+        "proof-audit"
+      ]
+    },
+    {
+      "id": "neutral",
+      "query": "Proofread the revised TeX for macro and label drift only.",
+      "first": [
+        "proofread-math"
+      ],
+      "followups": [],
+      "excluded": [
+        "proof-audit",
+        "manuscript-integrate"
+      ],
+      "codex_auto": [
+        "proofread-math"
+      ]
+    },
+    {
+      "id": "review-wording",
+      "query": "Give a full referee report and check how strongly each major objection can be stated.",
+      "first": [
+        "referee"
+      ],
+      "followups": [
+        "proof-audit"
+      ],
+      "excluded": [
+        "proofread-math"
+      ],
+      "codex_auto": [
+        "referee"
+      ]
+    },
+    {
+      "id": "discover",
+      "query": "Try just one structural repair of this failed averaging step and find a separating example.",
+      "first": [
+        "research-attempt"
+      ],
+      "followups": [
+        "proof-audit"
+      ],
+      "excluded": [
+        "research-program"
+      ],
+      "codex_auto": []
+    },
+    {
+      "id": "same-obstacle",
+      "query": "Compare the old project attempts for shared bottlenecks and advise me what to resume. Read only.",
+      "first": [
+        "research-retrospective"
+      ],
+      "followups": [],
+      "excluded": [
+        "research-program"
+      ],
+      "codex_auto": []
+    },
+    {
+      "id": "packets",
+      "query": "Organize the ongoing proof program into three private assignments and reconcile the existing returns.",
+      "first": [
+        "research-program"
+      ],
+      "followups": [
+        "research-state"
+      ],
+      "excluded": [
+        "research-init"
+      ],
+      "codex_auto": [
+        "research-program"
+      ]
+    },
+    {
+      "id": "local-method",
+      "query": "Set up the repository so future sessions find our existing local grading checks on demand.",
+      "first": [
+        "research-init"
+      ],
+      "followups": [],
+      "excluded": [
+        "research-attempt"
+      ],
+      "codex_auto": []
+    },
+    {
+      "id": "find-arrow",
+      "query": "I need a primary theorem for the missing comparison, with a precise explanation of the closest wrong match.",
+      "first": [
+        "literature-check"
+      ],
+      "followups": [],
+      "excluded": [
+        "proof-audit",
+        "research-attempt"
+      ],
+      "codex_auto": [
+        "literature-check"
+      ]
+    },
+    {
+      "id": "recorded-alternatives",
+      "query": "In our .mathbox ledger show which recorded proof of T still works if input E000045 becomes unavailable. No writes.",
+      "first": [
+        "research-state"
+      ],
+      "followups": [
+        "proof-audit"
+      ],
+      "excluded": [
+        "research-attempt",
+        "research-retrospective"
+      ],
+      "codex_auto": [
+        "research-state"
+      ]
+    },
+    {
+      "id": "witness-arithmetic",
+      "query": "Independently replay these rational homology matrices, cycle and cocycle and tell me what the computation implies.",
+      "first": [
+        "computation-audit"
+      ],
+      "followups": [
+        "proof-audit"
+      ],
+      "excluded": [
+        "research-state",
+        "research-attempt"
+      ],
+      "codex_auto": [
+        "computation-audit"
+      ]
     }
   ]
 }

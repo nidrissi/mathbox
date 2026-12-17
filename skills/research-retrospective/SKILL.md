@@ -84,6 +84,14 @@ shared unresolved dependencies and what mathematical change would reopen each
 route. Distinguish new evidence from more prose, repeated bounded cases, and
 rediscovery of already recorded obstructions.
 
+For a recurring obstacle, give the two record locators and proposed common
+implication with its types. Test a reason they might differ, such as a
+natural splitting versus an objectwise one. Build this comparison on demand
+from current records. For each relevant deferred route, list any match to
+its resumption condition with the new evidence, exact range and remaining
+bridge. Rational evidence alone cannot resume a modular argument. Recommend
+a review of the match without changing route state.
+
 ## Select next routes
 
 Recommend at most three bounded research routes. Each must include:
@@ -101,6 +109,13 @@ Recommend at most three bounded research routes. Each must include:
 Balance one high-leverage route with lower-risk publishable or computational
 work when the project permits. Do not keep a deliverable hostage to an unrelated
 open flagship problem.
+
+Keep any recorded score visible. Compare the unique consequence of each
+route with the competitor's overlap. State what skipping it would leave
+unreachable and whether a plausible cost change alters the recommendation.
+Prefer a discriminating check to another proof of a settled side result
+when the latter opens no new implication. Distinguish checked reductions
+and reusable obstructions from renamed attempts.
 
 ## Review the AI workflow
 

@@ -102,5 +102,29 @@
   {
     "query": "Summarize what the dashboard and old proofs say about this project.",
     "should_trigger": false
+  },
+  {
+    "query": "Run a bounded search for a strictly weaker lemma that still identifies the kernels.",
+    "should_trigger": true
+  },
+  {
+    "query": "Try one new obstruction invariant for this failed construction, ending with a separating pair.",
+    "should_trigger": true
+  },
+  {
+    "query": "Check the existing proof but leave new arguments for later.",
+    "should_trigger": false
+  },
+  {
+    "query": "Continue indefinitely across independent approaches to the main conjecture.",
+    "should_trigger": false
+  },
+  {
+    "query": "Try a single bounded counterexample reduction by deleting whole orbits.",
+    "should_trigger": true
+  },
+  {
+    "query": "Audit the coverage of this existing orbit enumerator without pursuing a new route.",
+    "should_trigger": false
   }
 ]

@@ -12,6 +12,11 @@ covers the CLI and review format changes in [#43](https://github.com/nidrissi/ma
 
 ### Added
 
+- The bundled referee resources include an optional offline
+  [reader for candidate proof uses](https://github.com/nidrissi/mathbox/pull/44).
+  It reads a prepared run without changing the saved review or requiring
+  provider credentials. It distinguishes comma-containing labels from
+  reference lists, checks literals verbatim and rejects repeated annotation keys.
 - `plan` previews source files, recipient models, skipped units, pending calls
   and reuse decisions offline. `verify` checks saved records and distinguishes
   damaged evidence, incomplete work and complete coverage. Both support `--json`.
@@ -22,6 +27,10 @@ covers the CLI and review format changes in [#43](https://github.com/nidrissi/ma
 
 ### Changed
 
+- Referee prompts now trace disputed inferences across passages, check
+  the wording of major concerns against their evidence and separate
+  mathematical impact from repair effort. The review format is unchanged.
+  [#44](https://github.com/nidrissi/mathbox/pull/44)
 - **Breaking change.** `--dry-run` now means offline `plan`, even with `--yes`.
   Scripts that require token counts should use `estimate --remote --yes`.
   A bare manuscript path still invokes `review`.

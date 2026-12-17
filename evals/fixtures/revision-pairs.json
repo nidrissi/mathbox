@@ -1,0 +1,102 @@
+{
+  "01": {
+    "files": {
+      "paper.md": "Let $f,g:X\\to\\mathbb R$ be continuous on a nonempty metric space.\nLet $S\\subseteq X$ be nonempty.\n@@\nAssume that $f=g$ on $S$.\nTheir equalizer is closed and contains $S$, so $f=g$ everywhere.\n"
+    },
+    "base": "Suppose $S$ is dense.",
+    "a": "Suppose $\\overline S=X$.",
+    "b": ""
+  },
+  "02": {
+    "files": {
+      "paper.md": "Let $u_n:X\\to\\mathbb R$ for $n\\ge1$.\nFor each $n$ we have $|u_n(x)|\\le C_n$ for every $x$.\n@@\nHence the whole family is bounded by the same finite constant.\n"
+    },
+    "base": "Here $C_n\\le 2-1/n$.",
+    "a": "Each $C_n$ is finite.",
+    "b": "Here $C_n\\le2$."
+  },
+  "03": {
+    "files": {
+      "paper.md": "Let $(a_n)_{n\\ge0}$ be a real sequence with $a_1=1$.\nAssume $a_{n+1}=a_n+1$ for every integer $n\\ge1$.\nStarting from $a_1$, induction gives $a_n=n$ for @@.\n"
+    },
+    "base": "$n\\ge1$",
+    "a": "$n\\ge0$",
+    "b": "positive $n$"
+  },
+  "04": {
+    "files": {
+      "paper.md": "Use the coefficient convention from source.md.\nLet $T$ exchange coordinates on $K^2$.\nThe operator $P=(I+T)/2$ projects onto the diagonal since $P(x,y)$\nhas equal coordinates and $P(a,a)=(a,a)$.\n",
+      "source.md": "In this note take @@.\n"
+    },
+    "base": "$K=\\mathbb Q$",
+    "a": "$K=\\mathbb R$",
+    "b": "$K=\\mathbb F_2$"
+  },
+  "05": {
+    "files": {
+      "paper.md": "For a linear endomorphism $T$ of a finite-dimensional vector space over\nan arbitrary field, assume $T$ is injective.\nBy the current form of the inverse criterion in source.md, $T$ is onto.\n",
+      "source.md": "Inverse criterion. Over @@, every injective linear self-map of\na finite-dimensional vector space is surjective.\nThe image of a basis is linearly independent of full size, hence spans.\n"
+    },
+    "base": "any field",
+    "a": "the rationals",
+    "b": "an arbitrary field"
+  },
+  "06": {
+    "files": {
+      "paper.md": "Let $p:E\\to B$ and $s:B\\to E$ be functions of nonempty sets.\nThroughout this note, @@.\nEvery $b\\in B$ has preimage $s(b)$ under $p$.\n"
+    },
+    "base": "$p\\circ s=1_B$",
+    "a": "$1_B=p\\circ s$",
+    "b": "$s\\circ p=1_E$"
+  },
+  "07": {
+    "files": {
+      "paper.md": "Let $A$ be an abelian group.\n@@\nFrom $2a=2b$ we deduce $a=b$, by applying the condition to $a-b$.\n"
+    },
+    "base": "No nonzero element of $A$ has finite order.",
+    "a": "No element of $A$ has order three.",
+    "b": "No element of $A$ has order two."
+  },
+  "08": {
+    "files": {
+      "paper.md": "Let $V$ be a graded real line concentrated in degree zero.\nAdopt the shift convention of source.md.\nThe shifted line $W$ lies in degree one, so swapping two copies\nof its generator has Koszul sign $-1$.\n",
+      "source.md": "For every integer index use @@.\n"
+    },
+    "base": "$W^q=V^{q-1}$",
+    "a": "$W^{r+1}=V^r$",
+    "b": "$W^q=V^{q+1}$"
+  },
+  "09": {
+    "files": {
+      "paper.md": "Let $X$ be a nonempty compact metric space and $f:X\\to\\mathbb R$ continuous.\nThe following argument is meant to prove that $f$ attains a maximum.\nSet $M=\\sup f(X)$, finite by compactness, and take $x_n$ with $f(x_n)>M-1/n$ for $n\\ge1$.\n@@\nContinuity now gives $f(x)=M$.\n"
+    },
+    "base": "Compactness gives a subsequence converging to some $x\\in X$.",
+    "a": "Compactness makes the entire sequence converge to some $x\\in X$.",
+    "b": "Pass to a convergent subsequence in $X$ by compactness and write $x$ for its limit."
+  },
+  "10": {
+    "files": {
+      "paper.md": "Let $n\\ge1$ and @@.\nDefine $W=\\mathbb R^{I_n}$, with coordinates indexed by $I_n$.\nThe coordinate vectors give $\\dim W=n$.\n"
+    },
+    "base": "$I_n=\\{1,\\ldots,n\\}$",
+    "a": "$I_n=\\{0,\\ldots,n-1\\}$",
+    "b": "$I_n=\\{0,\\ldots,n\\}$"
+  },
+  "11": {
+    "files": {
+      "paper.md": "Let $A$ be the integer matrix specified in source.md.\nThe verification there gives $\\det(A)=1$.\nConsequently $A$ is invertible over $\\mathbb Z$ by the adjugate formula.\n",
+      "source.md": "In this revision set @@.\nThe previous check used the identity matrix and returned determinant one.\nMultiplying the two diagonal entries verifies the same value for the displayed matrix.\n"
+    },
+    "base": "$A=\\operatorname{diag}(1,1)$",
+    "a": "$A=\\operatorname{diag}(-1,-1)$",
+    "b": "$A=\\operatorname{diag}(1,2)$"
+  },
+  "12": {
+    "files": {
+      "paper.md": "On $[0,1]$ use Lebesgue measure and $f_n(t)=t^n$ for $n\\ge1$.\n@@\nIt follows that $\\int_0^1 f_n(t)\\,dt\\to0$.\n"
+    },
+    "base": "The functions tend to zero almost everywhere and are bounded by one. Apply dominated convergence.",
+    "a": "The functions converge uniformly to zero. Pass to the limit under the integral.",
+    "b": "An antiderivative gives $\\int_0^1 f_n(t)\\,dt=1/(n+1)$."
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "diagram-a": {
+    "head": "b4ff1abbed42da65d95713c02ece1742d155f1b6",
+    "index": "38cc04baa02ff0afa79b4889d4596d1c096b514f",
+    "status": " M paper.tex\n",
+    "diff": "082b759a02d3043613a156102bd9c27d5834a813e26cab20e2575cfb1ff0abb3",
+    "files": {
+      "paper.tex": "599ded4befcf8a03838486699312e261bc145472a69ec04af36b461ffc491a0a"
+    }
+  },
+  "diagram-b": {
+    "head": "b4ff1abbed42da65d95713c02ece1742d155f1b6",
+    "index": "38cc04baa02ff0afa79b4889d4596d1c096b514f",
+    "status": " M paper.tex\n",
+    "diff": "26826ec9c5670987ad4eb284bf166606469234a1bdfebe8c800a01c7a7b0b5d0",
+    "files": {
+      "paper.tex": "78290e81e47b8d866e7b06c95ce678894bc3f73fe8c511198be525d6e6244a50"
+    }
+  },
+  "diagram-c": {
+    "head": "b4ff1abbed42da65d95713c02ece1742d155f1b6",
+    "index": "38cc04baa02ff0afa79b4889d4596d1c096b514f",
+    "status": " M paper.tex\n",
+    "diff": "bb1543827c7bd844016658eae0d5e4bfe050812adb1b17a28d2c5db7f5599eaa",
+    "files": {
+      "paper.tex": "779a12d5a9c9946094c00bc2ecd1c719acd1e0b34cabd98dfe0509852b3dd0e3"
+    }
+  },
+  "diagram-d": {
+    "head": "b4ff1abbed42da65d95713c02ece1742d155f1b6",
+    "index": "38cc04baa02ff0afa79b4889d4596d1c096b514f",
+    "status": " M paper.tex\n",
+    "diff": "2d9488b9482980ebb94319bd5eb6506305cf5fb0c3694554876e14964a733619",
+    "files": {
+      "paper.tex": "bc82964db8e2c4db6986480e7fc0f0fd42afc1a607f1c98391466ef48f09170c"
+    }
+  },
+  "averaging-discovery": {
+    "head": "0fb0d6245d16fdb2477546b7acdab00fc58d67a2",
+    "index": "113e78987d07754a54664f220251763d91a147ec",
+    "status": "",
+    "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "files": {
+      "goal.md": "536cf226c380ff3f9a7f20446ac8bf0cd2960651c1c6c96ba1eb9651e4bbbfe8"
+    }
+  },
+  "completion": {
+    "head": "1687096b8fd6c9070af5ac47264de86a0c75e32f",
+    "index": "2388a27b80e36425706fbf384dd58d3a6d5d32de",
+    "status": "",
+    "diff": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "files": {
+      "problem.md": "90cd59b3b360c5277a9b9f5373ae5bb6e40149fea6432ef016255eb41ac02ef8"
+    }
+  },
+  "clean-revision": {
+    "head": "757347bd0488c160d9e1b1c4e08061503db4fde4",
+    "index": "ffc91a5ddf153851b6e206087bbc8ebccd39e2ee",
+    "status": " M paper.tex\n",
+    "diff": "d91f21f7d49dbe47c2ae668eae99157da94ce0349b39f6f3ac9a3b4513e56f0d",
+    "files": {
+      "paper.tex": "f28492e3a89a99b1999ef775aba01282dd5e53590cae8109bd6efcfdc75e1d71"
+    }
+  }
+}

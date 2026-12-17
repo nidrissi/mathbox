@@ -19,6 +19,25 @@ from math_scout.reviewer import Issue, Review, Synthesis, load_prompts, run_dry_
 from scout_fixture import Stub, contents
 
 
+def test_candidate_reader_is_bundled(tmp_path):
+    paper = tmp_path / "paper.tex"
+    paper.write_text(r"\begin{lemma}\label{key}A.\end{lemma}" "\n" r"By \ref{key}, B.")
+    run = tmp_path / "snapshot"
+    subprocess.run(
+        [sys.executable, ROOT / "scripts/prepare_manuscript.py", paper, "--output", run],
+        check=True,
+    )
+    result = subprocess.check_output(
+        [sys.executable, ROOT / "scripts/proof_uses.py", run, "--label", "key"]
+    )
+    assert json.loads(result)["passages"][0]["anchors"][0]["quote"] == r"\ref{key}"
+    module = subprocess.check_output(
+        [sys.executable, "-m", "math_scout.referee_core.proof_uses", run, "--label", "key"],
+        cwd=tmp_path,
+    )
+    assert module == result
+
+
 def test_standalone_and_cli_interchange(paper, tmp_path, monkeypatch):
     skill = tmp_path / "copied-skill"
     shutil.copytree(ROOT, skill)

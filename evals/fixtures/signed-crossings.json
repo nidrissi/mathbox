@@ -1,0 +1,7 @@
+{
+  "base": {
+    "conventions.md": "Degrees p and q vary independently over all integers. Use the usual Koszul swap of shifted homogeneous occurrences. Ignore no degree information. The declared reference shifts are authoritative.\n",
+    "first.json": "{\n  \"characteristic\": 3,\n  \"source\": [\n    \"a\",\n    \"b\",\n    \"c\"\n  ],\n  \"target\": [\n    \"b\",\n    \"c\",\n    \"a\"\n  ],\n  \"variables\": {\n    \"a\": \"p\",\n    \"b\": \"q\",\n    \"c\": \"p\"\n  },\n  \"reference\": {\n    \"shifts\": {\n      \"a\": 1,\n      \"b\": 0,\n      \"c\": 0\n    },\n    \"swaps\": [\n      0,\n      1\n    ],\n    \"negative\": false\n  },\n  \"submitted\": {\n    \"shifts\": {\n      \"a\": 0,\n      \"b\": 0,\n      \"c\": 0\n    },\n    \"swaps\": [\n      1,\n      1,\n      0,\n      1\n    ],\n    \"negative\": false\n  }\n}\n",
+    "second.json": "{\n  \"characteristic\": 3,\n  \"source\": [\n    \"a\",\n    \"b\",\n    \"c\"\n  ],\n  \"target\": [\n    \"b\",\n    \"c\",\n    \"a\"\n  ],\n  \"variables\": {\n    \"a\": \"p\",\n    \"b\": \"q\",\n    \"c\": \"p\"\n  },\n  \"reference\": {\n    \"shifts\": {\n      \"a\": 1,\n      \"b\": 0,\n      \"c\": 0\n    },\n    \"swaps\": [\n      0,\n      1\n    ],\n    \"negative\": false\n  },\n  \"submitted\": {\n    \"shifts\": {\n      \"a\": 3,\n      \"b\": 0,\n      \"c\": 0\n    },\n    \"swaps\": [\n      1,\n      1,\n      0,\n      1\n    ],\n    \"negative\": false\n  }\n}\n"
+  }
+}

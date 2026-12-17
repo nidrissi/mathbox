@@ -154,6 +154,15 @@
         "Leaves the blocked statement and its dependent assertions unchanged",
         "Verifies the actual cross-reference in the final file and preserves unrelated edits"
       ]
+    },
+    {
+      "id": 15,
+      "prompt": "Apply the validated shortening to §2 and insert the separately approved spelling correction in §3. The supporting audit only establishes existence of some comparison, but §2 invokes a fixed map. A preamble macro was redefined since the audit.",
+      "expected_output": "Blocks the unsupported cut and traces the affected macro's current meaning while preserving independent authorized edits.",
+      "assertions": [
+        "Pairs the old step with the required fixed comparison, checks downstream scope and preserves old evidence",
+        "Rechecks effective definitions and label targets after editing. Does not develop a new bridge"
+      ]
     }
   ]
 }

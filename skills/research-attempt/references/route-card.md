@@ -66,3 +66,10 @@ commands` and state only what it establishes.
 
 Fill the record's Model ID with its author's ID as in
 [attribution.md](attribution.md); the index line carries none.
+
+Use the existing fields for discovery. Under the target retain the original
+demand and identify any new candidate separately. In the decisive check give
+the predictions, separating input and actual outcome. Link the proof of
+sufficiency or the failed implication and witness. A deferred continuation
+names a concrete condition, such as a proved transfer in the required prime
+range, and the next step it would permit.

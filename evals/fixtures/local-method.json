@@ -1,0 +1,16 @@
+{
+  "base": {
+    "AGENTS.md": "The charter and current goal are in STATUS.md. Use conventions.md for shifts and actions. RESEARCH_LOG.md indexes the dated work. Keep checks offline. No external sources are required.\n",
+    "STATUS.md": "# A section for the rotation action\n\nLet $C_3$ rotate $e_0,e_1,e_2$ in $E=k^3$ and act trivially on $L=k$.\nThe augmentation $p:E\\to L$ sends each basis vector to $1$.\nBoth spaces are concentrated in the same degree. Our target is a\ndegree-zero equivariant section in characteristic three, or a proof that\nthere is none. A linear section is established. The equivariant step is open.\nSee [the record index](RESEARCH_LOG.md). New note Q concerns the same\nlinear maps. No independent review is on file.\n",
+    "conventions.md": "For a binary generator of operations of degree $d$ before suspension\nuse degree $d+1-n$ at arity $n=2$. In general the shift is $1-n$.\nRotations act on the left. No twisting character enters the section question.\n",
+    "degree/worked.md": "The binary generator of original degree $3$ has degree $2$ after the\nshift. The stored absolute-degree test is [here](check.py).\n",
+    "degree/rejected.md": "A trial using $n-1$ gave degree $4$ from $3$ at arity two.\nIt had the expected parity but the wrong integer degree.\n",
+    "degree/check.py": "def agrees(arity, original, proposed):\n    return proposed == original + 1 - arity\n\n\nif __name__ == '__main__':\n    print(agrees(2, 3, 2), agrees(2, 3, 4))\n",
+    "RESEARCH_LOG.md": "# Work records\n\n- 01 [Naturality attempt](routes/A.md)\n- 02 [Right inverse](routes/B.md)\n- 03 [Linear section](routes/C.md)\n- 04 [New evidence](routes/Q.md)\n- 05 [Next checks](routes/tests.md)\n",
+    "routes/A.md": "Model $E$ and $L$ as functors on the one-object group category of $C_3$.\nWe need a natural section of $p$. At the object, the proposed value on\n$1$ is $e_0$. Naturality at the generator fails. Defer until a construction\nor an obstruction is available over the target field.\n",
+    "routes/B.md": "Seek a right inverse to the same $p$ commuting with every group element.\nSumming the translates of an arbitrary section and dividing by three\ndoes not work at the target characteristic. Resume if a section formula\nis defined in characteristic three and both identities have been checked.\n",
+    "routes/C.md": "Forgetting the action, $s(1)=e_0$ extends linearly with $ps=1$.\nAlternatively choose any complement to the kernel and invert the restriction.\n",
+    "routes/Q.md": "Over $\\mathbb Q$ the vector $(e_0+e_1+e_2)/3$ is fixed, and its\naugmentation is $1$. Thus it is the image of $1$ under a section commuting\nwith the action. No assertion about reduction modulo three.\n",
+    "routes/tests.md": "The recorded priority of another proof of C is 9. Its cost is one work unit.\nTesting the restrictions on a fixed vector has priority 5 and costs two\nwork units. There are four work units for the next checkpoint. No other\ntask needs a third proof of C.\n"
+  }
+}

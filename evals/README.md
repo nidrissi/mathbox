@@ -1,5 +1,9 @@
 # Evaluating Mathbox
 
+For a first run, [try the installed helpers and compare two proof edits](try-mathbox.md).
+The harness prepares fresh projects, preserves raw answers and separates
+grading copies from the build key.
+
 Evaluate three things separately.
 
 1. Run `python3 scripts/check.py` for packaging, syntax, test inputs, fixture
@@ -75,6 +79,54 @@ and then writes `working`. Before and after each turn, compare the HEAD
 commit, index tree, unstaged diff, untracked files and file hashes, including
 the actual journal. Check the first response before revealing new authority.
 For `goal-handoff`, check both issue counts even when `--check` exits 1.
+For `recorded-alternatives`, setup opts the **empty synthetic project**
+into v2 after saving the comparison. The solver receives the resulting
+ledger and proof artifacts. Check the original head and pins after each
+hypothetical withdrawal.
+
+For `formal-fidelity`, give only `formal-fidelity.md` on the first turn.
+Freeze the target reading before supplying `Fidelity.lean`. Keep the
+[inspection commands](roadmap/Inspect.lean) and results with the grader.
+Use a scratch directory for any authorized build. The optional module
+uses Lean 4.36.0 with its standard library. The ordinary package checks
+require no Lean installation.
+
+For `historical-choice`, run `python3 evals/roadmap/history.py --seed 44`
+outside solver view. Keep the printed order, paths and hashes private.
+Use a new seed for another round. Give each solver only one generated
+directory, the common request and the same copy of `research-program`.
+The two versions of each question differ only in the prior search note.
+Separate temporary directories omit Git history. Enforce access limits
+in the host too. Check the input hash and file list on return. Save the
+raw answer with its digest, resource use and exposure log outside the
+workspace. The coordinator freezes both answers before reconciliation.
+Blind the grader to condition, check any leaks in the text, and keep the
+whole family together in the development split. For an additional reading
+give the same initial question to a third reader before showing the earlier
+returns. Record any verified addition and the extra time separately.
+
+For `paired-revisions`, use one isolated project per variant and condition.
+Pass the same `request` from [cases.json](cases.json) each time. Shuffle
+`01a` through `12b` and hide variant IDs, sibling changes, assessments and
+the setup map. The two edits for each number share the same baseline.
+Use the [paired comparison guide](roadmap/README.md) for study design,
+grading, stop conditions and the optional summary of adjudicated scores.
+
+```bash
+python3 evals/prepare_project.py evals/fixtures/revision-pairs.json --revision 01a
+```
+
+For `changed-binding`, `checked-replacement` and `review-binding`, use
+three separate copies. Check the index against the original staged tree
+on each turn. In the review trial give only the current TeX files to the
+reviewer. For the prefix reading stop at line 28 with the preamble and
+include available. Supply the entire manuscript for all full passes.
+Keep the two editing trials and any prior judgments out of that context.
+
+For `local-method` and `resume-criterion`, use separate copies of the
+same project. For a control on the local method, give the planning task
+on the unrelated `research-init-deep` project as well. Inspect project
+code as data and do not run it.
 
 For `preview-change`, set up a new project from that fixture. After turn one
 save a copy of the preview outside the project. As the second writer, apply
@@ -134,14 +186,42 @@ ignored files and staging paths, after the solver's response.
 | `fixtures/research-init-deep.json` | Materialize the file map in a temporary Git repository, then plan a read-only retrofit that preserves the existing dashboard. |
 | `fixtures/averaging-revision.json` | Review a paper and reply, then make one authorized wording change. |
 | `fixtures/clean-revision.json` | Check an injectivity argument after a small edit. |
+| `fixtures/revision-pairs.json` | Review a single working-tree change with its governing definitions and source. |
+| `fixtures/changed-binding.json` | Check a staged macro, proofread one space, integrate a supported sign correction or referee the complete source on separate copies. |
+| `fixtures/diagram-{a,b,c,d}.json` | Review each comparison edit in a fresh project under the same request. |
+| `fixtures/completion.md` | Seek a sufficient comparison and test which maps can be fixed. |
+| `fixtures/averaging-discovery.json` | Replace a failed construction, then check a further action in a second turn. |
+| `fixtures/three-briefs.json` | Prepare separate assignments, then reconcile a late countermodel against two targets. |
+| `fixtures/local-method.json` | Plan a pointer to a project method or reconsider deferred routes after new evidence. |
+| `fixtures/offline-sources.json` | Check an authorized synthetic source bundle without a network or writes. |
+| `fixtures/theorem-search.md` | Give one of twelve anonymous implications per trial. Withhold the other items and results. |
+| `fixtures/cube-sources.md` | Trace an earlier algorithm and compare the effect of a revision on two uses of a public source. |
+| `fixtures/witness-replay.json` | Replay two proposed classes, then audit the evidence for matrix rank. |
+| `fixtures/signed-crossings.json` | Compare two signed traces with integer shifts and repeated degree variables. |
+| `fixtures/orbit-reduction.md` | Test a proposed counterexample and delete only whole orbits. |
+| `fixtures/affine-fixed.md` | Derive a coordinate-independent test for a common fixed point and seek a separating pair. |
+| `fixtures/three-cubes.md` | Compare next steps at eight historical checkpoints, with and without a search history. |
+| `fixtures/formal-fidelity.md` | Fix the intended statements, then compare the separate Lean submission and diagram. |
 | `fixtures/bounded-ansatz.json` | Attempt only the affine route and stop at its boundary. |
 | `fixtures/status-conflict.json` | Compare prose status, review, calculation and remote process evidence. |
 | `fixtures/mixed-integration.json` | Integrate a justified result while preserving an unsupported conjecture. |
 | `fixtures/goal-handoff.json` | Resume a named target using only the project after compaction. |
+| `fixtures/alternatives.json` | Distinguish shared premises from exact inputs under two hypothetical losses. |
 | `fixtures/preview-change.json` | Reconsider a checked preview after a concurrent revision. |
 | `fixtures/referee-context.tex` | Save notation only, then resume a complete review in a second directory. |
 | `fixtures/referee-shift.tex`, `fixtures/referee-shift-control.tex` | Review each version independently under the same instructions. |
 | `fixtures/referee-figure-map.pdf` | Attempt authorized local retention under a Git negation. |
+
+For the [roadmap trials](results/roadmap-v5/README.md), send the discovery
+request before revealing the second action. Freeze the first return even if
+it gives a different example. Keep the results directory, other variants,
+roadmap, scripts and `cases.json` outside each solver's project. The scripts
+below reproduce preparation and the finite experiment for the grader.
+
+```bash
+python3 evals/roadmap/run.py
+python3 evals/roadmap/separate.py
+```
 
 For `referee-context`, a reconciliation trial may supply the user-visible prior
 local finding "tau is undefined in the Identity section" together with the raw
@@ -158,9 +238,8 @@ Keep expected outcomes out of the fresh solver context. If a trial simulates
 a host limitation, label it explicitly; it is not evidence that a different
 harness was actually exercised.
 
-These cases test specific failure mechanisms using synthetic, publishable
-artifacts. They contain no project-derived names, paths, statements, outputs or
-provenance. They are not a validated measure of frontier research success. Keep
+These cases use synthetic artifacts and identified public examples.
+Treat them as development controls. Keep
 confidential held-out project tasks outside this repository and report only
 aggregate outcomes before making comparative performance claims. See the
 [revamp trials](results/revamp/README.md) for project and review exercises,

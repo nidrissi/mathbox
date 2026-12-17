@@ -70,5 +70,25 @@
   {
     "query": "Assume the kernel is torsion and the domain is torsion-free. Check my deduction of injectivity using only these premises.",
     "should_trigger": false
+  },
+  {
+    "query": "Find a theorem for this missing implication and give the closest near miss, using only the supplied search results.",
+    "should_trigger": true
+  },
+  {
+    "query": "Trace the outside result our paper cites back two steps, stopping at an inaccessible proof.",
+    "should_trigger": true
+  },
+  {
+    "query": "Compare the pinned theorem with its corrected version and list the applications at risk.",
+    "should_trigger": true
+  },
+  {
+    "query": "Assume the external lemma and develop an original construction to finish the proof.",
+    "should_trigger": false
+  },
+  {
+    "query": "Insert the already verified citation into the manuscript.",
+    "should_trigger": false
   }
 ]

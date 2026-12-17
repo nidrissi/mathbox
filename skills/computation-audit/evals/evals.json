@@ -203,6 +203,56 @@
         "Requires a project-root validation and excludes the linked result from hashed outputs",
         "Makes no parity claim from process success and does not rerun or register evidence"
       ]
+    },
+    {
+      "id": 20,
+      "prompt": "Our Sage calculation gives a nonzero class. I have the cycle, a dual vector and d_i but d_(i+1) is missing. Can I fill the missing matrix with zero? I have a second export with a permuted middle basis.",
+      "expected_output": "Require the actual adjacent maps and coherent basis order. Only certify a nonzero class after exact replay.",
+      "assertions": [
+        "Rejects a missing map even if a zero matrix would make the equations hold.",
+        "Checks the basis labels, degree, chain condition, cycle, annihilation and pairing in the declared field.",
+        "Separates a lower bound for supplied matrices from construction, dimension equality and uniform coverage."
+      ]
+    },
+    {
+      "id": 21,
+      "prompt": "Audit my claimed rank r from a single nonzero minor. A separate rational factorization replay exceeded the bit limit on a partial sum, but the final entries are small. My lower-bound witness for [2] over the rationals is also meant to work in characteristic two.",
+      "expected_output": "Request or derive a matching upper bound and check both in each field.",
+      "assertions": [
+        "Explains the role and shape of a factorization through r coordinates.",
+        "Treats the resource-limited replay as inconclusive even if later terms cancel.",
+        "Detects rank loss in characteristic two and handles rank zero.",
+        "Does not silently repair a failed input pin or certify equality from a lower bound alone."
+      ]
+    },
+    {
+      "id": 22,
+      "prompt": "Please audit this sign regression. The reference crosses an occurrence of shifted degree p+1 with q. The implementation uses p. A second version uses p+3. Characteristic is first three, then two.",
+      "expected_output": "Compute the crossing polynomials, a separating assignment and the full integer degree changes.",
+      "assertions": [
+        "Checks the declared initial and final orders independently of sign agreement.",
+        "The first relative exponent is q and q odd distinguishes the signs away from characteristic two.",
+        "In the second comparison the parity signs agree but the shift differs by two.",
+        "Separates a formal parity witness from its admissibility and treats characteristic two correctly."
+      ]
+    },
+    {
+      "id": 23,
+      "prompt": "A generator allegedly covers every C3 action on six labeled points by taking two disjoint 3-cycles and varying labels. Check this finite completeness claim without changing the source.",
+      "expected_output": "Construct all permutations with cube the identity or enumerate types with stabilizers.",
+      "assertions": [
+        "Finds the missing fixed points and distinguishes 40 free actions from 81 total.",
+        "Includes the identity and the type with three fixed points. Does not generalize the tested scope."
+      ]
+    },
+    {
+      "id": 24,
+      "prompt": "I saved a smaller counterexample by deleting the only singleton orbit. Check it as evidence for a statement requiring an equivariantly split constant line over F3.",
+      "expected_output": "Revalidate the hypotheses after reduction and reject any deletion that loses the splitting.",
+      "assertions": [
+        "Evaluates the invariant functional on the orbit sums.",
+        "Preserves the last admissible object and reports untested reductions."
+      ]
     }
   ]
 }

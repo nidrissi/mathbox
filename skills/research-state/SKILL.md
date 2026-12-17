@@ -1,7 +1,7 @@
 ---
 name: research-state
 description: >-
-  Read or update a local append-only .mathbox ledger of claims, proof inputs, evidence revisions, reviews, routes and parallel or delayed runs. Use to set up, check, migrate or reconcile this ledger, preview a guarded update, trace file or dependency impact, detect stale evidence, or give a goal handoff tied to exact reviews. Do not use merely because a ledger exists, for casual math, to validate a proof or for a prose retrospective from status files.
+  Read or update a local append-only .mathbox ledger of claims, proof inputs, evidence revisions, reviews, routes and parallel or delayed runs. Use to set up, check, migrate or reconcile this ledger, preview a guarded update, trace file or dependency impact, compare recorded proof paths under a hypothetical withdrawal, detect stale evidence, or give a goal handoff tied to exact reviews. Do not use merely because a ledger exists, for casual math, to validate a proof or for a prose retrospective from status files.
 ---
 
 # Executable research state
@@ -12,8 +12,9 @@ filed. Establish mathematical truth and apply promotion policy separately.
 
 Read [ledger.md](references/ledger.md) before interpreting labels or recording
 events. Resolve [research_state.py](scripts/research_state.py) as `TOOL` in this
-installed skill. Keep its [view module](scripts/research_handoff.py) alongside
-it. Artifact paths are relative to the project supplied with `--root`.
+installed skill. Keep its [handoff](scripts/research_handoff.py) and
+[alternatives](scripts/research_support.py) modules alongside it.
+Artifact paths are relative to the project supplied with `--root`.
 Put `--json` before the subcommand for complete structured output.
 
 ## Read before changing state
@@ -41,7 +42,14 @@ Separate reconciled progress from unresolved returns and conflicts.
 When reporting what a run produced, distinguish explicit links from legacy
 path and hash matches. The latter are search hints even for a unique match.
 
-`status`, `check`, `impact`, `pin-impact`, `next` and `handoff` are read-only and
+For one v2 goal with several arguments, use
+[`alternatives`](references/alternatives.md) to compare conditional support
+before and after a hypothetical loss. Keep the failed proof ID visible
+beside any surviving alternative. Reopen the linked artifacts to check
+the implications. An incomplete enumeration cannot establish a necessary
+loss. On older ledgers inspect the recorded inputs manually.
+
+`status`, `check`, `impact`, `pin-impact`, `next`, `alternatives` and `handoff` are read-only and
 never initialize state. Register authorized claims before querying them.
 Inspect actual proof, source and computation artifacts behind important
 labels. Run `impact CLAIM` before revising a load-bearing statement and

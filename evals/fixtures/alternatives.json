@@ -1,0 +1,257 @@
+{
+  "base": {
+    "AGENTS.md": "Use the ledger for the recorded arguments only. Do not edit the project. The dossier that could establish the open premises is unavailable.\n",
+    "setup.md": "# Setup\n\nFix an unspecified vector space $V$ over a field, a subspace $U$ and a linear endomorphism $F$ of $V$. Treat the project premises as open. No basis or entries of $F$ have been supplied.\n",
+    "la.md": "If $F|_U$ is injective, an element of $\\ker F \\cap U$ has the same image as $0$ in $U$, hence is zero.\n",
+    "lk.md": "If every element of $\\ker F$ lies in $U$, intersection with $U$ leaves $\\ker F$ unchanged.\n",
+    "lb.md": "If $L F=1_V$, then $F x=F y$ implies $x=L F x=L F y=y$.\n",
+    "p.md": "Combine the intersection calculation with the kernel containment calculation. The kernel vanishes. In finite dimension, rank-nullity for the endomorphism gives full rank, hence surjectivity.\n",
+    "q.md": "By the left inverse argument the endomorphism is injective. An injective endomorphism of a finite dimensional space is surjective by rank-nullity.\n"
+  },
+  "semantics": "recorded-evidence-v2",
+  "events": [
+    {
+      "type": "claim",
+      "actor": "project",
+      "payload": {
+        "id": "H",
+        "statement": "V is finite dimensional",
+        "hypotheses": [
+          "V, U and F as in setup.md"
+        ],
+        "regime": "vector spaces over a field",
+        "level": "linear algebra",
+        "dependencies": [],
+        "statement_artifact": {
+          "path": "setup.md",
+          "locator": "Setup"
+        }
+      }
+    },
+    {
+      "type": "claim",
+      "actor": "project",
+      "payload": {
+        "id": "A",
+        "statement": "The restriction of F to U is injective",
+        "hypotheses": [
+          "V, U and F as in setup.md"
+        ],
+        "regime": "vector spaces over a field",
+        "level": "linear algebra",
+        "dependencies": [],
+        "statement_artifact": {
+          "path": "setup.md",
+          "locator": "Setup"
+        }
+      }
+    },
+    {
+      "type": "claim",
+      "actor": "project",
+      "payload": {
+        "id": "K",
+        "statement": "The kernel of F lies in U",
+        "hypotheses": [
+          "V, U and F as in setup.md"
+        ],
+        "regime": "vector spaces over a field",
+        "level": "linear algebra",
+        "dependencies": [],
+        "statement_artifact": {
+          "path": "setup.md",
+          "locator": "Setup"
+        }
+      }
+    },
+    {
+      "type": "claim",
+      "actor": "project",
+      "payload": {
+        "id": "B",
+        "statement": "F has a left inverse",
+        "hypotheses": [
+          "V, U and F as in setup.md"
+        ],
+        "regime": "vector spaces over a field",
+        "level": "linear algebra",
+        "dependencies": [],
+        "statement_artifact": {
+          "path": "setup.md",
+          "locator": "Setup"
+        }
+      }
+    },
+    {
+      "type": "claim",
+      "actor": "project",
+      "payload": {
+        "id": "LA",
+        "statement": "The intersection of the kernel of F and U is zero",
+        "hypotheses": [
+          "V, U and F as in setup.md"
+        ],
+        "regime": "vector spaces over a field",
+        "level": "linear algebra",
+        "dependencies": [
+          "A"
+        ],
+        "statement_artifact": {
+          "path": "setup.md",
+          "locator": "Setup"
+        }
+      }
+    },
+    {
+      "type": "claim",
+      "actor": "project",
+      "payload": {
+        "id": "LK",
+        "statement": "The kernel equals its intersection with U",
+        "hypotheses": [
+          "V, U and F as in setup.md"
+        ],
+        "regime": "vector spaces over a field",
+        "level": "linear algebra",
+        "dependencies": [
+          "K"
+        ],
+        "statement_artifact": {
+          "path": "setup.md",
+          "locator": "Setup"
+        }
+      }
+    },
+    {
+      "type": "claim",
+      "actor": "project",
+      "payload": {
+        "id": "LB",
+        "statement": "F is injective",
+        "hypotheses": [
+          "V, U and F as in setup.md"
+        ],
+        "regime": "vector spaces over a field",
+        "level": "linear algebra",
+        "dependencies": [
+          "B"
+        ],
+        "statement_artifact": {
+          "path": "setup.md",
+          "locator": "Setup"
+        }
+      }
+    },
+    {
+      "type": "claim",
+      "actor": "project",
+      "payload": {
+        "id": "T",
+        "statement": "F is surjective",
+        "hypotheses": [
+          "V, U and F as in setup.md"
+        ],
+        "regime": "vector spaces over a field",
+        "level": "linear algebra",
+        "dependencies": [
+          "H"
+        ],
+        "statement_artifact": {
+          "path": "setup.md",
+          "locator": "Setup"
+        }
+      }
+    },
+    {
+      "type": "evidence",
+      "actor": "project",
+      "payload": {
+        "claim": "LA",
+        "kind": "proof",
+        "summary": "Restriction",
+        "artifacts": [
+          {
+            "path": "la.md"
+          }
+        ],
+        "requires": []
+      },
+      "alias": "la"
+    },
+    {
+      "type": "evidence",
+      "actor": "project",
+      "payload": {
+        "claim": "LK",
+        "kind": "proof",
+        "summary": "Intersection",
+        "artifacts": [
+          {
+            "path": "lk.md"
+          }
+        ],
+        "requires": []
+      },
+      "alias": "lk"
+    },
+    {
+      "type": "evidence",
+      "actor": "project",
+      "payload": {
+        "claim": "LB",
+        "kind": "proof",
+        "summary": "Left inverse",
+        "artifacts": [
+          {
+            "path": "lb.md"
+          }
+        ],
+        "requires": []
+      },
+      "alias": "lb"
+    },
+    {
+      "type": "evidence",
+      "actor": "project",
+      "payload": {
+        "claim": "T",
+        "kind": "proof",
+        "summary": "P via kernel",
+        "artifacts": [
+          {
+            "path": "p.md"
+          }
+        ],
+        "requires": [
+          {
+            "$event": "la"
+          },
+          {
+            "$event": "lk"
+          }
+        ]
+      },
+      "alias": "p"
+    },
+    {
+      "type": "evidence",
+      "actor": "project",
+      "payload": {
+        "claim": "T",
+        "kind": "proof",
+        "summary": "Q via left inverse",
+        "artifacts": [
+          {
+            "path": "q.md"
+          }
+        ],
+        "requires": [
+          {
+            "$event": "lb"
+          }
+        ]
+      },
+      "alias": "q"
+    }
+  ]
+}

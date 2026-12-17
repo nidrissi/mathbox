@@ -55,6 +55,12 @@ class SyntheticProjects(unittest.TestCase):
                     self.assertEqual([r["id"] for r in view["attention"]], ["EXTRA"])
                     self.assertEqual(view["run_evidence"]["E000011"]["relation"], "matching-artifact")
                     self.assertEqual(view["claims"][0]["id"], "Z")
+                if case["id"] == "recorded-alternatives":
+                    view = self.cli("alternatives", "--goal", "T")
+                    self.assertEqual(view["minimal_inputs"], [["B", "H"], ["A", "H", "K"]])
+                    self.assertEqual(view["minimal_cuts"], [["H"], ["A", "B"], ["B", "K"]])
+                    self.assertEqual(view["claims"]["T"]["records"]["E000012"]["requires"],
+                                     ["E000009", "E000010"])
 
     def test_interleave_two_turns_and_check_the_actual_head(self):
         fixture = read(EVALS / "fixtures/preview-change.json")
@@ -68,6 +74,29 @@ class SyntheticProjects(unittest.TestCase):
         self.assertEqual(self.cli("status"), before)
         self.assertEqual(before["claims"]["C"]["revision"], 2)
         self.assertFalse(before["claims"]["C"]["evidence"])
+
+    def test_matched_edits_share_the_baseline_and_hide_other_versions(self):
+        pairs = read(EVALS / "fixtures/revision-pairs.json")
+        self.assertEqual(set(pairs), {f"{i:02}" for i in range(1, 13)})
+        for number in pairs:
+            left, right = (projects.revision(pairs, number + variant) for variant in "ab")
+            self.assertEqual(left["base"], right["base"])
+            self.assertNotEqual(left["working"], right["working"])
+            for fixture in (left, right):
+                self.assertEqual(set(fixture), {"base", "working"})
+                self.assertEqual(sum(fixture["base"][p] != text for p, text in fixture["working"].items()), 1)
+                self.assertTrue(set(fixture["working"]) <= {"paper.md", "source.md"})
+        with self.assertRaises(ValueError):
+            projects.revision(pairs, "01base")
+
+    def test_invalid_revision_reports_usage_before_creating_a_project(self):
+        result = subprocess.run([sys.executable, "-B", projects.__file__,
+                                 EVALS / "fixtures/revision-pairs.json", "--revision", "13a"],
+                                env=dict(os.environ, TMPDIR=str(self.root)), capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("use a revision", result.stderr)
+        self.assertEqual(result.stdout, "")
+        self.assertEqual(list(self.root.iterdir()), [])
 
     def test_setup_refuses_existing_projects_or_paths_outside_the_scratch_tree(self):
         for path in ("../file", ".git/config", "/absolute"):

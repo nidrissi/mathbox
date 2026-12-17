@@ -1,7 +1,7 @@
 ---
 name: literature-check
 description: >-
-  Verify what an external mathematical source proves: exact theorem, hypotheses and version, citation, notation translation, source-dependent implication, attribution, or a bounded novelty claim; cache authenticated sources for reuse. Use when a proof relies on a named result, the user asks whether a claim is known, or to cache a source. Do not use to audit internal proof logic, attack an implication, format bibliographies, or insert citations into a manuscript.
+  Find a theorem supplying a missing mathematical implication, compare near matches or verify what an external source proves. Check exact hypotheses, version, citation, notation translation, attribution or a bounded novelty claim. Use when a proof needs a source, the user asks whether a claim is known, or to cache an authenticated source. Exclude auditing internal proof logic, developing a new proof route, formatting bibliographies and inserting citations into a manuscript.
 ---
 
 # Mathematical literature check
@@ -19,6 +19,14 @@ version and required hypotheses: coefficients, grading, variance, finiteness,
 actions, normalization, completion and range. Identify theorem verification,
 attribution, notation translation, overlap classification or bounded novelty
 as the task. Read existing literature records and dependent arguments first.
+
+For a missing citation, a version comparison, proof ancestry or a bounded
+chain of external inputs use [theorem search](references/theorem-search.md).
+Search by the required inference. Try a literal, a definition-expanded and
+a proof-method query. Keep confidential text local. Supply copyable queries
+offline and accept manually supplied results as leads. Compare the closest
+wrong result with the best match. Keep the primary checks below even when
+the match looks exact.
 
 ## Acquire and authenticate
 
@@ -145,3 +153,7 @@ and state what remains unsaved.
 Report exact source/version, retained hash and extraction status, result used,
 notation/hypothesis translation, **checks performed** (authentication, extraction,
 application), implication verdict, overlap/search scope and unresolved ambiguity.
+For discovery include the query that found each serious candidate, its
+primary locator and the first missing bridge per near miss. A narrow
+verified answer can be one paragraph. Expand if versions, assumptions
+or evidence conflict.

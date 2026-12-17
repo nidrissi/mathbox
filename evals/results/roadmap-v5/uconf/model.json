@@ -1,0 +1,37 @@
+{
+  "kind": "homology",
+  "field": "QQ",
+  "degree": 0,
+  "outgoing": {
+    "source_degree": 0,
+    "target_degree": -1,
+    "rows": [],
+    "columns": [
+      "(1, 2)",
+      "(2, 1)"
+    ],
+    "entries": []
+  },
+  "incoming": {
+    "source_degree": 1,
+    "target_degree": 0,
+    "rows": [
+      "(1, 2)",
+      "(2, 1)"
+    ],
+    "columns": [
+      "(1, 2, 1)",
+      "(2, 1, 2)"
+    ],
+    "entries": [
+      [
+        -1,
+        1
+      ],
+      [
+        1,
+        -1
+      ]
+    ]
+  }
+}

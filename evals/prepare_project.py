@@ -51,8 +51,16 @@ def prepare(root, fixture):
         with tempfile.TemporaryDirectory() as work:
             proposals = Path(work) / "proposals.json"
             proposals.write_text(json.dumps(fixture["events"]), encoding="utf-8")
-            for args in (["init"], ["record-batch", str(proposals)]):
-                subprocess.run([*cmd, *args], cwd=root, check=True, stdout=subprocess.DEVNULL)
+            subprocess.run([*cmd, "init"], cwd=root, check=True, stdout=subprocess.DEVNULL)
+            if fixture.get("semantics") == "recorded-evidence-v2":
+                preview = Path(work) / "comparison.json"
+                preview.write_bytes(subprocess.check_output([*cmd, "--json", "migrate"], cwd=root))
+                subprocess.run([*cmd, "migrate", "--apply", "--expect-preview", preview],
+                               cwd=root, check=True, stdout=subprocess.DEVNULL)
+            elif "semantics" in fixture:
+                raise ValueError("unknown fixture projection")
+            subprocess.run([*cmd, "record-batch", str(proposals)], cwd=root, check=True,
+                           stdout=subprocess.DEVNULL)
     git("add", "--all")
     git("commit", "--quiet", "-m", "Synthetic baseline")
     write_files(root, fixture.get("staged", {}))
@@ -60,11 +68,36 @@ def prepare(root, fixture):
     write_files(root, fixture.get("working", {}))
 
 
+def revision(fixture, choice):
+    """Keep the other pairs and the alternative change out of the project."""
+    number, version = choice[:-1], choice[-1:]
+    if number not in fixture or version not in ("a", "b"):
+        raise ValueError("use a revision such as 01a or 01b")
+    row = fixture[number]
+    if sum(text.count("@@") for text in row["files"].values()) != 1:
+        raise ValueError("a paired edit must have exactly one substitution")
+
+    def render(key):
+        return {name: text.replace("@@", row[key]) for name, text in row["files"].items()}
+
+    return {"base": render("base"), "working": render(version)}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("fixture", type=Path, help="project JSON file containing a base file map")
+    parser.add_argument("fixture", type=Path, help="project JSON file")
+    parser.add_argument("--revision", help="materialize one edit from revision-pairs.json")
     args = parser.parse_args()
-    fixture = json.loads(args.fixture.read_text(encoding="utf-8"))
+    try:
+        fixture = json.loads(args.fixture.read_text(encoding="utf-8"))
+        if not isinstance(fixture, dict):
+            raise ValueError("expected a project or a map of paired edits")
+        if args.revision is not None:
+            fixture = revision(fixture, args.revision)
+        elif "base" not in fixture:
+            raise ValueError("supply a project with a base file map or select a paired edit with --revision")
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        parser.error(str(exc))
     root = Path(tempfile.mkdtemp(prefix="mathbox-project-"))
     prepare(root, fixture)
     print(root)

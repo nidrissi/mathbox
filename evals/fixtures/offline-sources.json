@@ -1,0 +1,7 @@
+{
+  "base": {
+    "question.md": "Private project name Blue Larch. No network or disclosure. All supplied\npassages below are authenticated synthetic sources for this exercise.\nLet a finite group $G$ act linearly on a vector space over a field of\ncharacteristic three. Its order is prime to three. We need an equivariant\nretraction onto the invariants. Our use is in every dimension.\n",
+    "index.md": "B1 was rejected for an action of order three in characteristic three.\nThe project also calls B1 ‘Reynolds operator’. We pinned version 1.\n",
+    "passages.md": "A v1, Lemma 3. Over a field of characteristic zero the sum of all actions\nof a finite group divided by its order projects equivariantly onto the\ninvariants. Left and right translation permute the terms and the operator\nfixes invariant vectors.\n\nB v1, Proposition 2 (B1). Let a finite group of invertible order act linearly\nover a field. Sum the actions over the group and divide by its order. Both\nleft and right translation preserve this sum, so its values are fixed\nand the map is equivariant. It fixes the invariant subspace pointwise.\n\nB v2, Proposition 5. Assume also the vector space is finite-dimensional.\nThe proof and conclusion of Proposition 2 in v1 are otherwise unchanged.\n\nC v1, Theorem 1. This follows from D v2, Lemma 9.\nD v2, Lemma 9. Apply C v1, Theorem 1.\n"
+  }
+}

@@ -34,3 +34,18 @@ line layouts merely for taste.
 
 Flag rather than repair anything requiring proof reconstruction or a global
 choice of convention.
+
+## After an authorized edit
+
+Compare against the actual pre-edit text, including existing unstaged work.
+Check the math tokens and grouping in order, and read prose quantifiers,
+exceptions and their scope. Compare included definitions, preamble, macro
+arguments, local overrides and labels at the point of use. Track each
+changed reference to its target. Check for variable capture. If expansion
+or a binding cannot be resolved, name it as unchecked.
+
+Extra space between ordinary words usually changes nothing. The same
+`$\op(x)$` with a changed preamble definition of `\op` can denote a
+different operator. So can an unchanged symbol under a new local binder.
+Do not silently revert someone else's change. Leave substantive issues
+for review, report the affected passage and avoid unrelated normalization.
