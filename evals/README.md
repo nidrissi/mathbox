@@ -1,5 +1,9 @@
 # Evaluating Mathbox
 
+For a first run, [try the installed helpers and compare two proof edits](try-mathbox.md).
+The harness prepares fresh projects, preserves raw answers and separates
+grading copies from the build key.
+
 Evaluate three things separately.
 
 1. Run `python3 scripts/check.py` for packaging, syntax, test inputs, fixture

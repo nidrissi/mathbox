@@ -46,6 +46,10 @@ what each check establishes.
   The three-cubes replay checks integer triples, accepts cancelling
   pairs and rejects duplicate targets. Invalid revision selections and
   unfilled three-cubes templates give command-line guidance.
+- [Try Mathbox](../evals/try-mathbox.md) replays the new helpers offline
+  and compares the committed checkout with 4.7.0 on matching projects.
+  It can verify separate Codex installations, record one answer at a time
+  and shuffle copies for human review. [#44](https://github.com/nidrissi/mathbox/pull/44)
 
 ### Changed
 

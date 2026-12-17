@@ -21,7 +21,7 @@ relying on a conclusion.
 [v3 validation](docs/validation-v3.md) ·
 [v5 roadmap](docs/roadmap-v5.md) · [Implementation and trials](docs/roadmap-v5-implementation.md) ·
 [Referee validation](docs/referee-validation.md) ·
-[Evaluation protocol](evals/README.md)
+[Compare 5.0.0 with 4.7.0](evals/try-mathbox.md) · [Evaluation protocol](evals/README.md)
 
 [Support](https://github.com/nidrissi/mathbox/issues) ·
 [Privacy policy](PRIVACY.md) · [Terms of use (MIT License)](LICENSE)
