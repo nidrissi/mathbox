@@ -11,7 +11,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TOOL = ROOT / "evals/try_mathbox.py"
-STUDY = ROOT / "evals/roadmap/corpus/study.py"
 
 
 def read(path):
@@ -141,22 +140,18 @@ class Trials(unittest.TestCase):
         self.assertIn("answer changed", self.cli("review", work, status=2))
         self.assertFalse((work / "review").exists())
 
-    def test_study_plan_matches_observed_projects(self):
-        plan = self.parent / "plan.json"
-        if not STUDY.is_file():
-            self.assertNotIn("--plan", self.cli("prepare", "--help"))
-            self.assertIn("optional offline study", self.cli("prepare", "--plan", plan, status=2))
-            return
-        plan.write_bytes(subprocess.check_output([sys.executable, "-B", STUDY, "plan", "--seed", "44"]))
-        if any(not available(ref.split("@")[1]) for ref in read(plan)["conditions"].values()):
-            self.skipTest("pinned study commits unavailable")
-        work = self.prepare("--plan", plan)
-        self.assertEqual(len(read(work / "forms.json")["grades"]), 48)
-        job = read(plan)["runs"][0]
+    def test_resume_only_public_trials(self):
+        work = self.prepare("--codex")
+        path = work / "private.json"
+        data = read(path)
+        job = data["jobs"][0]
+        # Older pilot runs include an explicit false flag.
+        path.write_text(json.dumps(dict(data, study=False)), encoding="utf-8")
         self.assertEqual(json.loads(self.cli("next", work, "--json"))["id"], job["id"])
-        self.assertIn("offline task", self.cli("run", work, "--model", "test", status=2))
-        self.cli("record", work, job["id"], answer=b"dry run")
-        self.assertEqual(read(work / job["id"] / "exit-state.json")["input_sha256"], job["input_sha256"])
+        for private in (dict(data, study=True), dict(data, jobs=[dict(job, revision="unknown")])):
+            path.write_text(json.dumps(private), encoding="utf-8")
+            self.assertIn("offline harness", self.cli("run", work, "--model", "test", status=2))
+            self.assertFalse((work / job["id"] / "attempt").exists())
 
 
 FAKE_CODEX = """#!/usr/bin/env python3

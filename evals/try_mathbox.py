@@ -16,7 +16,6 @@ import prepare_project
 from roadmap import plugin
 
 EVALS = Path(__file__).resolve().parent
-STUDY = EVALS / "roadmap/corpus/study.py"
 CASES = (
     "diagram-a",
     "diagram-b",
@@ -39,12 +38,7 @@ def save(path, data):
         out.write("\n")
 
 
-def snapshot(root, job, study_plan):
-    if study_plan:
-        from roadmap.corpus import study
-
-        return study.snapshot(root, job["request"], job)
-
+def snapshot(root):
     def git(*args):
         return subprocess.check_output(
             ["git", "--no-optional-locks", *args], cwd=root, env=prepare_project.git_env()
@@ -61,20 +55,7 @@ def snapshot(root, job, study_plan):
     }
 
 
-def assignments(args, work):
-    if args.plan:
-        from roadmap.corpus import study
-
-        plan = study.read(args.plan)
-        fixtures = study.fixtures()
-        if plan != study.plan(plan["seed"], fixtures):
-            raise ValueError("study plan, conditions or inputs have changed")
-        save(work / "plan.json", plan)
-        save(work / "forms.json", study.forms(plan))
-        refs = {arm: name.split("@")[1] for arm, name in plan["conditions"].items()}
-        jobs = [dict(**run, skill="proof-audit", request=plan["request"]) for run in plan["runs"]]
-        return refs, fixtures, jobs
-
+def assignments(args):
     refs = {"candidate": "HEAD"}
     if args.compare:
         refs["release"] = plugin.BASELINE
@@ -107,7 +88,7 @@ def assignments(args, work):
 
 
 def prepare(args, work):
-    refs, fixtures, jobs = assignments(args, work)
+    refs, fixtures, jobs = assignments(args)
     builds = {arm: plugin.install(ref, work, args.codex) for arm, ref in refs.items()}
     if len({b["sha256"] for b in builds.values()}) != len(builds):
         raise ValueError("identical runtime files, check the candidate commit")
@@ -118,14 +99,13 @@ def prepare(args, work):
         root = folder / "project"
         root.mkdir(parents=True)
         prepare_project.prepare(root, fixtures[job["revision"]])
-        entry = snapshot(root, job, args.plan)
-        if not args.plan:
-            job["input_sha256"] = plugin.digest([job["request"], entry])
+        entry = snapshot(root)
+        job["input_sha256"] = plugin.digest([job["request"], entry])
         if inputs.setdefault(job["revision"], entry) != entry:
             raise ValueError("different project states for the same task")
         save(folder / "entry.json", entry)
         (folder / "request.txt").write_bytes(job["request"].encode())
-    save(work / "private.json", {"builds": builds, "jobs": jobs, "study": bool(args.plan)})
+    save(work / "private.json", {"builds": builds, "jobs": jobs})
     for build in builds.values():
         print(f"v{build['version']} {build['commit']}   runtime SHA-256 {build['sha256']}", file=sys.stderr)
         if args.codex:
@@ -141,7 +121,7 @@ def check(work, data, job, *, record=False):
     folder = work / job["id"]
     root = folder / "project"
     build = data["builds"][job["arm"]]
-    state = snapshot(root, job, data["study"])
+    state = snapshot(root)
     if record:
         save(folder / "exit-state.json", state)
     if state != plugin.read(folder / "entry.json"):
@@ -184,7 +164,7 @@ def show(work, data, job, machine):
     print(f"Project   {folder / 'project'}\nPlugin    {build['plugin']}")
     if build["home"]:
         print(f"Codex home   {build['home']}")
-    if data["study"] or job["revision"] == "offline-sources":
+    if job["revision"] == "offline-sources":
         print(f"Use an isolated offline host. Load mathbox:{job['skill']} explicitly.")
         print(job["request"])
     else:
@@ -207,7 +187,7 @@ def show(work, data, job, machine):
 
 def codex(work, data, job, args, folder):
     build = data["builds"][job["arm"]]
-    if data["study"] or job["revision"] == "offline-sources":
+    if job["revision"] == "offline-sources":
         raise ValueError("offline task, use next and record with an isolated local host")
     if not build["home"]:
         raise ValueError("prepare with --codex or use next and record")
@@ -384,11 +364,10 @@ def review(work, data):
         project = out / "project"
         project.mkdir()
         prepare_project.prepare(project, fixtures[job["revision"]])
-        if snapshot(project, job, data["study"]) != plugin.read(folder / "entry.json"):
+        if snapshot(project) != plugin.read(folder / "entry.json"):
             raise ValueError(f"review project differs from entry in {folder}")
     save(target / "order.json", [job["id"] for job in jobs])
-    if not data["study"]:
-        reading_guide(work, data["builds"], jobs)
+    reading_guide(work, data["builds"], jobs)
     print(
         f"Inspect copies under {target} for identifying clues before sharing. Keep private.json separate."
     )
@@ -404,11 +383,6 @@ def main():
     setup.add_argument("--parent", type=Path, help="existing directory outside the checkout")
     setup.add_argument("--case", choices=CASES, action="append", help="repeat to select several")
     setup.add_argument("--compare", action="store_true", help="pair HEAD with v4.7.0")
-    setup.add_argument(
-        "--plan",
-        type=Path,
-        help="prepare a pinned offline study instead" if STUDY.is_file() else argparse.SUPPRESS,
-    )
     for name, help_text in (
         ("next", "show one manual assignment"),
         ("record", "save one manual answer from stdin"),
@@ -431,10 +405,6 @@ def main():
             with tempfile.TemporaryDirectory() as work:
                 plugin.demo(Path(work).resolve(), args.codex)
         elif args.command == "prepare":
-            if args.plan and not STUDY.is_file():
-                parser.error("--plan needs the optional offline study. Use --compare for the public cases.")
-            if args.plan and (args.case or args.compare):
-                parser.error("--plan fixes both the cases and the comparison")
             parent = (args.parent or Path(tempfile.gettempdir())).resolve()
             if parent.is_relative_to(plugin.ROOT):
                 parser.error("keep trial data outside the repository")
@@ -443,8 +413,8 @@ def main():
         else:
             work = args.work.resolve()
             data = plugin.read(work / "private.json")
-            if data["study"] and not STUDY.is_file():
-                parser.error("resume this study from the checkout with the offline study files")
+            if data.get("study") or any(job["revision"] not in CASES for job in data["jobs"]):
+                parser.error("use the original offline harness for this trial")
             if args.command == "review":
                 review(work, data)
             elif (job := pending(work, data)) is None:

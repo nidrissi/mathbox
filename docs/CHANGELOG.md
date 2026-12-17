@@ -16,6 +16,13 @@ manifests have their own schema versions, independent of the plugin version.
   records how both builds handled two proof edits and why the worked example
   in 5.0.0 limits the comparison ([#44](https://github.com/nidrissi/mathbox/pull/44)).
 
+### Changed
+
+- The [comparison harness](../evals/try-mathbox.md) now uses only the
+  bundled cases. Existing pilot runs still work. Trials prepared with
+  `--plan` need their original offline harness
+  ([#44](https://github.com/nidrissi/mathbox/pull/44)).
+
 ## [5.0.0] — 2026-12-17 — Proof revisions, discovery and theorem search
 
 The [v5 roadmap](https://github.com/nidrissi/mathbox/blob/v5.0.0/docs/roadmap-v5.md)
