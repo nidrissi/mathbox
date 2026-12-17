@@ -10,6 +10,12 @@ manifests have their own schema versions, independent of the plugin version.
 
 ## [Unreleased]
 
+### Added
+
+- The [Codex and Claude Code trial](../evals/results/roadmap-v5/README.md#two-proof-edits-on-codex-and-claude-code)
+  records how both builds handled two proof edits and why the worked example
+  in 5.0.0 limits the comparison ([#44](https://github.com/nidrissi/mathbox/pull/44)).
+
 ## [5.0.0] — 2026-12-17 — Proof revisions, discovery and theorem search
 
 The [v5 roadmap](https://github.com/nidrissi/mathbox/blob/v5.0.0/docs/roadmap-v5.md)

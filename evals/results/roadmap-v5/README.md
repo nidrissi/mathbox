@@ -61,7 +61,7 @@ standard-library replay and controls for homology and rank.
 The [case book](../../cases.json) adds 23 development cases to the
 4.7.0 inventory. For the historical case the returns are scripted.
 For the other cases I knew the examples or criteria. There was no
-independent solver or grader.
+independent solver or grader in that initial exercise.
 
 I also replayed the new queries at `91353a3` in Codex against the eleven
 descriptions and invocation policies. I wrote the probes. For the replay
@@ -90,6 +90,55 @@ Python `random.Random(44)`. My applicable positions, counting from one,
 were 1, 5, 6, 8, 10, 11, 13–16, 19–23, 28, 30–32, 34, 37 and 39.
 In particular, checking an existing enumerator belongs with computation,
 while trying a new orbit reduction can be an explicit bounded attempt.
+
+## Two proof edits on Codex and Claude Code
+
+On 17 December 2026, both hosts ran `mathbox:proof-audit` explicitly on
+each of the [two default edits](../../try-mathbox.md#2-try-a-proof-revision)
+with each build. **All eight answers judged every passage correctly.**
+The trial gives no reason to prefer 5.0.0 on mathematical accuracy.
+
+| Host | Mathbox 4.7.0 (`35774136a4`) | Mathbox 5.0.0 (`4ed9087f69`) |
+|---|---|---|
+| Codex | 2/2 correct, concise | 2/2 correct, concise |
+| Claude Code | 2/2 correct, one overstatement | 2/2 correct, one incomplete alternative repair |
+
+After the [deletion](../../fixtures/diagram-b.json), all four answers
+refuted the unchanged lemma, equal ranks and the uncited kernel transport.
+They distinguished the broken citation in Dimensions from the true
+conclusion, which follows from $a_0$ alone. The aside uses no comparison.
+All four answers to the [rewording](../../fixtures/diagram-c.json) recognized
+that exchanging the sides of the equality preserves its scope and every use.
+
+Claude Code gave longer answers than requested with both builds. On the
+deletion, its 4.7.0 answer went too far in saying that nothing else relates
+the arrows. Since their sources have equal dimension, rank–nullity gives
+$\operatorname{rank} f+\dim\ker f=\operatorname{rank} g+\dim\ker g$.
+With 5.0.0 it correctly proposed restoring
+the standing assumption $a_1f=ga_0$. Its alternative put the assumption
+in the lemma alone. Both Images and Kernels need the square in force
+where they use it. Citing a conditional lemma cannot supply its hypothesis.
+
+**Exposure limits the comparison.** The [5.0.0 guide](../../../skills/proof-audit/references/revision.md#what-the-proof-uses)
+works through the deletion, gives the counterexample and covers the
+rewording. All four 5.0.0 session logs show that the solver read this
+example before answering. The [4.7.0 guide](https://github.com/nidrissi/mathbox/blob/35774136a40fe6dc69bd65c48b8ddcc164f3d5bf/skills/proof-audit/references/revision.md)
+omits it. Keep these cases as regression checks. To compare independent
+problem solving, use fresh problems absent from both guides.
+
+Each of the four manual submissions contained one answer per host.
+Reviewers assessed the two answers separately and recorded judgments
+before opening the build key. A fresh AI reader saw only the shuffled
+copies. The coordinator had seen parts of the rewording answers. Both
+agreed on all diagnoses and the incomplete repair. Project snapshots and
+receipts matched, and the answers matched the host logs apart from outer
+whitespace and table formatting. No project edits appeared in the logs.
+
+Codex reported `gpt-6.3-astra` and Claude Code reported `claude-opus-5-5`.
+Claude Code changed from 2.1.337 to 2.1.351 within the rewording pair.
+The logs do not establish equal budgets. With one run per host, build
+and edit, we cannot infer a speed advantage. The trial measured neither
+automatic routing nor expert review time.
 
 ## Candidate passages in a standalone copy
 

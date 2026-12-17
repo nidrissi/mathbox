@@ -34,6 +34,12 @@ test the quality of a mathematical answer, continue below.
 
 ## 2. Try a proof revision
 
+The default edits are regression checks. In the [Codex and Claude Code
+trial](results/roadmap-v5/README.md#two-proof-edits-on-codex-and-claude-code),
+both builds got both edits right. All four 5.0.0 sessions saw the worked
+example in the skill guide. Use fresh cases absent from both guides to
+compare independent problem solving.
+
 ```bash
 trial=evals/try_mathbox.py
 work=$(python3 "$trial" prepare --codex --compare --parent "$HOME")

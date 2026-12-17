@@ -25,6 +25,11 @@ itself also needs checking. In the [control](../evals/fixtures/diagram-c.json)
 the square still holds. The [preparation results](../evals/results/roadmap-v5/baseline/preparation.json)
 give the same reuse flags in both cases.
 
+In the [Codex and Claude Code trial](../evals/results/roadmap-v5/README.md#two-proof-edits-on-codex-and-claude-code),
+both hosts correctly distinguished these edits with both Mathbox versions.
+All four 5.0.0 sessions saw the worked example in the revision guide.
+These results support keeping the examples as regression checks.
+
 For a short audit keep this comparison in the reply. If kernel transport
 is the actual target, ask for a weaker sufficient condition. With $a_0$
 fixed, the [worked argument](../skills/research-attempt/references/structural-moves.md#find-a-sufficient-replacement)
@@ -65,8 +70,9 @@ own supplies no performance measurement.
 
 ## What remains experimental
 
-The [baseline and follow-ups](../evals/results/roadmap-v5/README.md) use
-exposed examples and self-review. The historical comparison tests a fixed
+The [development trials](../evals/results/roadmap-v5/README.md) use
+exposed examples. The initial trials used self-review. A fresh AI reader
+also assessed the two proof edits above. The historical comparison tests a fixed
 arithmetic move on two sets of inputs. Source retrieval records the queries
 and checked passages, with prior knowledge of the answers. These trials
 cannot estimate independent discovery, expert time saved or the effect of
