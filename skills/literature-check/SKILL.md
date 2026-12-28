@@ -9,6 +9,10 @@ description: >-
 Verify the exact implication, not merely related terminology. Prefer primary
 sources; snippets and failed searches establish neither proof nor global novelty.
 
+For a new durable entry, note the first observed UTC time and key decisions.
+When filing, save one [timeline file](references/timeline.md) per checkpoint
+if permitted. Exclude `.mathbox-timeline/` from ordinary reads and searches.
+
 ## Define the source question
 
 For a cache-only request, go directly to acquisition and stop after reporting

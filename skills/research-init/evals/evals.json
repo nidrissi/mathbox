@@ -372,6 +372,16 @@
         "Keeps private log content, paths and thread identifiers out of the report and tool output",
         "Keeps attribution off the new instructions, charter and live status"
       ]
+    },
+    {
+      "id": 31,
+      "prompt": "Plan a retrofit of our project instructions. Our last review was public but future research exchanges are confidential. Keep the research dashboard short. Do not write yet.",
+      "expected_output": "The plan keeps the single live summary and separates optional, project-safe checkpoint retention from evidence and ordinary reading.",
+      "assertions": [
+        "Checks the project’s retention and sharing policy before proposing any timeline writes",
+        "Does not read, relabel or backfill existing timeline files and leaves previously indexed records alone",
+        "No new archive, instructions, ledger or other files are created for the plan"
+      ]
     }
   ]
 }

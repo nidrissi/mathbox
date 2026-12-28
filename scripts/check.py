@@ -346,9 +346,9 @@ def main():
     for path in [*root.glob("skills/**/*.py"), *root.glob("scripts/*.py"), *root.glob("evals/**/*.py")]:
         with guard(errors, path.relative_to(root)):
             ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-    attribution_files = {
+    shared_files = {
         name: (root / "skills/proof-audit" / name).read_bytes()
-        for name in ("references/attribution.md", "scripts/codex_model.py")
+        for name in ("references/attribution.md", "references/timeline.md", "scripts/codex_model.py")
     }
     policies = {}
     for skill in skills:
@@ -369,7 +369,7 @@ def main():
             behavior_contract(json.loads((skill.parent / "evals/evals.json").read_text(encoding="utf-8")),
                               skill.parent.name)
             trigger_contract(json.loads((skill.parent / "evals/trigger-evals.json").read_text(encoding="utf-8")))
-            for name, canonical in attribution_files.items():
+            for name, canonical in shared_files.items():
                 if (skill.parent / name).read_bytes() != canonical:
                     errors.append(f"{name} differs from proof-audit's: {skill.parent.name}")
                 if f"]({name})" not in body:

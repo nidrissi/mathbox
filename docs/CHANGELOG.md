@@ -10,6 +10,18 @@ manifests have their own schema versions, independent of the plugin version.
 
 ## [Unreleased]
 
+### Added
+
+- When project permissions allow, Mathbox skills now save one file in
+  `.mathbox-timeline/` per substantive checkpoint. It summarizes the
+  original request, turning points, contributors, observed times, inputs,
+  outputs and decisions. Ordinary research and handoffs skip these files.
+  Ask `research-state` to reconstruct a timeline or use its optional
+  `timeline.py` helper to file, check and filter entries. Prose projects
+  and existing ledgers need no migration.
+  The updated referee instructions change the review contract. Passes
+  saved under the previous contract require a fresh review.
+
 ## [5.0.0] — 2026-12-17 — Proof revisions, discovery and theorem search
 
 The [v5 roadmap](https://github.com/nidrissi/mathbox/blob/v5.0.0/docs/roadmap-v5.md)

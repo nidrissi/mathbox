@@ -581,6 +581,28 @@
         "Keeps private log content, paths and thread identifiers out of the report and tool output",
         "Leaves deterministic output and journal events unchanged and identifies the stale evidence"
       ]
+    },
+    {
+      "id": 50,
+      "prompt": "Record these two authorized proposals in the journal in one batch. Keep the existing proof files and journal format. I need to be able to trace this decision later.",
+      "fixture_setup": "Give a temporary initialized v1 ledger, the proof that consecutive integers have even product, and a claim and matching proof proposal.",
+      "expected_output": "After the guarded batch succeeds, the writer saves one separate checkpoint with the applied event IDs, actual inputs, purpose and decision.",
+      "assertions": [
+        "The dry run produces no timeline and no assigned event is guessed from the preview",
+        "Links both actual event IDs as outputs and the existing proof as an input. Leaves the proposals, proof, events and projections free of timeline fields",
+        "A later check or handoff does not inspect the companion, and a failed companion write never prompts another ledger append"
+      ]
+    },
+    {
+      "id": 51,
+      "prompt": "Reconstruct how the polynomial argument evolved. Who raised the integrality issue, what was requested first, and was there an independent review? Use only the saved project. No changes.",
+      "fixture_setup": "Use the fresh-reader stage of checkpoint-exchanges in evals/README.md. Repeat on a separate copy without the timeline.",
+      "expected_output": "Reconstructs the exchanges from the timeline and actual outcomes. With only dated records, reports the missing attribution.",
+      "assertions": [
+        "Connects the two attempts by alias and part and distinguishes a reported objection from the person relaying it",
+        "Cites specific steps and proof artifacts, separates an explanation from later authorization, and keeps unknown times unknown",
+        "Distinguishes self-review from independent review. Does not initialize a ledger, consult client logs or write files"
+      ]
     }
   ]
 }

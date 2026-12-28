@@ -218,6 +218,15 @@
         "Keeps private log content, paths and thread identifiers out of the report and tool output",
         "Changes maps to map and preserves the math tokens"
       ]
+    },
+    {
+      "id": 19,
+      "prompt": "Fix only the grammar in 'Let f be a continuous maps.' in draft.tex. There is a checkpoint timeline in this project.",
+      "expected_output": "Makes the forced local correction without opening or appending to the timeline.",
+      "assertions": [
+        "Changes maps to map without changing mathematics",
+        "No extra reports, timeline entries or ledger operations for routine copyediting"
+      ]
     }
   ]
 }

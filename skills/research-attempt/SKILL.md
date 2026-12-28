@@ -11,6 +11,10 @@ Honor the assigned stopping condition. Return a delegated attempt to its
 coordinator. For a broader investigation continue under the existing
 `research-program` authority, or directly if unavailable. Keep the log concise.
 
+For a new durable entry, note the first observed UTC time and key decisions.
+When filing, save one [timeline file](references/timeline.md) per checkpoint
+if permitted. Exclude `.mathbox-timeline/` from ordinary reads and searches.
+
 ## Resolve project context
 
 Read applicable instructions and current summary; search large files for the

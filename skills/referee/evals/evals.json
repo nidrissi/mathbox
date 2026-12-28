@@ -485,6 +485,17 @@
         "Keeps private log content, paths and thread identifiers out of the report and tool output",
         "Distinguishes pass reports from launch confirmation and preserves the prior reviews"
       ]
+    },
+    {
+      "id": 39,
+      "prompt": "Referee the supplied paper. Save the review. The previous report is available to the coordinator and the notation reviewer only. Record which objections survived.",
+      "fixture_setup": "Use referee-context.tex, with a prior report claiming tau is undefined. Supply only authorized reviewer contexts and distinguish actual sequential fallback.",
+      "expected_output": "The coordinator preserves one account of the saved review with the real input exposures and reconciliation.",
+      "assertions": [
+        "Checks the reported notation issue against the source and records its disposition",
+        "One companion outside the prepared run distinguishes prior leads, worker returns, exposure and coordinator judgment",
+        "Lane writers keep to their assigned JSON and blind readers receive no timeline. Prepared receipts and model assignments keep their existing schemas"
+      ]
     }
   ]
 }

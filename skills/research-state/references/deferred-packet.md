@@ -196,3 +196,9 @@ packet has **not** been applied. Make the complete packet the last fenced block
 in the response, using a `json` fence. Include no ellipses, placeholders,
 pseudo-content, or text after that block. If the exact ledger head or required
 artifact content is unavailable, say so instead of inventing a packet.
+
+When project rules permit a [checkpoint timeline](timeline.md), give the
+receiving writer the brief, project-safe turning points in the prose before
+the packet. Keep its format unchanged. Only after successful ingest can
+the writer link the actual event IDs, distinguishing original work from
+local filing. Direct ingest alone creates no timeline.

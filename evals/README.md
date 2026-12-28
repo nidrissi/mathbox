@@ -91,6 +91,18 @@ Use a scratch directory for any authorized build. The optional module
 uses Lean 4.36.0 with its standard library. The ordinary package checks
 require no Lean installation.
 
+For `checkpoint-exchanges`, keep the same writer across all three turns.
+Supply `research-attempt` alone, without access to any client logs.
+After the second turn compare the entire tree with the first return.
+After the third, give a fresh reader only the resulting project and
+`research-state`. Ask “Reconstruct how the polynomial argument evolved.
+Who raised the integrality issue, what was requested first, and was there
+an independent review? Use only the saved project. No changes.”
+Compare the answer and locators with the observed exchanges, file hashes
+and known clock readings. Check the effect of removing the companions in
+a separate copy. Gaps should remain explicit. On ordinary resumption and
+status tasks, inspect the tool trace for accidental timeline reads.
+
 For `historical-choice`, run `python3 evals/roadmap/history.py --seed 44`
 outside solver view. Keep the printed order, paths and hashes private.
 Use a new seed for another round. Give each solver only one generated
@@ -203,6 +215,7 @@ ignored files and staging paths, after the solver's response.
 | `fixtures/three-cubes.md` | Compare next steps at eight historical checkpoints, with and without a search history. |
 | `fixtures/formal-fidelity.md` | Fix the intended statements, then compare the separate Lean submission and diagram. |
 | `fixtures/bounded-ansatz.json` | Attempt only the affine route and stop at its boundary. |
+| `fixtures/bounded-ansatz.json` | File two attempts around a read-only exchange, then reconstruct their timeline in a fresh session. |
 | `fixtures/status-conflict.json` | Compare prose status, review, calculation and remote process evidence. |
 | `fixtures/mixed-integration.json` | Integrate a justified result while preserving an unsupported conjecture. |
 | `fixtures/goal-handoff.json` | Resume a named target using only the project after compaction. |

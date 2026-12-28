@@ -193,7 +193,7 @@ Mathbox does not install SageMath, LaTeX, or other project dependencies.
 |---|---|---|
 | [`research-program`](skills/research-program/) | pursue a substantial goal across distinct routes, continue after failed attempts, or close out a program or phase | automatic |
 | [`research-attempt`](skills/research-attempt/) | pursue one bounded proof, counterexample, reduction, source, or computation route | explicit |
-| [`research-state`](skills/research-state/) | track exact proof inputs, compare alternative arguments, inspect revisions and prepare ledger handoffs | automatic |
+| [`research-state`](skills/research-state/) | track exact proof inputs, compare alternative arguments, prepare ledger handoffs and reconstruct saved checkpoint timelines on request | automatic |
 | [`research-init`](skills/research-init/) | set up or migrate a research repository's agent architecture | explicit |
 | [`research-retrospective`](skills/research-retrospective/) | review a project read-only and choose the next bounded routes | explicit |
 | [`referee`](skills/referee/) | assess an entire manuscript across five review dimensions and reconcile a calibrated referee report | automatic |
@@ -265,6 +265,39 @@ its author. Leave historical and imported material, live files, deterministic
 helper outputs and ledger events unchanged. Each skill bundles the same
 [attribution rules](skills/proof-audit/references/attribution.md).
 
+### Checkpoint timelines
+
+When project permissions allow, the skill filing a substantive entry also
+saves one small [JSON file](skills/research-state/references/timeline.md)
+in `.mathbox-timeline/` at the project root. For example, an attempt and
+its proof might record the result of a calculation. The separate timeline
+can show who suggested it, which objection changed the method, and when
+the researcher asked to try the revised argument.
+
+The files link actual inputs, outputs and ledger IDs. They distinguish
+observed UTC times from filing time, group related checkpoints under a
+local conversation alias and separate worker reports from later decisions.
+Ordinary research, status checks, handoffs and reviews skip them. They
+carry no proof status. Existing projects need no ledger or migration.
+
+To reconstruct a timeline, ask `research-state` or run the
+[local reader](skills/research-state/references/timeline-tool.md) from
+this checkout. Use a project-relative path, event ID or target as the filter.
+
+```bash
+python3 skills/research-state/scripts/timeline.py --root PROJECT show --ref proofs/parity.md
+python3 skills/research-state/scripts/timeline.py --root PROJECT show --steps
+python3 skills/research-state/scripts/timeline.py --root PROJECT show --json
+```
+
+These are summaries of saved work. Read-only conversations, scratch work
+and direct ledger commands create no timeline by themselves. There is no
+transcript collection, token accounting or automatic backfill. To carry
+the history across machines, keep these files with the project when
+permitted. Review dates and paraphrases for sensitive details before sharing.
+To opt out, tell the agent or put “Do not save checkpoint timelines” in
+the project instructions.
+
 ### Example prompts
 
 Each line below is a separate Codex prompt. Use `/mathbox:` in Claude Code
@@ -294,6 +327,7 @@ standard library. Projects that keep plain Markdown status files work without
 them.
 
 - [Research ledger](skills/research-state/references/ledger.md): append-only claim/evidence tracking, brief views, [verified archive relocations](skills/research-state/references/migration.md#register-archived-originals) and [deferred packets](skills/research-state/references/deferred-packet.md).
+- [Checkpoint timeline](skills/research-state/references/timeline-tool.md) records and filters decisions across conversations with or without a ledger.
 - [Experiment runner](skills/computation-audit/references/runner.md): bounded execution and v2 provenance records, including observed status.
 - [Literature cache](skills/literature-check/references/source-cache.md): authorized, ignored local PDFs/text with metadata and hash checks.
 - [Repository inspector](skills/research-init/SKILL.md): read-only inventory before setup or migration.

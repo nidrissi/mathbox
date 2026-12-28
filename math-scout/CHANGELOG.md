@@ -31,6 +31,10 @@ covers the CLI and review format changes in [#43](https://github.com/nidrissi/ma
 
 ### Changed
 
+- The bundled referee skill now describes how a review coordinator can
+  save a checkpoint timeline. Scout itself leaves these files alone.
+  The updated review contract prevents reuse of passes prepared under
+  the earlier contract. Use `plan` to check pending work offline.
 - Referee prompts now trace disputed inferences across passages, check
   the wording of major concerns against their evidence and separate
   mathematical impact from repair effort. The review format is unchanged.

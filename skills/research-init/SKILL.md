@@ -10,6 +10,10 @@ Configure a durable project layer; use installed Mathbox workflows rather than
 regenerating them locally. Keep stable rules in instructions, recurring procedures
 in skills, mutable facts in records and deterministic enforcement in code.
 
+For a new durable entry, note the first observed UTC time and key decisions.
+When filing, save one [timeline file](references/timeline.md) per checkpoint
+if permitted. Exclude `.mathbox-timeline/` from ordinary reads and searches.
+
 ## Non-negotiable behavior
 
 - Run only on explicit request. A migration plan is read-only.

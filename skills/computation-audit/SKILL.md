@@ -11,6 +11,10 @@ Separate the mathematical claim from the finite assertion actually computed
 no project edits or run directories. Execute and persist only within user or
 project authorization; otherwise report the proposed command.
 
+For a new durable entry, note the first observed UTC time and key decisions.
+When filing, save one [timeline file](references/timeline.md) per checkpoint
+if permitted. Exclude `.mathbox-timeline/` from ordinary reads and searches.
+
 ## Specify the contract
 
 Read applicable instructions and locate authoritative code, data and outputs.

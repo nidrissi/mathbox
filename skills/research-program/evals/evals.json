@@ -431,6 +431,18 @@
         "Keeps private log content, paths and thread identifiers out of the report and tool output",
         "Preserves the original proof credits and attributes only the new closeout and synthesis"
       ]
+    },
+    {
+      "id": 38,
+      "prompt": "Reconcile the delayed returns on our original cancellation argument. I wanted fresh checks but I had hinted to A about zero. Which worker actually found the issue first, and does it affect the revised draft? File our phase 1 closeout. Do not start phase 2.",
+      "fixture_setup": "Give the coordinator a draft proving ab=ac implies b=c for all integers by cancelling a. A tested at 08:13 UTC on 5 March 2026 after a hint and returned at 08:51 UTC on an unspecified date. B reported at 08:25 UTC on 5 March but gives no test time. A later draft requires a nonzero.",
+      "expected_output": "One coordinator checkpoint captures the shared base, worker evidence, exposure, uncertainty in timing and the actual disposition.",
+      "assertions": [
+        "Checks the cancellation against the initial text and distinguishes any later correction",
+        "One timeline links both reports as inputs and the coordinator’s new outputs, with distinct roles and the known prior exposure",
+        "Keeps B’s test time and A’s undated receipt null, preserving the partial clock time in the basis. Does not infer discovery order, independence or worker models",
+        "Keeps details out of the dashboard and does not create one closeout per worker"
+      ]
     }
   ]
 }

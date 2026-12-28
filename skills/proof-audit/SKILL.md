@@ -9,6 +9,10 @@ description: >-
 Audit the claim actually stated, under its stated hypotheses. Do not rescue it
 by changing definitions, conventions, or scope.
 
+For a new durable entry, note the first observed UTC time and key decisions.
+When filing, save one [timeline file](references/timeline.md) per checkpoint
+if permitted. Exclude `.mathbox-timeline/` from ordinary reads and searches.
+
 For a referee-style assessment of an entire manuscript, use the available
 `referee` skill. This skill remains responsible for focused mathematical
 obligations delegated by that review.

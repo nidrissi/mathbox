@@ -146,5 +146,21 @@
   {
     "query": "Which model is running in this Codex turn? Just tell me the ID.",
     "should_trigger": false
+  },
+  {
+    "query": "Register the proof and its review in the .mathbox ledger and preserve the decision timeline.",
+    "should_trigger": true
+  },
+  {
+    "query": "Extract the token totals and raw messages from my desktop client history.",
+    "should_trigger": false
+  },
+  {
+    "query": "Reconstruct the timeline of the parity objection from the saved Mathbox checkpoints. This project has no ledger. No edits.",
+    "should_trigger": true
+  },
+  {
+    "query": "The project has a Mathbox timeline. Give a weekly retrospective and recommend the next two research moves from the current status.",
+    "should_trigger": false
   }
 ]

@@ -9,6 +9,10 @@ description: >-
 Proofread; do not invent, replace, shorten or substantively repair proofs. Preserve the mathematics, notation, macros,
 authorial voice, language variant, and project conventions.
 
+Only for a requested durable report, note the first observed UTC time
+and key decisions for one [timeline file](references/timeline.md) if
+permitted. Skip this for routine edits. Do not read `.mathbox-timeline/`.
+
 ## Select the mode
 
 - **Edit mode:** the caller explicitly asks to correct a file or pasted text.

@@ -52,6 +52,9 @@
 - Computations state exact range and provenance.
 - Blockers name the missing implication.
 - Logging threshold is route-level, not command-level.
+- Settle whether checkpoint summaries can be kept and shared under project
+  privacy rules. Keep [timeline files](timeline.md) outside ordinary reads
+  and evidence. Do not initialize an empty archive or backfill old entries.
 - The designated history entry point is compact. A flat route index is valid
   for small projects; sustained programs use program/phase entries leading to
   closeouts and route indexes, without repeating all route lines at the top.

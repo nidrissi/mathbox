@@ -289,6 +289,17 @@
         "Keeps private log content, paths and thread identifiers out of the report and tool output",
         "Leaves the citation unverified and distinguishes the possible torsion obstruction"
       ]
+    },
+    {
+      "id": 25,
+      "prompt": "The author now says our quotation about integral vanishing only established rational vanishing. Save an offline source check using the supplied version. Keep track of this correction.",
+      "fixture_setup": "Use a supplied versioned excerpt stating only rational vanishing. Do not provide client logs.",
+      "expected_output": "Records the exact mismatch and the origin of the lead separately from the verified application.",
+      "assertions": [
+        "Checks the passage against the integral target and leaves the application unsupported",
+        "Links the supplied version and new assessment with the researcher’s report distinguished from the inspected evidence",
+        "Does not copy source text or conversation into the timeline or record positive source evidence for the integral claim"
+      ]
     }
   ]
 }

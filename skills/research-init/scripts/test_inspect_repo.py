@@ -18,6 +18,16 @@ from inspect_repo import brief_markdown, classify_research_log, git_state, inspe
 
 
 class InspectorTests(unittest.TestCase):
+    def test_timeline_is_outside_the_research_inventory(self):
+        self.write(".mathbox-timeline/status.json", "{}")
+        self.write(".mathbox-timeline/manifest.json", "{}")
+        self.write(".mathbox-timeline/AGENTS.md", "Not project instructions.")
+        result = inspect(self.root, 5)
+        self.assertEqual(result["research_role_files"], [])
+        self.assertEqual(result["computation_manifests"], [])
+        self.assertEqual(result["instructions"], [])
+        self.assertFalse(result["research_ledger"]["exists"])
+
     def test_brief_declared_paths_remain_bounded_with_explicit_overflow(self):
         self.write("AGENTS.md", "\n".join(f"- **Claims:** `claims/c{i}.md`" for i in range(30)))
         result = inspect(self.root, 5)

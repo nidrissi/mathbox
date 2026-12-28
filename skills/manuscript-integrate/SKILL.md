@@ -9,6 +9,10 @@ description: >-
 Transfer validated mathematics into the live manuscript. Integration does not
 supply mathematical validation or human review.
 
+For a new durable entry, note the first observed UTC time and key decisions.
+When filing, save one [timeline file](references/timeline.md) per checkpoint
+if permitted. Exclude `.mathbox-timeline/` from ordinary reads and searches.
+
 Treat questions about a cut or a proposed response as review requests.
 Use bounded revision review in `proof-audit` if available. If permission to
 edit follows later, re-read the live files and verify that the approved scope

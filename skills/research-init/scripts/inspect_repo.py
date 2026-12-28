@@ -15,7 +15,7 @@ from urllib.parse import unquote
 EXCLUDE = {
     ".git", ".hg", ".svn", ".venv", "venv", "node_modules", "__pycache__",
     "build", "dist", "target", ".tox", ".nox", ".pytest_cache", ".mypy_cache",
-    ".research-cache", ".mathbox",
+    ".research-cache", ".mathbox", ".mathbox-timeline",
 }
 CANONICAL = {
     "research-init", "research-attempt", "proof-audit", "literature-check",
