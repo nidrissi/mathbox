@@ -21,6 +21,7 @@ manifests have their own schema versions, independent of the plugin version.
   and existing ledgers need no migration.
   The updated referee instructions change the review contract. Passes
   saved under the previous contract require a fresh review.
+  [#53](https://github.com/nidrissi/mathbox/pull/53)
 
 ## [5.0.0] — 2026-12-17 — Proof revisions, discovery and theorem search
 
