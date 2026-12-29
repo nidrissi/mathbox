@@ -17,7 +17,8 @@ manifests have their own schema versions, independent of the plugin version.
   original request, turning points, contributors, observed times, inputs,
   outputs and decisions. Ordinary research and handoffs skip these files.
   Ask `research-state` to reconstruct a timeline or use its optional
-  `timeline.py` helper to file, check and filter entries. Prose projects
+  `timeline.py` helper to file, check and filter entries. The helper names
+  malformed files, still shows the valid ones and exits 1. Prose projects
   and existing ledgers need no migration.
   The updated referee instructions change the review contract. Passes
   saved under the previous contract require a fresh review.

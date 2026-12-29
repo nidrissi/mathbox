@@ -603,6 +603,18 @@
         "Cites specific steps and proof artifacts, separates an explanation from later authorization, and keeps unknown times unknown",
         "Distinguishes self-review from independent review. Does not initialize a ledger, consult client logs or write files"
       ]
+    },
+    {
+      "id": 52,
+      "prompt": "From the saved Mathbox timeline, who proposed the parity formula and who objected first? No changes.",
+      "fixture_setup": "Give a temporary project two valid checkpoints and a third with \"targets\": null in .mathbox-timeline/. In one valid checkpoint, list a proposal at 10:16:30Z and then the researcher's objection at 10:16Z.",
+      "expected_output": "Answers from the valid checkpoints with the proposal before the objection, and reports the malformed file as a gap.",
+      "assertions": [
+        "Uses the output returned with exit 1 instead of treating the whole timeline as unreadable",
+        "Names the skipped file and says it could hold relevant exchanges",
+        "Places the objection after the proposal by step order without claiming a more precise time for it",
+        "Does not repair, rename or delete the malformed file"
+      ]
     }
   ]
 }

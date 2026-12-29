@@ -7,12 +7,13 @@ import os
 import re
 import secrets
 import sys
-import tempfile
+import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path, PureWindowsPath
 
 DIRECTORY = ".mathbox-timeline"
 SESSION = r"s[0-9a-f]{16}"
+REFERENCES = ("inputs", "outputs", "targets")
 TIME = r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(?::[0-9]{2}(?:\.[0-9]{1,6})?)?Z"
 
 
@@ -35,9 +36,14 @@ def fields(obj, required, optional=()):
 
 
 def text(value, field):
-    require(isinstance(value, str) and value.strip() and value.isprintable(),
-            f"{field} must be nonempty, single-line text")
+    require(isinstance(value, str) and any(c.isprintable() and not c.isspace() for c in value),
+            f"{field} must be nonempty text")
+    # Typographic spaces and format characters are ordinary prose, unlike str.isprintable().
+    for char in value:
+        require(unicodedata.category(char) not in ("Cc", "Cs", "Zl", "Zp"),
+                f"{field} must be single-line text without U+{ord(char):04X}")
     if field == "model_id":
+        require(value.isprintable(), "model_id must contain only printable characters")
         # Match the attribution forms used by authored computation manifests.
         partial = re.fullmatch(r"([^()\s]+(?: [^()\s]+)*) \((?:exact ID unavailable|model unspecified)\)", value)
         name = partial[1] if partial else value
@@ -45,13 +51,16 @@ def text(value, field):
                 "model_id must be an exact ID, a qualified family or host, or null")
 
 
-def timestamp(value):
+def timestamp(value, latest=False):
+    """Return the first or last instant that a UTC time of any precision can denote."""
     if value is None:
         return datetime.max
     require(isinstance(value, str) and re.fullmatch(TIME, value), "expected a UTC timestamp or null")
-    # Python 3.10 accepts only three or six fractional digits in fromisoformat.
     whole, _, fraction = value[:-1].partition(".")
-    return datetime.fromisoformat(whole + ("." + fraction.ljust(6, "0") if fraction else ""))
+    if whole.count(":") == 1:
+        whole += ":59" if latest else ":00"
+    # Python 3.10 accepts only three or six fractional digits in fromisoformat.
+    return datetime.fromisoformat(whole + "." + fraction.ljust(6, "9" if latest else "0"))
 
 
 def filename(entry):
@@ -62,8 +71,20 @@ def reference(value, field):
     """Check project-relative names on any host without opening the referenced file."""
     text(value, field)
     path = PureWindowsPath(value)
-    require(not path.anchor and ".." not in path.parts and path.parts[:1] != ("~",),
-            "use project-relative references")
+    first = path.parts[0] if path.parts else ""
+    machine = re.fullmatch(r"~.*|file:.*|\$\{?(?:env:)?\w+\}?|%\w+%", first, re.IGNORECASE)
+    require(not path.anchor and ".." not in path.parts and not machine,
+            f"{field} must use project-relative references")
+
+
+def canonical(value):
+    """Use one spelling per path. IDs have no separators, and URLs keep theirs."""
+    return value if "://" in value else PureWindowsPath(value).as_posix()
+
+
+def references(entry):
+    base = [] if entry["base"] is None else [entry["base"]]
+    return base + [ref for key in REFERENCES for ref in entry.get(key, [])]
 
 
 def validate(entry):
@@ -86,7 +107,7 @@ def validate(entry):
         text(entry[key], key)
     if entry["base"] is not None:
         reference(entry["base"], "base")
-    for key in ("inputs", "outputs", "targets"):
+    for key in REFERENCES:
         refs = entry.get(key, [])
         require(isinstance(refs, list), f"{key} must be an array")
         for ref in refs:
@@ -112,23 +133,33 @@ def add(directory, entry):
         entry.update(session="s" + secrets.token_hex(8), part=1)
     entry["recorded_at"] = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     validate(entry)
+    if entry["base"] is not None:
+        entry["base"] = canonical(entry["base"])
+    for key in REFERENCES:
+        if key in entry:
+            entry[key] = [canonical(ref) for ref in entry[key]]
     data = (json.dumps(entry, indent=2, ensure_ascii=False) + "\n").encode()
-    directory.mkdir(mode=0o700, exist_ok=True)
+    directory.mkdir(exist_ok=True)
     name = filename(entry)
-    with tempfile.NamedTemporaryFile(dir=directory) as staged:
-        staged.write(data)
-        staged.flush()
-        os.link(staged.name, directory / name)
+    staged = directory / f".{secrets.token_hex(16)}.tmp"
+    # As for the ledger, the umask sets the mode so collaborators can share the files.
+    try:
+        with open(staged, "xb") as stream:
+            stream.write(data)
+        os.link(staged, directory / name)
+    finally:
+        staged.unlink(missing_ok=True)
     return name
 
 
 def read(directory, session=None):
+    """Return the valid entries in display order and a description of each malformed file."""
     if session is not None:
         require(re.fullmatch(SESSION, session), "expected a local session alias")
     if not directory.exists():
-        return []
-    entries = []
-    for path in directory.iterdir():
+        return [], []
+    entries, problems = [], []
+    for path in sorted(directory.iterdir()):
         if path.suffix != ".json" or (session and not path.name.startswith(session + "-")):
             continue
         try:
@@ -138,20 +169,34 @@ def read(directory, session=None):
             entry = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_keys)
             validate(entry)
             require(path.name == filename(entry), "session or part differs from filename")
-        except (OSError, ValueError) as exc:
-            raise ValueError(f"{path.name}: {exc}") from None
+        except (OSError, ValueError, RecursionError) as exc:
+            problems.append(f"{path.name}: {exc}")
+            continue
         entries.append(entry)
     if session is not None:
-        return sorted(entries, key=lambda e: e["part"])
-    return sorted(entries, key=lambda e: (timestamp(e["started_at"]), timestamp(e["recorded_at"]),
-                                          e["session"], e["part"]))
+        entries.sort(key=lambda e: e["part"])
+    else:
+        entries.sort(key=lambda e: (timestamp(e["started_at"]), timestamp(e["recorded_at"]),
+                                    e["session"], e["part"]))
+    return entries, problems
 
 
 def ordered_steps(entries):
     """Interleave observations across checkpoints, keeping source positions even without times."""
-    rows = [{"session": entry["session"], "part": entry["part"], "step": number, **step}
-            for entry in entries for number, step in enumerate(entry["steps"], 1)]
-    return sorted(rows, key=lambda row: (timestamp(row["at"]), row["session"], row["part"], row["step"]))
+    rows = []
+    for entry in entries:
+        reached = datetime.min
+        for number, step in enumerate(entry["steps"], 1):
+            at = timestamp(step["at"])
+            if step["at"] is not None:
+                # A coarse time that could follow the earlier steps must not sort before them.
+                if at < reached <= timestamp(step["at"], latest=True):
+                    at = reached
+                reached = max(reached, at)
+            rows.append((at, entry["session"], entry["part"], number, step))
+    rows.sort(key=lambda row: row[:4])
+    return [{"session": session, "part": part, "step": number, **step}
+            for _, session, part, number, step in rows]
 
 
 def describe_step(step):
@@ -183,11 +228,13 @@ def main():
     commands.add_parser("add", help="file one JSON checkpoint from stdin, stamping filing time")
     commands.add_parser("check", help="check timeline structure only")
     show = commands.add_parser("show", help="list checkpoints by observed start, unknown starts last")
-    show.add_argument("--ref", help="exact base, input, output or target")
+    show.add_argument("--ref", help="whole base, input, output or target, in any path spelling")
     show.add_argument("--session", help="project-local conversation alias")
     show.add_argument("--steps", action="store_true", help="interleave steps by UTC, undated steps last")
     show.add_argument("--json", action="store_true", help="return a JSON array of checkpoints or steps")
     args = parser.parse_args()
+    # Captured output may default to a legacy code page without mathematical symbols.
+    sys.stdout.reconfigure(encoding="utf-8")
     try:
         require(args.root.is_dir(), "project root does not exist")
         directory = args.root.resolve() / DIRECTORY
@@ -196,19 +243,22 @@ def main():
             entry = json.loads(sys.stdin.buffer.read().decode("utf-8"), object_pairs_hook=unique_keys)
             print(f"{DIRECTORY}/{add(directory, entry)}")
             return 0
-        entries = read(directory, getattr(args, "session", None))
+        entries, problems = read(directory, getattr(args, "session", None))
+        for problem in problems:
+            print(f"timeline: skipped {problem}", file=sys.stderr)
+        code = 1 if problems else 0
         if args.command == "check":
-            print(f"{len(entries)} checkpoint(s). Structure only.")
-            return 0
+            print(f"{len(entries)} valid checkpoint(s), {len(problems)} malformed. Structure only.")
+            return code
         if args.ref is not None:
-            entries = [e for e in entries if args.ref == e["base"] or
-                       any(args.ref in e.get(key, []) for key in ("inputs", "outputs", "targets"))]
+            wanted = canonical(args.ref)
+            entries = [e for e in entries if wanted in map(canonical, references(e))]
         if args.steps:
             entries = ordered_steps(entries)
         if args.json:
             print(json.dumps(entries, indent=2, ensure_ascii=False))
         elif not entries:
-            print("No matching checkpoints recorded.")
+            print("No matching checkpoints" + (" in the readable files." if problems else " recorded."))
         elif args.steps:
             undated = False
             for step in entries:
@@ -219,7 +269,7 @@ def main():
         else:
             for entry in entries:
                 render(entry)
-        return 0
+        return code
     except (OSError, ValueError, RecursionError) as exc:
         print(f"timeline: {exc}", file=sys.stderr)
         return 2

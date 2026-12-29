@@ -1,6 +1,7 @@
 """Exercise the standalone timeline tool and the boundary with ordinary state reads."""
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -46,14 +47,18 @@ class TimelineTests(unittest.TestCase):
         self.tool = Path(tmp.name) / "timeline.py"
         shutil.copyfile(SKILL / "scripts/timeline.py", self.tool)
 
-    def cli(self, *args, data=None, code=0):
+    def run_tool(self, *args, data=None, **options):
         result = subprocess.run(
             [sys.executable, "-I", "-S", str(self.tool), "--root", str(self.root), *args],
             input=json.dumps(data) if isinstance(data, dict) else data,
-            capture_output=True, encoding="utf-8", check=False,
+            capture_output=True, encoding="utf-8", check=False, **options,
         )
-        self.assertEqual(result.returncode, code, result.stderr)
         self.assertNotIn("Traceback", result.stderr)
+        return result
+
+    def cli(self, *args, data=None, code=0):
+        result = self.run_tool(*args, data=data)
+        self.assertEqual(result.returncode, code, result.stderr)
         return result.stdout.strip()
 
     def test_examples_are_interoperable_and_need_no_other_skill_or_ledger(self):
@@ -126,8 +131,8 @@ class TimelineTests(unittest.TestCase):
         self.assertEqual(path.read_bytes(), original)
         path.write_text("invalid")
         self.cli("add", data={**data, "part": 2})
-        self.assertEqual(self.cli("show", "--json", code=2), "")
-        self.cli("check", code=2)
+        self.assertEqual([e["part"] for e in json.loads(self.cli("show", "--json", code=1))], [2])
+        self.cli("check", code=1)
         self.assertEqual(path.read_text(), "invalid")
         self.assertEqual(len(list(self.directory.iterdir())), 2)
 
@@ -135,7 +140,7 @@ class TimelineTests(unittest.TestCase):
         alias = "sabcdef0123456789"
         self.cli("add", data=checkpoint(session=alias, part=1))
         (self.directory / "s1111111111111111-1.json").write_text("unreadable")
-        self.cli("check", code=2)
+        self.cli("check", code=1)
         records = json.loads(self.cli("show", "--session", alias, "--json"))
         self.assertEqual([e["session"] for e in records], [alias])
         self.cli("show", "--session", "../private", code=2)
@@ -172,10 +177,115 @@ class TimelineTests(unittest.TestCase):
         path = self.root / name
         alternate = path.with_name("s1111111111111111-3.json")
         alternate.symlink_to(path)
-        self.cli("show", code=2)
+        self.assertEqual(len(json.loads(self.cli("show", "--json", code=1))), 1)
         alternate.unlink()
         path.rename(alternate)
-        self.cli("check", code=2)
+        self.assertIn("0 valid checkpoint(s), 1 malformed", self.cli("check", code=1))
+
+    def test_malformed_files_are_all_named_without_hiding_valid_ones(self):
+        self.cli("add", data=checkpoint(outputs=["proofs/parity.md"]))
+        valid = json.loads(self.cli("show", "--json"))
+        null_targets = {**valid[0], "session": "s" + "1" * 16, "targets": None}
+        nameless = {**valid[0], "session": "s" + "2" * 16,
+                    "steps": [{**checkpoint()["steps"][0], "by": None}]}
+        for entry in (null_targets, nameless):
+            (self.directory / timeline.filename(entry)).write_text(json.dumps(entry))
+        nested = self.directory / ("s" + "3" * 16 + "-1.json")
+        nested.write_text("[" * 200_000)
+        bad = [timeline.filename(null_targets), timeline.filename(nameless), nested.name]
+        for args in (["check"], ["show"], ["show", "--steps"], ["show", "--ref", "proofs/parity.md"]):
+            with self.subTest(args=args):
+                result = self.run_tool(*args)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                skipped = result.stderr.splitlines()
+                self.assertEqual(len(skipped), len(bad))
+                for name, line in zip(bad, skipped):
+                    self.assertIn(name, line)
+                self.assertIn(valid[0]["session"] if args != ["check"] else "1 valid", result.stdout)
+        self.assertEqual(json.loads(self.cli("show", "--ref", "proofs/parity.md", "--json", code=1)), valid)
+        self.assertIn("in the readable files", self.cli("show", "--ref", "absent", code=1))
+
+    def test_coarse_times_keep_the_order_within_a_checkpoint(self):
+        def order(*times):
+            entry = checkpoint(session="s" + "a" * 16, part=1, steps=[
+                {"at": at, "by": "agent", "action": "Acted.", "basis": "exchange"} for at in times])
+            return [row["step"] for row in timeline.ordered_steps([entry])]
+
+        day = "2026-04-08T"
+        self.assertEqual(order(day + "10:16:30Z", day + "10:16Z"), [1, 2])
+        self.assertEqual(order(day + "10:16:30.5Z", day + "10:16:30Z", day + "10:16Z"), [1, 2, 3])
+        self.assertEqual(order(day + "10:16:30Z", None, day + "10:16Z", day + "10:17Z"), [1, 3, 4, 2])
+        # Contradictory times stay sorted as dated, including around a coarse one.
+        self.assertEqual(order(day + "10:16:30Z", day + "10:15Z", day + "10:16Z"), [2, 1, 3])
+        steps = [dict(checkpoint()["steps"][0], at=day + at) for at in ("10:16:30Z", "10:16Z")]
+        self.cli("add", data=checkpoint(steps=steps))
+        rows = json.loads(self.cli("show", "--steps", "--json"))
+        self.assertEqual([row["at"] for row in rows], [step["at"] for step in steps])
+
+    def test_typographic_text_is_kept_and_line_breaks_are_named(self):
+        prose = "La formule\u00a0: vraie pour n\u202f\u2265\u202f0, co\u00adfibration."
+        name = self.cli("add", data=checkpoint(outcome=prose))
+        self.assertEqual(json.loads((self.root / name).read_bytes())["outcome"], prose)
+        self.assertIn(prose, self.cli("show"))
+        for char in ("\n", "\t", "\x1b", "\x85", "\u2028", "\u2029", "\ud800"):
+            with self.subTest(char=ascii(char)):
+                result = self.run_tool("add", data=checkpoint(outcome=f"One{char}two."))
+                self.assertEqual(result.returncode, 2)
+                self.assertIn(f"outcome must be single-line text without U+{ord(char):04X}", result.stderr)
+        for change in ({"outcome": "\u200b\u00a0"}, {"model_id": "example\u200b-v1"}):
+            with self.subTest(change=ascii(change)):
+                self.cli("add", data=checkpoint(**change), code=2)
+
+    def test_output_is_utf8_whatever_the_host_encoding(self):
+        self.cli("add", data=checkpoint(outcome="True over \u2124 for n \u2265 0."))
+        for args in (["show"], ["show", "--steps"], ["show", "--json"]):
+            for encoding in ("cp1252", "ascii"):
+                with self.subTest(args=args, encoding=encoding):
+                    result = subprocess.run(
+                        [sys.executable, str(self.tool), "--root", str(self.root), *args],
+                        env={**os.environ, "PYTHONIOENCODING": encoding}, capture_output=True, check=False)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(result.stdout.decode("utf-8").splitlines(), self.cli(*args).splitlines())
+
+    def test_reference_spellings_match_when_filed_or_written_by_hand(self):
+        name = self.cli("add", data=checkpoint(
+            base="./notes/base.md", inputs=["https://example.org//a/./b", "E000042"],
+            outputs=["./proofs//parity.md", r"proofs\odd.md"]))
+        entry = json.loads((self.root / name).read_bytes())
+        self.assertEqual(entry["base"], "notes/base.md")
+        self.assertEqual(entry["inputs"], ["https://example.org//a/./b", "E000042"])
+        self.assertEqual(entry["outputs"], ["proofs/parity.md", "proofs/odd.md"])
+        self.assertEqual(entry["targets"], ["C", "R"])
+        manual = {**entry, "session": "s" + "f" * 16, "base": None, "outputs": ["./proofs//parity.md"]}
+        (self.directory / timeline.filename(manual)).write_text(json.dumps(manual))
+        for ref in ("proofs/parity.md", "./proofs/parity.md", "proofs//parity.md", r"proofs\parity.md"):
+            with self.subTest(ref=ref):
+                self.assertEqual(len(json.loads(self.cli("show", "--ref", ref, "--json"))), 2)
+        self.assertEqual(self.cli("show", "--ref", "parity.md", "--json"), "[]")
+
+    def test_machine_paths_are_refused_but_similar_names_are_not(self):
+        for ref in ("file:///home/user/goal.md", "FILE:/home/user/goal.md", "~user/goal.md", "./~/goal.md",
+                    "$HOME/goal.md", "${HOME}/goal.md", r"$env:USERPROFILE\goal.md", r"%USERPROFILE%\goal.md"):
+            with self.subTest(ref=ref), self.assertRaisesRegex(ValueError, "project-relative"):
+                timeline.reference(ref, "inputs")
+        for change in ({"base": "~user/a.md"}, {"inputs": ["$HOME/a.md"]}, {"outputs": ["file:///a.md"]}):
+            with self.subTest(change=change):
+                self.cli("add", data=checkpoint(**change), code=2)
+        self.assertFalse(self.directory.exists())
+        self.cli("add", data=checkpoint(inputs=["notes/~draft.md", "$x$-notes.md", "profile:v1", "100%/a.md"]))
+
+    @unittest.skipUnless(os.name == "posix", "POSIX permission bits")
+    def test_new_files_follow_the_umask_and_leave_no_staged_copy(self):
+        data = checkpoint(session="s" + "c" * 16, part=1)
+        for umask, directory_mode, file_mode in ((0o002, 0o775, 0o664), (0o077, 0o700, 0o600)):
+            with self.subTest(umask=oct(umask)):
+                shutil.rmtree(self.directory, ignore_errors=True)
+                self.assertEqual(self.run_tool("add", data=data, umask=umask).returncode, 0)
+                self.assertEqual(self.run_tool("add", data=data, umask=umask).returncode, 2)
+                files = list(self.directory.iterdir())
+                self.assertEqual([path.name for path in files], [f"{data['session']}-1.json"])
+                self.assertEqual(self.directory.stat().st_mode & 0o777, directory_mode)
+                self.assertEqual(files[0].stat().st_mode & 0o777, file_mode)
 
     def test_no_interaction_with_ledger_or_normal_workflow(self):
         ledger = research_state.Ledger(self.root)

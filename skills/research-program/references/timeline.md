@@ -32,7 +32,9 @@ overwrite a collision or search old files to guess the next part. Correct
 history in a new file citing the original output. If filing fails, report
 the gap and retry only the missing file.
 
-Use the fields below with single-line text and `null` for unknown metadata.
+Use the fields below with single-line text. Only times, `base`, `client`,
+`model_id`, `effort`, `parent`, `requested_protocol`, `exposure` and
+`limits` may be `null`. Describe any other unknown in words.
 `effort`, `targets`, `requested_protocol`, `exposure` and `limits` are optional.
 
 ```json

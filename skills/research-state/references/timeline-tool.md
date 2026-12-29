@@ -37,6 +37,10 @@ The helper supplies
 and `part` 1. It prints only the new relative path. For example, after
 `s02b8874e973608aa-1.json` add `"session": "s02b8874e973608aa", "part": 2`
 to the next input in the same conversation. It never needs previous files.
+References are saved in one spelling, so `./proofs//L.md` becomes
+`proofs/L.md`. Absolute paths, `..`, `file:` URLs and leading `~` or
+environment variables are refused. As for the ledger, the umask decides
+who else can read new files.
 A collision fails without replacing anything. If filing fails after a
 ledger append, preserve the receipts and address only the missing timeline.
 Never repeat an append for this reason.
@@ -54,11 +58,15 @@ python3 "$TIMELINE" --root PROJECT check
 `show` lists checkpoints by observed start in UTC, unknown starts last.
 Filing time, alias and part break ties for display. `--session` selects
 one conversation in part order. `--ref` matches a whole base, input,
-output or target. Both filters can apply together.
+output or target, whatever the spelling of a relative path. Both filters
+can apply together.
 
 `--steps` interleaves dated steps across selected checkpoints. Unknown
 times appear last as `?`. Use the original part and step numbers to place
 them within their exchange. Tied or imprecise times cannot resolve order.
+Within one checkpoint, a coarser time that could follow the earlier steps
+stays after them: `10:16Z` listed after `10:16:30Z` is shown second.
+Times that clearly contradict the listed order are sorted as dated.
 `--json` returns the complete checkpoints, or individual steps with
 `session`, `part` and one-based `step` when combined with `--steps`.
 Step rows keep only attribution specific to that step.
@@ -73,5 +81,10 @@ authorized records and leave missing exchanges unknown.
 `check` and `show` are read-only and validate names and format. With
 `--session`, the reader opens files only for that alias. Otherwise it checks
 the whole directory, even with `--ref`. No directory means zero checkpoints.
-Exit 2 reports bad input or an I/O failure. Success says nothing about
-completeness, attribution, referenced bytes or mathematical validity.
+Exit 1 means malformed files were skipped. Standard error names each one
+and why, and the output covers the valid files. Report the gap, since a
+skipped file could hold a matching checkpoint. Leave it in place and file
+a correction as a new checkpoint. Repair or remove the original only if
+the researcher asks. Exit 2 reports bad input or an I/O failure. Success
+says nothing about completeness, attribution, referenced bytes or
+mathematical validity.
