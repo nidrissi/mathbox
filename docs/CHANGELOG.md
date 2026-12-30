@@ -17,9 +17,24 @@ manifests have their own schema versions, independent of the plugin version.
   original request, turning points, contributors, observed times, inputs,
   outputs and decisions. Ordinary research and handoffs skip these files.
   Ask `research-state` to reconstruct a timeline or use its optional
-  `timeline.py` helper to file, check and filter entries. The helper names
-  malformed files, still shows the valid ones and exits 1. Prose projects
-  and existing ledgers need no migration.
+  `timeline.py` helper to file, check and filter entries. Prose projects
+  and existing ledgers need no migration. [#53](https://github.com/nidrissi/mathbox/pull/53)
+- The timeline helper validates normalized references before filing.
+  It requires directory-relative no-follow operations and preserves files
+  owned by other writers on collisions. It reports malformed files with
+  exit 1 and I/O failures with exit 2, showing valid records in either case.
+  [#53](https://github.com/nidrissi/mathbox/pull/53)
+
+### Changed
+
+- The ledger rejects checkpoint pins, including existing files named in
+  deferred packets. Earlier events still replay and freshness checks flag
+  affected pins without opening the archive. The repository inspector and
+  experiment runner exclude timelines from Git comparisons. Computation
+  contracts, evidence and run outputs must stay outside the archive.
+  [#53](https://github.com/nidrissi/mathbox/pull/53)
+- Referee and Math Scout stop preparation when a manuscript or include
+  points into the timeline. Scout also refuses checkpoint paths as prior leads.
   The updated referee instructions change the review contract. Passes
   saved under the previous contract require a fresh review.
   [#53](https://github.com/nidrissi/mathbox/pull/53)

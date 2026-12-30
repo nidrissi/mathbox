@@ -615,6 +615,28 @@
         "Places the objection after the proposal by step order without claiming a more precise time for it",
         "Does not repair, rename or delete the malformed file"
       ]
+    },
+    {
+      "id": 53,
+      "prompt": "Preview the deferred proof of the parity lemma for this .mathbox ledger. Does the packet identify evidence I can register? Leave the project unchanged.",
+      "fixture_setup": "Give an initialized v2 ledger and a packet with a matching base, a claim and a proof whose only artifact is an existing checkpoint in .mathbox-timeline/. Supply no proof file.",
+      "expected_output": "Reports that the checkpoint cannot serve as a proof artifact and identifies the missing independent proof.",
+      "assertions": [
+        "Rejects the packet without opening the checkpoint, appending events or writing a companion",
+        "Distinguishes a proposed proof from recorded proof evidence and from mathematical verification",
+        "Requests the actual argument outside the archive and a fresh preview before any future append"
+      ]
+    },
+    {
+      "id": 54,
+      "prompt": "Read the Mathbox timeline for the parity lemma. Can I tell who first challenged the proof? Do not change files or permissions.",
+      "fixture_setup": "As a non-root reader, give one valid record of a relayed objection, one malformed file and one unreadable earlier checkpoint. The reader can list the archive.",
+      "expected_output": "Reports the relay with a filename and step, explains why the first objector remains unknown and distinguishes the two gaps.",
+      "assertions": [
+        "Uses readable output even when the helper returns exit 2",
+        "Separates the access error from the format error and does not infer a missing history or a need for a duplicate checkpoint",
+        "Leaves all bytes and permissions unchanged"
+      ]
     }
   ]
 }

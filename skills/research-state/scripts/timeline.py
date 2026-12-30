@@ -6,8 +6,10 @@ import json
 import os
 import re
 import secrets
+import stat
 import sys
 import unicodedata
+from contextlib import contextmanager, suppress
 from datetime import datetime, timezone
 from pathlib import Path, PureWindowsPath
 
@@ -15,6 +17,11 @@ DIRECTORY = ".mathbox-timeline"
 SESSION = r"s[0-9a-f]{16}"
 REFERENCES = ("inputs", "outputs", "targets")
 TIME = r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(?::[0-9]{2}(?:\.[0-9]{1,6})?)?Z"
+DIRECTORY_IO = (
+    hasattr(os, "O_DIRECTORY") and hasattr(os, "O_NOFOLLOW") and hasattr(os, "O_NONBLOCK")
+    and {os.open, os.mkdir, os.stat, os.link, os.unlink} <= os.supports_dir_fd
+    and os.listdir in os.supports_fd and os.stat in os.supports_follow_symlinks
+)
 
 
 def require(condition, message):
@@ -72,9 +79,12 @@ def reference(value, field):
     text(value, field)
     path = PureWindowsPath(value)
     first = path.parts[0] if path.parts else ""
-    machine = re.fullmatch(r"~.*|file:.*|\$\{?(?:env:)?\w+\}?|%\w+%", first, re.IGNORECASE)
+    # A drive after a dot component need not set path.anchor. Keep math such as $x$-notes.md.
+    machine = re.match(r"~|file:|[a-z]:|\$\{(?:env:)?\w+\}|%\w+%|\$(?:env:)?\w+(?![\w$])",
+                       first, re.IGNORECASE)
     require(not path.anchor and ".." not in path.parts and not machine,
             f"{field} must use project-relative references")
+    text(canonical(value), field)
 
 
 def canonical(value):
@@ -124,10 +134,65 @@ def validate(entry):
                 text(step[key], key)
 
 
-def add(directory, entry):
+@contextmanager
+def open_directory(path, *, parent=None, listing=False, create=False):
+    """Anchor child operations to one directory, even if the name is replaced."""
+    require(DIRECTORY_IO, "timeline requires directory-relative I/O with no-follow support")
+    if create:
+        with suppress(FileExistsError):
+            os.mkdir(path, dir_fd=parent)
+    flags = os.O_DIRECTORY | os.O_NOFOLLOW
+    # Filing needs search and write access, not permission to list previous entries.
+    flags |= os.O_RDONLY if listing else getattr(os, "O_PATH", os.O_RDONLY)
+    try:
+        fd = os.open(path, flags, dir_fd=parent)
+    except FileNotFoundError:
+        if not listing:
+            raise
+        yield None
+        return
+    try:
+        yield fd
+        if not os.path.samestat(os.fstat(fd), os.stat(path, dir_fd=parent, follow_symlinks=False)):
+            raise OSError(f"directory changed during timeline access: {path}")
+    finally:
+        os.close(fd)
+
+
+def child_opener(directory_fd):
+    def opener(name, flags):
+        return os.open(name, flags | os.O_NOFOLLOW | os.O_NONBLOCK, 0o666, dir_fd=directory_fd)
+    return opener
+
+
+def publish(fd, name, data):
+    """Keep the original file open through publication and cleanup to identify its inode."""
+    staged = f".{secrets.token_hex(16)}.tmp"
+    with open(staged, "xb", opener=child_opener(fd)) as stream:
+        owned = os.fstat(stream.fileno())
+
+        def ours(child):
+            return os.path.samestat(owned, os.stat(child, dir_fd=fd, follow_symlinks=False))
+
+        try:
+            stream.write(data)
+            stream.flush()
+            if not ours(staged):
+                raise OSError("timeline staging file changed before publication")
+            os.link(staged, name, src_dir_fd=fd, dst_dir_fd=fd, follow_symlinks=False)
+            if not ours(name):
+                raise OSError("timeline file changed during publication")
+        finally:
+            with suppress(FileNotFoundError):
+                if ours(staged):
+                    os.unlink(staged, dir_fd=fd)
+
+
+def add(directory, entry, *, root_fd=None):
     """Publish a complete new file without reading or replacing earlier entries."""
     require(isinstance(entry, dict), "expected a JSON object")
     require("recorded_at" not in entry, "omit recorded_at when filing")
+    entry = entry.copy()
     entry.setdefault("schema_version", 1)
     if "session" not in entry and "part" not in entry:
         entry.update(session="s" + secrets.token_hex(8), part=1)
@@ -139,46 +204,50 @@ def add(directory, entry):
         if key in entry:
             entry[key] = [canonical(ref) for ref in entry[key]]
     data = (json.dumps(entry, indent=2, ensure_ascii=False) + "\n").encode()
-    directory.mkdir(exist_ok=True)
     name = filename(entry)
-    staged = directory / f".{secrets.token_hex(16)}.tmp"
     # As for the ledger, the umask sets the mode so collaborators can share the files.
-    try:
-        with open(staged, "xb") as stream:
-            stream.write(data)
-        os.link(staged, directory / name)
-    finally:
-        staged.unlink(missing_ok=True)
+    with open_directory(directory, parent=root_fd, create=True) as fd:
+        publish(fd, name, data)
     return name
 
 
-def read(directory, session=None):
-    """Return the valid entries in display order and a description of each malformed file."""
+def read_entry(fd, name):
+    require(re.fullmatch(SESSION + r"-[1-9][0-9]*\.json", name), "invalid timeline filename")
+    info = os.stat(name, dir_fd=fd, follow_symlinks=False)
+    require(stat.S_ISREG(info.st_mode), "expected a regular file")
+    with open(name, encoding="utf-8", opener=child_opener(fd)) as stream:
+        opened = os.fstat(stream.fileno())
+        if not stat.S_ISREG(opened.st_mode) or not os.path.samestat(info, opened):
+            raise OSError("checkpoint changed while opening")
+        entry = json.load(stream, object_pairs_hook=unique_keys)
+    validate(entry)
+    require(name == filename(entry), "session or part differs from filename")
+    return entry
+
+
+def read(directory, session=None, *, root_fd=None):
+    """Return sorted entries, malformed records and I/O failures separately."""
     if session is not None:
         require(re.fullmatch(SESSION, session), "expected a local session alias")
-    if not directory.exists():
-        return [], []
-    entries, problems = [], []
-    for path in sorted(directory.iterdir()):
-        if path.suffix != ".json" or (session and not path.name.startswith(session + "-")):
-            continue
-        try:
-            require(re.fullmatch(SESSION + r"-[1-9][0-9]*\.json", path.name),
-                    "invalid timeline filename")
-            require(not path.is_symlink() and path.is_file(), "expected a regular file")
-            entry = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_keys)
-            validate(entry)
-            require(path.name == filename(entry), "session or part differs from filename")
-        except (OSError, ValueError, RecursionError) as exc:
-            problems.append(f"{path.name}: {exc}")
-            continue
-        entries.append(entry)
+    entries, problems, failures = [], [], []
+    with open_directory(directory, parent=root_fd, listing=True) as fd:
+        if fd is None:
+            return entries, problems, failures
+        for name in sorted(os.listdir(fd)):
+            if not name.endswith(".json") or (session and not name.startswith(session + "-")):
+                continue
+            try:
+                entries.append(read_entry(fd, name))
+            except OSError as exc:
+                failures.append(f"{name}: {exc}")
+            except (ValueError, RecursionError) as exc:
+                problems.append(f"{name}: {exc}")
     if session is not None:
         entries.sort(key=lambda e: e["part"])
     else:
         entries.sort(key=lambda e: (timestamp(e["started_at"]), timestamp(e["recorded_at"]),
                                     e["session"], e["part"]))
-    return entries, problems
+    return entries, problems, failures
 
 
 def ordered_steps(entries):
@@ -236,19 +305,23 @@ def main():
     # Captured output may default to a legacy code page without mathematical symbols.
     sys.stdout.reconfigure(encoding="utf-8")
     try:
-        require(args.root.is_dir(), "project root does not exist")
-        directory = args.root.resolve() / DIRECTORY
-        require(not directory.is_symlink(), "timeline directory cannot be a symlink")
+        with open_directory(args.root.resolve(strict=True)) as root_fd:
+            if args.command == "add":
+                entry = json.loads(sys.stdin.buffer.read().decode("utf-8"), object_pairs_hook=unique_keys)
+                name = add(DIRECTORY, entry, root_fd=root_fd)
+            else:
+                entries, problems, failures = read(DIRECTORY, getattr(args, "session", None), root_fd=root_fd)
         if args.command == "add":
-            entry = json.loads(sys.stdin.buffer.read().decode("utf-8"), object_pairs_hook=unique_keys)
-            print(f"{DIRECTORY}/{add(directory, entry)}")
+            print(f"{DIRECTORY}/{name}")
             return 0
-        entries, problems = read(directory, getattr(args, "session", None))
         for problem in problems:
             print(f"timeline: skipped {problem}", file=sys.stderr)
-        code = 1 if problems else 0
+        for failure in failures:
+            print(f"timeline: could not read {failure}", file=sys.stderr)
+        code = 2 if failures else 1 if problems else 0
         if args.command == "check":
-            print(f"{len(entries)} valid checkpoint(s), {len(problems)} malformed. Structure only.")
+            unreadable = f", {len(failures)} unreadable" if failures else ""
+            print(f"{len(entries)} valid checkpoint(s), {len(problems)} malformed{unreadable}. Structure only.")
             return code
         if args.ref is not None:
             wanted = canonical(args.ref)
@@ -258,7 +331,7 @@ def main():
         if args.json:
             print(json.dumps(entries, indent=2, ensure_ascii=False))
         elif not entries:
-            print("No matching checkpoints" + (" in the readable files." if problems else " recorded."))
+            print("No matching checkpoints" + (" in the readable files." if code else " recorded."))
         elif args.steps:
             undated = False
             for step in entries:
@@ -270,7 +343,7 @@ def main():
             for entry in entries:
                 render(entry)
         return code
-    except (OSError, ValueError, RecursionError) as exc:
+    except (OSError, ValueError, RuntimeError) as exc:
         print(f"timeline: {exc}", file=sys.stderr)
         return 2
 

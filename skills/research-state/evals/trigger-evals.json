@@ -162,5 +162,13 @@
   {
     "query": "The project has a Mathbox timeline. Give a weekly retrospective and recommend the next two research moves from the current status.",
     "should_trigger": false
+  },
+  {
+    "query": "Check this deferred .mathbox packet for a proof pin pointing to a saved checkpoint. Preview only.",
+    "should_trigger": true
+  },
+  {
+    "query": "Reconstruct the timeline of the parity objection from the readable checkpoints and identify any gaps.",
+    "should_trigger": true
   }
 ]

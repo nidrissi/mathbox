@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 import sys
 
+TIMELINE = ".mathbox-timeline"
 REQUIRED_TOP = {
     "schema_version",
     "claim_id",
@@ -61,9 +62,22 @@ def file_identity(path):
     return info.st_dev, info.st_ino
 
 
+def in_timeline(path):
+    return any(part.casefold().rstrip(". ") == TIMELINE for part in path.parts)
+
+
+def computation_file(path):
+    """Keep contracts and manifests separate from checkpoint history, including aliases."""
+    path = Path(path).absolute()
+    resolved = path.resolve()
+    if in_timeline(path) or in_timeline(resolved):
+        raise ValueError(f"computation files must be outside {TIMELINE}: {path}")
+    return resolved
+
+
 def safe_project_path(root, name, *, allow_symlinks=False):
     """Resolve a relative artifact path without allowing it to escape root."""
-    if not safe_relative_name(name):
+    if not safe_relative_name(name) or in_timeline(root / name):
         return None
     try:
         resolved_root = root.resolve()
@@ -75,7 +89,7 @@ def safe_project_path(root, name, *, allow_symlinks=False):
         candidate = candidate.resolve()
     except (OSError, RuntimeError):
         return None
-    return candidate if candidate.is_relative_to(resolved_root) else None
+    return candidate if candidate.is_relative_to(resolved_root) and not in_timeline(candidate) else None
 
 
 def safe_relative_name(name):
@@ -96,7 +110,7 @@ def checked_manifest_path(root, name):
         current /= part
         if current.is_symlink():
             raise ValueError(f"symlinked manifest path: {path}")
-    return path.resolve()
+    return computation_file(path)
 
 
 def resolve_output_path(schema_version, root, manifest_path, name):
@@ -404,7 +418,9 @@ def main(argv=None):
     try:
         manifest_path = args.manifest.absolute()
         if args.root is not None and not args.template:
-            checked_manifest_path(args.root, manifest_path)
+            manifest_path = checked_manifest_path(args.root, manifest_path)
+        else:
+            manifest_path = computation_file(manifest_path)
         obj = json.loads(manifest_path.read_text(encoding="utf-8"))
         errors = validate(obj, args.template, args.root, manifest_path)
     except (OSError, ValueError, TypeError) as exc:

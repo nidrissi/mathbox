@@ -498,6 +498,42 @@ class PreparationTests(unittest.TestCase):
         with self.assertRaisesRegex(prep.PreparationError, "outside project"):
             prep.prepare(source, project)
 
+    def test_timeline_is_excluded_before_reading_sources_or_previous_metadata(self):
+        private = self.put(".mathbox-timeline/s1234567890abcdef-1.json", "PRIVATE SENTINEL")
+        self.put(".mathbox-timeline/part.tex", "PRIVATE SENTINEL")
+        self.put("nested.tex", r"\include{.mathbox-timeline/part}")
+        self.put("linked", "decoy input")
+        (self.root / "linked.tex").symlink_to(private)
+        public = self.put(".mathbox-timeline-notes/ordinary.tex", "Ordinary notes")
+        (private.parent / "out.tex").symlink_to(public)
+        _, tex, _ = self.prepare(paper(r"\input{.mathbox-timeline-notes/ordinary}"))
+        self.assertIn("Ordinary notes", tex)
+        self.assertNotIn("PRIVATE SENTINEL", tex)
+        original_open = Path.open
+
+        def guarded(path, *args, **kwargs):
+            self.assertNotIn(".mathbox-timeline", path.resolve().parts)
+            return original_open(path, *args, **kwargs)
+
+        with patch.object(Path, "open", guarded):
+            for name in (private.relative_to(self.root).as_posix(), "nested", "linked",
+                         ".mathbox-timeline/out", ".MathBox-Timeline./part"):
+                with self.subTest(name=name), self.assertRaisesRegex(prep.PreparationError, "timeline"):
+                    self.prepare(paper(f"\\input{{{name}}}\n"))
+            for path in (private, self.root / "linked.tex", private.parent / "out.tex"):
+                with self.subTest(main=path), self.assertRaisesRegex(prep.PreparationError, "timeline"):
+                    prep.prepare(path, self.root)
+                with self.subTest(previous=path), self.assertRaisesRegex(prep.PreparationError, "timeline"):
+                    self.prepare(paper("Body\n"), previous=path)
+            with self.assertRaisesRegex(ValueError, "timeline"):
+                reader.read_text(private)
+        self.put("paper.tex", paper(r"\input{nested}"))
+        out = self.root / "review"
+        with redirect_stderr(io.StringIO()) as errors:
+            self.assertEqual(prep.main([str(self.main), "--output", str(out)]), 2)
+        self.assertIn(".mathbox-timeline", errors.getvalue())
+        self.assertFalse(out.exists())
+
     def test_missing_dynamic_invalid_utf8_and_depth_size_failures(self):
         for text in (paper("\\input{missing}\n"), paper(r"\input{\filename}")):
             with self.subTest(text=text), self.assertRaises(prep.PreparationError):
@@ -751,10 +787,11 @@ class PreparationTests(unittest.TestCase):
         result = self.prepare(paper("body\n"))
         (self.root / ".mathbox").mkdir()
         (self.root / "alias").symlink_to(self.root / ".mathbox", target_is_directory=True)
-        for out in (".mathbox/referee/run", ".MathBox./run", "alias/run"):
+        for out in (".mathbox/referee/run", ".MathBox./run", "alias/run", ".mathbox-timeline/run"):
             with self.subTest(out=out), self.assertRaisesRegex(prep.PreparationError, ".mathbox"):
                 prep.write_snapshot(self.root / out, *result)
         self.assertEqual(list((self.root / ".mathbox").iterdir()), [])
+        self.assertFalse((self.root / ".mathbox-timeline").exists())
 
     def test_cli_failure_has_no_snapshot_and_success_is_readable(self):
         self.put("paper.tex", paper("\\input{missing}\n"))

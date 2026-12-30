@@ -16,7 +16,12 @@ proposals sequentially, not merge two numbered journals by renaming files.
 
 Requires Python 3.10+. The helper has no network, database or package dependency
 and never executes a command found in a record. Project-relative artifact paths
-cannot escape the root or traverse symlinks. Keep evidence outside `.mathbox/`.
+cannot escape the root or traverse symlinks. Keep evidence outside `.mathbox/`
+and `.mathbox-timeline/`. Direct and deferred writes reject timeline pins,
+including manifest dependencies and relocation destinations. If an old
+event already depends on a checkpoint, replay preserves the event and
+freshness checks report an issue without opening the checkpoint. Supply
+independent evidence through a new proposal. Leave the journal intact.
 Read-only commands never create directories. A stale writer lock is an explicit
 error; inspect active work before manually removing it.
 

@@ -5,6 +5,10 @@ is a provenance helper, not a sandbox or mathematical oracle. It does not fetch
 dependencies, execute commands from manifests, capture environment variables,
 or install SageMath/other software.
 
+Keep contracts, inputs, manifests and outputs outside `.mathbox-timeline/`.
+Use the actual code and data as evidence. Verify that the command itself
+also respects this boundary.
+
 Create a contract JSON with these fields (this is a concrete small example):
 
 ```json
@@ -89,7 +93,13 @@ The runner writes `stdout.txt`, `stderr.txt`, `manifest.json`, and any command-
 generated result files. It hashes declared results only after the child exits.
 It records the Git commit and dirty state, supplied-input hashes before and after
 execution, UTC start, elapsed time, process exit code, effective limits, and
-actual run status. When a parent process already has a stricter hard limit, the
+actual run status. Before creating the output directory, `repository.dirty`
+checks the containing Git worktree, excluding checkpoint timelines from
+tracked and untracked comparisons. It honors `status.showUntrackedFiles`.
+Timeline-only changes leave an otherwise clean worktree clean. An
+unavailable or failed comparison counts as dirty.
+
+When a parent process already has a stricter hard limit, the
 manifest records the effective enforced limit. The runner validates the record,
 writes it to a unique temporary file, publishes it atomically using a hard link
 in the same directory, then reopens it and rechecks the artifact hashes. This

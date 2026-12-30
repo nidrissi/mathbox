@@ -7,8 +7,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stdout
-from io import StringIO
+from contextlib import redirect_stderr, redirect_stdout
+from io import BytesIO, StringIO, TextIOWrapper
 from pathlib import Path
 from unittest.mock import patch
 
@@ -182,6 +182,171 @@ class TimelineTests(unittest.TestCase):
         path.rename(alternate)
         self.assertIn("0 valid checkpoint(s), 1 malformed", self.cli("check", code=1))
 
+    def test_unavailable_directory_primitives_fail_before_creating_history(self):
+        with patch.object(timeline, "DIRECTORY_IO", False):
+            with self.assertRaisesRegex(ValueError, "no-follow"):
+                timeline.add(self.directory, checkpoint())
+            with self.assertRaisesRegex(ValueError, "no-follow"):
+                timeline.read(self.directory)
+        self.assertFalse(self.directory.exists())
+
+    def test_archive_replaced_during_input_cannot_redirect_a_checkpoint(self):
+        elsewhere = self.root.parent / "other"
+        elsewhere.mkdir()
+        directory = self.directory
+        directory.mkdir()
+
+        class SwappingInput(BytesIO):
+            def read(self, *args):
+                directory.rename(directory.with_name("original"))
+                directory.symlink_to(elsewhere, target_is_directory=True)
+                return super().read(*args)
+
+        argv = ["timeline.py", "--root", str(self.root), "add"]
+        with (TextIOWrapper(SwappingInput(json.dumps(checkpoint()).encode())) as stream,
+              patch.object(sys, "argv", argv), patch.object(sys, "stdin", stream),
+              tempfile.TemporaryFile(mode="w+") as output, redirect_stdout(output),
+              redirect_stderr(StringIO())):
+            self.assertEqual(timeline.main(), 2)
+            self.assertEqual(output.tell(), 0)
+        self.assertFalse(any(elsewhere.iterdir()))
+
+    def test_publication_and_cleanup_stay_in_the_open_archive(self):
+        original = self.root / "original"
+        elsewhere = self.root.parent / "other"
+        elsewhere.mkdir()
+        link = os.link
+
+        def swap(staged, name, **kwargs):
+            self.directory.rename(original)
+            self.directory.symlink_to(elsewhere, target_is_directory=True)
+            (elsewhere / Path(staged).name).write_text("another writer")
+            return link(staged, name, **kwargs)
+
+        with patch.object(os, "link", swap), self.assertRaises(OSError):
+            timeline.add(self.directory, checkpoint())
+        self.assertFalse(list(original.glob("*.tmp")))
+        self.assertFalse(list(elsewhere.glob("*.json")))
+        self.assertEqual([p.read_text() for p in elsewhere.iterdir()], ["another writer"])
+
+    def test_staging_collision_preserves_the_other_writers_file(self):
+        self.directory.mkdir()
+        token = "a" * 32
+        existing = self.directory / f".{token}.tmp"
+        existing.write_bytes(b"other writer")
+        entry = checkpoint(session="s1234567890abcdef", part=1)
+        with patch.object(timeline.secrets, "token_hex", return_value=token), self.assertRaises(FileExistsError):
+            timeline.add(self.directory, entry)
+        self.assertEqual(existing.read_bytes(), b"other writer")
+        self.assertEqual(list(self.directory.iterdir()), [existing])
+
+    def test_cleanup_ignores_a_replacement_at_the_staging_name(self):
+        link = os.link
+
+        def replace(staged, name, **kwargs):
+            link(staged, name, **kwargs)
+            path = self.directory / staged
+            path.unlink()
+            path.write_bytes(b"other writer")
+
+        with patch.object(os, "link", replace):
+            name = timeline.add(self.directory, checkpoint())
+        self.assertTrue((self.directory / name).is_file())
+        self.assertEqual([p.read_bytes() for p in self.directory.glob("*.tmp")], [b"other writer"])
+        self.cli("check")
+
+    def test_substituted_staging_file_fails_publication(self):
+        elsewhere = self.root.parent / "other.json"
+        elsewhere.write_bytes(b"other writer")
+        link = os.link
+
+        def substitute(staged, name, **kwargs):
+            path = self.directory / staged
+            path.rename(self.directory / "moved")
+            path.symlink_to(elsewhere)
+            link(staged, name, **kwargs)
+
+        with patch.object(os, "link", substitute), self.assertRaisesRegex(OSError, "publication"):
+            timeline.add(self.directory, checkpoint())
+        self.assertEqual(elsewhere.read_bytes(), b"other writer")
+        self.assertTrue(next(self.directory.glob("*.tmp")).is_symlink())
+
+    def test_archive_replaced_during_listing_cannot_redirect_reads(self):
+        path = self.root / self.cli("add", data=checkpoint())
+        elsewhere = self.root.parent / "other"
+        elsewhere.mkdir()
+        (elsewhere / path.name).write_text("private data")
+        real_listdir = os.listdir
+        real_load = json.load
+
+        def swap(fd):
+            names = real_listdir(fd)
+            self.directory.rename(self.root / "original")
+            self.directory.symlink_to(elsewhere, target_is_directory=True)
+            return names
+
+        def observe(stream, **kwargs):
+            self.assertTrue(os.path.samestat(os.fstat(stream.fileno()),
+                                            (self.root / "original" / path.name).stat()))
+            return real_load(stream, **kwargs)
+
+        with (patch.object(os, "listdir", swap), patch.object(json, "load", observe),
+              self.assertRaisesRegex(OSError, "directory changed")):
+            timeline.read(self.directory)
+
+    def test_entry_replaced_after_stat_is_never_followed(self):
+        path = self.root / self.cli("add", data=checkpoint())
+        elsewhere = self.root.parent / "other.json"
+        elsewhere.write_bytes(path.read_bytes())
+        original_stat = os.stat
+
+        def swap(name, **kwargs):
+            info = original_stat(name, **kwargs)
+            if Path(name).name == path.name and not kwargs.get("follow_symlinks", True):
+                path.unlink()
+                path.symlink_to(elsewhere)
+            return info
+
+        with patch.object(os, "stat", swap):
+            entries, malformed, failures = timeline.read(self.directory)
+        self.assertTrue(path.is_symlink())
+        self.assertEqual(entries, [])
+        self.assertEqual(malformed, [])
+        self.assertIn(path.name, failures[0])
+
+    @unittest.skipUnless(os.name == "posix" and os.geteuid() != 0, "needs ordinary POSIX permissions")
+    def test_io_errors_take_precedence_and_leave_valid_results_visible(self):
+        data = checkpoint(session="s1234567890abcdef", part=1)
+        path = self.root / self.cli("add", data=data)
+        self.cli("add", data={**data, "part": 2})
+        path.chmod(0)
+        self.addCleanup(path.chmod, 0o600)
+        self.cli("check", code=2)
+        bad = path.with_name(path.name.replace("-1.", "-3."))
+        bad.write_text("{")
+        for args in (["check"], ["show", "--json"], ["show", "--ref", "missing"]):
+            with self.subTest(args=args):
+                result = self.run_tool(*args)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn(path.name, result.stderr)
+                self.assertIn(bad.name, result.stderr)
+                if args == ["check"]:
+                    self.assertIn("1 valid checkpoint(s), 1 malformed, 1 unreadable", result.stdout)
+                elif "--json" in args:
+                    self.assertEqual([entry["part"] for entry in json.loads(result.stdout)], [2])
+                else:
+                    self.assertIn("in the readable files", result.stdout)
+
+    @unittest.skipUnless(os.name == "posix" and os.geteuid() != 0, "needs ordinary POSIX permissions")
+    def test_unsearchable_project_cannot_report_empty_success(self):
+        self.cli("add", data=checkpoint())
+        self.root.chmod(0o600)
+        self.addCleanup(self.root.chmod, 0o700)
+        for args in (["check"], ["show", "--json"]):
+            result = self.run_tool(*args)
+            self.assertEqual(result.returncode, 2, result.stderr)
+            self.assertFalse(result.stdout)
+
     def test_malformed_files_are_all_named_without_hiding_valid_ones(self):
         self.cli("add", data=checkpoint(outputs=["proofs/parity.md"]))
         valid = json.loads(self.cli("show", "--json"))
@@ -273,6 +438,28 @@ class TimelineTests(unittest.TestCase):
                 self.cli("add", data=checkpoint(**change), code=2)
         self.assertFalse(self.directory.exists())
         self.cli("add", data=checkpoint(inputs=["notes/~draft.md", "$x$-notes.md", "profile:v1", "100%/a.md"]))
+
+    def test_manual_and_filed_references_obey_the_same_normalization_rules(self):
+        data = checkpoint(session="s1234567890abcdef", part=1)
+        for ref in ("./  ", r".\C:\Users\Example\notes.md", "././d:notes", "${HOME}-work/draft.md",
+                    r".\%TEMP%.bak\log.md", "$HOME-work/a", "$env:TEMP.bak/log.md"):
+            for key in ("base", "inputs", "outputs", "targets"):
+                with self.subTest(ref=ref, key=key):
+                    entry = {**data, key: ref if key == "base" else [ref]}
+                    with self.assertRaises(ValueError):
+                        timeline.add(self.directory, entry.copy())
+                    self.assertFalse(self.directory.exists())
+                    with self.assertRaises(ValueError):
+                        timeline.validate({**entry, "schema_version": 1, "recorded_at": None})
+        # A rejected entry must not occupy the requested part.
+        refs = ["./notes//proof.md", r"notes\.\draft.md", "$x$-notes.md", "https://example.org//x"]
+        self.cli("add", data={**data, "inputs": refs})
+        self.cli("check")
+        for ref in refs:
+            with self.subTest(ref=ref):
+                entries = json.loads(self.cli("show", "--ref", ref, "--json"))
+                self.assertEqual([entry["part"] for entry in entries], [1])
+                self.assertIn(timeline.canonical(ref), entries[0]["inputs"])
 
     @unittest.skipUnless(os.name == "posix", "POSIX permission bits")
     def test_new_files_follow_the_umask_and_leave_no_staged_copy(self):

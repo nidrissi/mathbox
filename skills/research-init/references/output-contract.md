@@ -22,8 +22,8 @@
   is a tracked project ignore file and that every tracked ignore file applying to
   the directory matches its index entry. Report a rule that exists only in a
   newly created, untracked or unstaged ignore file as pending tracking.
-- Git status and both staged and unstaged comparisons exclude cached files,
-  including any already tracked by Git.
+- Git status and both staged and unstaged comparisons exclude cached files
+  and checkpoint timelines, including files already tracked by Git.
 - No unexplained residue from another repository remains.
 - Root instructions are concise; detailed procedures are not copied into them.
 - A long status or history file is searchable by relevant section; instructions

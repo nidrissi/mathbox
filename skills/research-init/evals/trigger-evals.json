@@ -110,5 +110,9 @@
   {
     "query": "Reconstruct the timeline of the parity objection from the saved Mathbox checkpoints. This project has no ledger. No edits.",
     "should_trigger": false
+  },
+  {
+    "query": "Inspect this Git repository for Mathbox adoption and plan a dashboard layout without opening the private checkpoint archive.",
+    "should_trigger": true
   }
 ]

@@ -46,6 +46,7 @@ def require(condition, message):
 def regular_path(path, directory=False):
     """Check existing path components before opening manuscript-supplied artifacts."""
     path = Path(path).absolute()
+    prep.exclude_timeline(path)
     for parent in reversed(path.parents):
         require(not parent.is_symlink(), f"Symbolic link in review path: {parent}")
     mode = path.lstat().st_mode
@@ -102,6 +103,7 @@ def run_directory(run):
     # Preparation permits caller-selected parent aliases (e.g. macOS /var).
     # Resolve that parent once. The run itself and every managed child must be real.
     run = Path(run).absolute()
+    prep.exclude_timeline(run)
     return regular_path(run.parent.resolve() / run.name, directory=True)
 
 

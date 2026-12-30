@@ -367,7 +367,7 @@ class InspectorTests(unittest.TestCase):
                           ("notes/..", 2, "resolves to the scan root")])
         self.assertNotIn(".", [item["path"] for item in result["source_cache_conventions"]])
         self.assertEqual(result["git"]["state"], "dirty")
-        self.assertEqual(result["git"]["status_excludes"], [".research-cache/literature"])
+        self.assertEqual(result["git"]["status_excludes"], [".mathbox-timeline", ".research-cache/literature"])
         self.assertEqual(result["live_state_candidates"]["dashboard_candidates"],
                          ["STATUS.md", "notes/STATUS.md"])
         self.assertIn("AGENTS.md", {item["path"] for item in result["instructions"]})
@@ -534,6 +534,51 @@ class InspectorTests(unittest.TestCase):
         return watcher
 
     @unittest.skipUnless(sys.platform == "linux" and shutil.which("git"), "requires Linux inotify and Git")
+    def test_git_never_refreshes_or_walks_the_timeline(self):
+        def git(*args):
+            return subprocess.check_output(["git", "-C", self.root, *args])
+
+        archive = ".mathbox-timeline"
+        tracked = self.write(f"{archive}/s1234567890abcdef-1.json", "{}")
+        git("init", "-q")
+        git("add", "--", ".")
+        git("config", "status.showUntrackedFiles", "all")
+        ignore = self.write(f"{archive}/.gitignore", "*.tmp")
+        self.write(f"{archive}/s1234567890abcdef-2.json", "{}")
+        self.write("notes/visible.md")
+        os.utime(tracked, (946684800, 946684800))
+        watch = self.watch_open(tracked)
+        git("--no-optional-locks", "status", "--short")
+        self.assertTrue(os.read(watch, 4096), "unscoped Git must exercise the refresh")
+        rules = self.watch_open(ignore)
+        for caches in ((), (archive,)):
+            with self.subTest(caches=caches), patch.dict(os.environ, GIT_LITERAL_PATHSPECS="1"):
+                result = inspect(self.root, 5, caches)
+                self.assertIn(archive, result["git"]["status_excludes"])
+                self.assertEqual(result["git_status"], "?? notes/visible.md")
+                if not caches:
+                    self.assertNotIn(archive, [c["path"] for c in result["source_cache_conventions"]])
+                for watcher in (watch, rules):
+                    with self.assertRaises(BlockingIOError):
+                        os.read(watcher, 4096)
+
+    @unittest.skipUnless(shutil.which("git"), "git is unavailable")
+    def test_timeline_only_changes_are_outside_git_status_even_after_deletion(self):
+        def git(*args):
+            return subprocess.check_output(["git", "-C", self.root, *args])
+
+        git("init", "-q")
+        path = self.write(".mathbox-timeline/record.json", "{}")
+        git("add", "--", ".")
+        self.assertEqual(git_state(self.root)["state"], "clean")
+        git("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-qm", "Timeline")
+        path.unlink()
+        path.parent.rmdir()
+        self.assertEqual(inspect(self.root, 5)["git"]["state"], "clean")
+        self.write(".mathbox-timeline-notes/visible.md")
+        self.assertEqual(inspect(self.root, 5)["git"]["state"], "dirty")
+
+    @unittest.skipUnless(sys.platform == "linux" and shutil.which("git"), "requires Linux inotify and Git")
     def test_git_status_does_not_open_tracked_cache_file(self):
         def git(*args):
             return subprocess.check_output(["git", "-C", str(self.root), *args], text=True)
@@ -574,19 +619,25 @@ class InspectorTests(unittest.TestCase):
             git(self.root, "init", "-q")
             git(self.root, "-c", "protocol.file.allow=always", "submodule", "add", upstream, "sub")
             git(self.root, "-c", "protocol.file.allow=always", "submodule", "add", upstream, "other")
+            git(self.root, "-c", "protocol.file.allow=always", "submodule", "add", upstream, "history")
             git(self.root, "-c", "user.name=Test", "-c", "user.email=test@example.org",
                 "commit", "-qm", "Add submodule")
             self.write("STATUS.md")
             self.write("other/untracked.md")
+            ignore = self.write("history/.mathbox-timeline/.gitignore", "*.tmp")
+            history = self.watch_open(ignore)
             cached = self.root / "sub/cache/paper.pdf"
             os.utime(cached, (946684800, 946684800))
             watcher = self.watch_open(cached)
             result = inspect(self.root, 5, ("sub/cache",))
             with self.assertRaises(BlockingIOError):
                 os.read(watcher, 4096)
+            with self.assertRaises(BlockingIOError):
+                os.read(history, 4096)
         self.assertIn("STATUS.md", result["git_status"])
         self.assertIn(" ? other", result["git_status"])
         self.assertIn("sub", result["git"]["status_excludes"])
+        self.assertIn("history", result["git"]["status_excludes"])
         cache = next(c for c in result["source_cache_conventions"] if c["path"] == "sub/cache")
         self.assertIsNone(cache["tracked_entries"])
         self.assertIsNone(cache["git_ignored"])
@@ -601,7 +652,7 @@ class InspectorTests(unittest.TestCase):
         result = inspect(self.root, 5, (".research-cache",))
         with self.assertRaises(BlockingIOError):
             os.read(watcher, 4096)
-        self.assertEqual(result["git"]["status_excludes"], [".research-cache"])
+        self.assertEqual(result["git"]["status_excludes"], [".mathbox-timeline", ".research-cache"])
         self.assertIn("another excluded source cache", result["literature_cache"]["coverage_note"])
         self.assertIsNone(result["literature_cache"]["repository_ignore_rule"])
         outer = next(c for c in result["source_cache_conventions"] if c["path"] == ".research-cache")

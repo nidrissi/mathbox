@@ -158,5 +158,9 @@
   {
     "query": "Reconstruct the timeline of the parity objection from the saved Mathbox checkpoints. This project has no ledger. No edits.",
     "should_trigger": false
+  },
+  {
+    "query": "Referee the whole paper blind. One included chapter may point to a private Mathbox checkpoint.",
+    "should_trigger": true
   }
 ]

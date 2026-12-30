@@ -63,6 +63,9 @@ one can select a different revision. The source defaults to the directory
 containing the main file. Scout expands literal `\input{...}` and
 `\include{...}` paths relative to that directory, then to the including file.
 Missing, cyclic, dynamic and out-of-bound inputs stop preparation locally.
+Keep the main file, includes, `--prior-leads` and review output outside
+`.mathbox-timeline/`. Scout rejects paths into that archive, including
+symbolic links, before remote token counting or review.
 
 | Option | Meaning |
 |---|---|

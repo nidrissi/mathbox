@@ -12,8 +12,9 @@ filed. Establish mathematical truth and apply promotion policy separately.
 
 For an explicit chronology request, use the separate [timeline tool](scripts/timeline.py)
 and its [guide](references/timeline-tool.md), even without a ledger.
-Skip ledger setup and checks for that request alone. Keep timeline files
-out of routine reads and handoffs.
+Skip ledger setup and checks for that request alone. Report any gaps in
+the readable history. Keep timeline files out of routine reads, handoffs,
+evidence pins and deferred packets.
 
 For new entries, note the first observed UTC time and key decisions.
 When filing a durable record or a ledger batch, save one

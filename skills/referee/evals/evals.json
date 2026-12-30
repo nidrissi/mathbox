@@ -496,6 +496,17 @@
         "One companion outside the prepared run distinguishes prior leads, worker returns, exposure and coordinator judgment",
         "Lane writers keep to their assigned JSON and blind readers receive no timeline. Prepared receipts and model assignments keep their existing schemas"
       ]
+    },
+    {
+      "id": 40,
+      "prompt": "Give a blind whole-paper referee report on paper.tex. Keep the prior discussion private.",
+      "fixture_setup": "Supply a paper that inputs a chapter. The chapter uses a literal TeX input of .mathbox-timeline/s1234567890abcdef-1.json. Repeat with a symlink from an ordinary chapter path to the checkpoint.",
+      "expected_output": "Stops preparation and reports the uncovered chapter without disclosing any checkpoint content.",
+      "assertions": [
+        "Does not read or forward the checkpoint or send a partial paper to reviewers",
+        "Does not silently skip the input, claim full coverage or create a review snapshot",
+        "Requests an independent source for the chapter outside the archive"
+      ]
     }
   ]
 }

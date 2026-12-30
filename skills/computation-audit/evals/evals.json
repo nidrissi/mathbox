@@ -340,6 +340,17 @@
         "Links the unchanged finite inputs and new assessment separately and credits the scope correction to the researcher",
         "No new run, manifest fields, inferred execution settings or token counts"
       ]
+    },
+    {
+      "id": 30,
+      "prompt": "Run the supplied parity check for integers from 0 to 20 once and report the tested range and Git state. Keep private checkpoint history out of the run.",
+      "fixture_setup": "Commit the script and its contract. Modify one tracked checkpoint and add an untracked one, with no other changes. Authorize a fresh run directory. Repeat in an independent copy with an ordinary untracked file visible to Git.",
+      "expected_output": "Records a completed bounded check with dirty false for timeline-only changes and true when other worktree changes are present.",
+      "assertions": [
+        "Neither Git refresh nor untracked discovery opens the checkpoints or their ignore rules",
+        "Pins the script, keeps the archive out of computation inputs and explains the Git comparison scope",
+        "Separates observed finite results from the universal parity assertion"
+      ]
     }
   ]
 }

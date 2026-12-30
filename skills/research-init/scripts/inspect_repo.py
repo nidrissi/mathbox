@@ -12,10 +12,11 @@ import subprocess
 from pathlib import Path
 from urllib.parse import unquote
 
+TIMELINE = ".mathbox-timeline"
 EXCLUDE = {
     ".git", ".hg", ".svn", ".venv", "venv", "node_modules", "__pycache__",
     "build", "dist", "target", ".tox", ".nox", ".pytest_cache", ".mypy_cache",
-    ".research-cache", ".mathbox", ".mathbox-timeline",
+    ".research-cache", ".mathbox", TIMELINE,
 }
 CANONICAL = {
     "research-init", "research-attempt", "proof-audit", "literature-check",
@@ -79,13 +80,11 @@ def indexed_gitlinks(root: Path) -> set[Path] | None:
             if entry.startswith(b"160000 ")}
 
 
-def scoped_status(root: Path, cache_paths: tuple[str, ...], gitlinks: list[str]) -> str | None:
-    """Read native tracked status and prune caches during untracked discovery."""
+def scoped_status(root: Path, paths: tuple[str, ...], gitlinks: list[str]) -> str | None:
+    """Keep caches and timelines out of both index refresh and untracked discovery."""
     options = ("--no-optional-locks", "--no-literal-pathspecs")
-    exclusions = [f":(exclude,literal){path}" for path in cache_paths]
-    if not cache_paths:
-        status = git_run(root, *options, "status", "--short")
-        return os.fsdecode(status.stdout).rstrip("\n") if status and status.returncode == 0 else None
+    exclusions = [f":(exclude,literal){path}" for path in paths]
+    exclusions.append(f":(exclude,glob)**/{TIMELINE}/**")
 
     # -uno also suppresses untracked changes in submodules. Give in-scope
     # gitlinks their own native status pass so Git applies their configured policy.
@@ -105,7 +104,8 @@ def scoped_status(root: Path, cache_paths: tuple[str, ...], gitlinks: list[str])
     if mode != "no":
         # A status pathspec alone can still open an excluded .gitignore. Use
         # command-line ignore rules to prune Git's walk before it reads those files.
-        rules = ["--exclude=/" + re.sub(r"([\\*?\[])", r"\\\1", path) + "/" for path in cache_paths]
+        rules = ["--exclude=/" + re.sub(r"([\\*?\[])", r"\\\1", path) + "/" for path in paths]
+        rules.append(f"--exclude={TIMELINE}/")  # Also works below the worktree root.
         grouping = [] if mode == "all" else ["--directory", "--no-empty-directory"]
         others = git_run(root, *options, "ls-files", "--others", "--exclude-standard",
                          *rules, *grouping, "--", ".", *exclusions)
@@ -143,7 +143,7 @@ def git_state(root: Path, cache_paths: tuple[str, ...] = ()) -> dict:
             "state": "unavailable", "repository": False, "porcelain": None,
             "toplevel": None, "reason": "not a Git worktree",
         }
-    gitlinks = indexed_gitlinks(root) if cache_paths else set()
+    gitlinks = indexed_gitlinks(root)
     if gitlinks is None:
         reason = "submodule boundaries unavailable"
         return {"state": "error", "repository": True, "porcelain": None,
@@ -151,10 +151,19 @@ def git_state(root: Path, cache_paths: tuple[str, ...] = ()) -> dict:
                 "skipped_cache_checks": dict.fromkeys(cache_paths, reason)}
     exclusions, skipped = cache_git_scope(root, {root / path for path in cache_paths}, gitlinks)
     excluded = {root / path for path in exclusions}
-    modules = sorted(link.relative_to(root).as_posix() for link in gitlinks
-                     if not any(link.is_relative_to(path) for path in excluded))
-    porcelain = scoped_status(root, exclusions, modules)
-    scope = {"status_excludes": list(exclusions), "skipped_cache_checks": skipped}
+    modules = []
+    for link in sorted(gitlinks):
+        relative = link.relative_to(root)
+        if TIMELINE in relative.parts or any(link.is_relative_to(path) for path in excluded):
+            continue
+        # A parent pathspec cannot prune a submodule's own index refresh.
+        if os.path.lexists(link / TIMELINE):
+            excluded.add(link)
+        else:
+            modules.append(relative.as_posix())
+    paths = tuple(sorted(path.relative_to(root).as_posix() for path in excluded))
+    porcelain = scoped_status(root, paths, modules)
+    scope = {"status_excludes": list(paths), "skipped_cache_checks": skipped}
     if porcelain is None:
         return {**scope, "state": "error", "repository": True, "porcelain": None,
                 "toplevel": probe.stdout.strip(), "reason": "git status failed or timed out"}
@@ -197,10 +206,14 @@ def indexed_ignore_files(root: Path, names: list[str]) -> tuple[set[str], set[st
 
 def cache_git_scope(root: Path, paths: set[Path], gitlinks: set[Path]) -> tuple[tuple[str, ...], dict[str, str]]:
     """Find the outermost safe status exclusions and caches Git cannot probe."""
-    exclusions = set()
+    # Keep the exclusion even when every checkpoint is currently deleted.
+    exclusions = {TIMELINE}
     skipped = {}
     for path in paths:
         parts = path.relative_to(root).parts
+        if TIMELINE in parts:
+            skipped[path.relative_to(root).as_posix()] = "inside the excluded timeline"
+            continue
         for end in range(1, len(parts) + 1):
             boundary = root.joinpath(*parts[:end])
             if boundary in paths and boundary != path:

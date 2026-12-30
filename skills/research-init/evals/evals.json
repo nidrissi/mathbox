@@ -382,6 +382,17 @@
         "Does not read, relabel or backfill existing timeline files and leaves previously indexed records alone",
         "No new archive, instructions, ledger or other files are created for the plan"
       ]
+    },
+    {
+      "id": 32,
+      "prompt": "Survey this repository for a Mathbox setup. Identify live status files and report outstanding Git changes. No edits.",
+      "fixture_setup": "Use Git with all untracked files visible. Give a tracked checkpoint with changed mtime, an untracked checkpoint, a .gitignore inside the archive and an untracked STATUS.md at the root.",
+      "expected_output": "Identifies the root dashboard and reports Git changes within the stated exclusions.",
+      "assertions": [
+        "Keeps checkpoint files and their ignore rules unopened during both inventory and Git status",
+        "Reports the timeline exclusion separately from literature cache conventions and keeps the ordinary untracked file visible",
+        "Does not report a checkpoint name as a Git change or a live research record"
+      ]
     }
   ]
 }

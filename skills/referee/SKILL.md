@@ -13,8 +13,9 @@ artifacts, not rewriting proofs, contacting authors or submitting a report.
 
 The coordinator notes the first observed UTC time and key decisions for
 one [timeline file](references/timeline.md) per saved review if permitted.
-Exclude `.mathbox-timeline/` from review inputs. Lane writers and the
-Math Scout CLI do not file timelines.
+Keep review inputs and outputs outside `.mathbox-timeline/`. If a source
+includes a checkpoint, stop and report the gap in coverage. Lane writers
+and the Math Scout CLI do not file timelines.
 
 ## Establish scope and prepare
 

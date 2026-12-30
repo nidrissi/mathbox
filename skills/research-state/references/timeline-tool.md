@@ -2,8 +2,12 @@
 
 Use the [checkpoint format](timeline.md) directly or with the optional
 [timeline.py](../scripts/timeline.py) helper. Set `TIMELINE` to its path
-in the installed skill. It needs only Python 3.10+ and works with prose
-records, with either ledger version, and before ledger initialization.
+in the installed skill. It uses the Python 3.10+ standard library and
+works with prose records, with either ledger version, and before ledger
+initialization. It needs a host such as Linux or macOS with directory
+descriptors and no-follow operations. Filing also requires hard links.
+Where the helper cannot open paths safely, it stops with exit 2. Use
+the format directly only if the host can meet the same file safeguards.
 No command reads session logs, follows artifact references or changes
 ledger files.
 
@@ -38,9 +42,11 @@ and `part` 1. It prints only the new relative path. For example, after
 `s02b8874e973608aa-1.json` add `"session": "s02b8874e973608aa", "part": 2`
 to the next input in the same conversation. It never needs previous files.
 References are saved in one spelling, so `./proofs//L.md` becomes
-`proofs/L.md`. Absolute paths, `..`, `file:` URLs and leading `~` or
-environment variables are refused. As for the ledger, the umask decides
-who else can read new files.
+`proofs/L.md`. Both manual and filed references must remain nonempty
+after normalization. Absolute or drive-prefixed paths, `..`, `file:` URLs
+and leading `~` or environment variables are refused, including after
+`./` or with suffixes such as `%TEMP%.bak/log.md`. As for the ledger,
+the umask decides who else can read new files.
 A collision fails without replacing anything. If filing fails after a
 ledger append, preserve the receipts and address only the missing timeline.
 Never repeat an append for this reason.
@@ -80,11 +86,17 @@ authorized records and leave missing exchanges unknown.
 
 `check` and `show` are read-only and validate names and format. With
 `--session`, the reader opens files only for that alias. Otherwise it checks
-the whole directory, even with `--ref`. No directory means zero checkpoints.
-Exit 1 means malformed files were skipped. Standard error names each one
-and why, and the output covers the valid files. Report the gap, since a
-skipped file could hold a matching checkpoint. Leave it in place and file
-a correction as a new checkpoint. Repair or remove the original only if
-the researcher asks. Exit 2 reports bad input or an I/O failure. Success
-says nothing about completeness, attribution, referenced bytes or
-mathematical validity.
+the whole directory, even with `--ref`. A missing archive in an accessible
+project means zero checkpoints.
+
+- Exit 1 means malformed files were skipped. Leave them in place. File a
+  correction as a new checkpoint if needed. Repair or remove the original
+  only if the researcher asks.
+- Exit 2 means bad input or an I/O failure, including a permission error.
+  It takes precedence if other files are malformed. Resolve access errors
+  before deciding that a record is missing or needs correction.
+
+For individual file errors, standard error names each problem and output
+still covers the readable, valid entries. Report the gap since a skipped
+file could hold a match. Success says nothing about completeness,
+attribution, referenced bytes or mathematical validity.

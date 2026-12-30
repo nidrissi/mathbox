@@ -622,6 +622,75 @@ class ResearchStateTests(unittest.TestCase):
         with self.assertRaises(LedgerError):
             self.ledger.pin({"path":"link.md"})
 
+    def test_timeline_cannot_supply_review_run_manifest_or_relocation_pins(self):
+        self.claim()
+        eid = self.evidence()
+        name = ".mathbox-timeline/s1234567890abcdef-1.json"
+        path = self.root / name
+        path.parent.mkdir()
+        path.write_bytes((self.root / "proof.md").read_bytes())
+        digest = file_hash(path)
+        before = self.ledger.read()
+        original = research_state.file_hash
+
+        def guarded(target):
+            self.assertNotIn(".mathbox-timeline", target.parts)
+            return original(target)
+
+        with patch.object(research_state, "file_hash", guarded):
+            for alias in (name, "./.MathBox-Timeline. /file", r".mathbox-timeline\file",
+                          "sub/.mathbox-timeline/file"):
+                with self.subTest(alias=alias), self.assertRaisesRegex(LedgerError, "timeline"):
+                    self.ledger.pin({"path": alias})
+            with self.assertRaisesRegex(LedgerError, "timeline"):
+                self.record("review", {"evidence": eid, "outcome": "pass", "independent": True,
+                                       "summary": "Report", "artifact": {"path": name}}, "reviewer")
+            with self.assertRaisesRegex(LedgerError, "timeline"):
+                self.record("run-result", {"artifacts": [{"path": name}]})
+            with self.assertRaisesRegex(LedgerError, "timeline"):
+                self.ledger.record(self.relocation(eid, destination=name))
+            with self.assertRaisesRegex(LedgerError, "timeline"):
+                self.ledger.pin_computation_manifest({"path": name}, "A")
+            for role in ("input_artifacts", "outputs"):
+                manifest = {"schema_version": 2, "claim_id": "A", "run": {"status": "completed", "exit_status": 0},
+                            "input_artifacts": [{"path": "proof.md", "sha256": digest, "sha256_after": digest}],
+                            "outputs": [{"path": "proof.md", "sha256": digest}]}
+                manifest[role][0]["path"] = name
+                (self.root / "manifest.json").write_text(json.dumps(manifest))
+                with self.subTest(role=role), self.assertRaisesRegex(LedgerError, "timeline"):
+                    self.ledger.pin_computation_manifest({"path": "manifest.json"}, "A")
+        self.assertEqual(self.ledger.read(), before)
+
+    def test_historical_timeline_pin_replays_but_is_stale_without_opening_it(self):
+        self.claim()
+        eid = self.evidence()
+        name = ".mathbox-timeline/s1234567890abcdef-1.json"
+        path = self.root / name
+        path.parent.mkdir()
+        path.write_bytes((self.root / "proof.md").read_bytes())
+        # Reconstruct a checksummed journal from before the exclusion, with a matching file.
+        journal = self.ledger.events / "000002.json"
+        event = json.loads(journal.read_text())
+        event["payload"]["artifacts"][0]["path"] = name
+        del event["sha256"]
+        event["sha256"] = research_state.digest(event)
+        journal.write_text(json.dumps(event))
+        before = self.tree_snapshot()
+        original_open = Path.open
+
+        def guarded(target, *args, **kwargs):
+            self.assertNotIn(".mathbox-timeline", target.parts)
+            return original_open(target, *args, **kwargs)
+
+        with patch.object(Path, "open", guarded):
+            self.assertEqual(self.ledger.read()["events"][eid], event)
+            self.assertEqual(self.json_command("status")["claims"]["A"]["status"], "stale")
+            report = self.json_command("check", code=1)
+            self.assertIn("timeline", report["issues"][0]["issue"])
+            self.json_command("handoff", "--goal", "A", "--check", "--compact", code=1)
+            self.assertFalse(self.ledger.migrate()["differences"])
+        self.assertEqual(self.tree_snapshot(), before)
+
     def test_corruption_and_event_deletion_detected(self):
         self.claim()
         self.evidence()

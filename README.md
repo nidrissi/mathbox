@@ -278,11 +278,15 @@ The files link actual inputs, outputs and ledger IDs. They distinguish
 observed UTC times from filing time, group related checkpoints under a
 local conversation alias and separate worker reports from later decisions.
 Ordinary research, status checks, handoffs and reviews skip them. They
-carry no proof status. Existing projects need no ledger or migration.
+carry no proof status. Keep manuscripts, review leads and evidence
+outside the archive. The repository inspector and computation runner
+exclude the archive from Git status. Existing projects need no ledger
+or migration.
 
 To reconstruct a timeline, ask `research-state` or run the
 [local reader](skills/research-state/references/timeline-tool.md) from
-this checkout. Use a project-relative path, event ID or target as the filter.
+this checkout on a host with Python 3.10+ and directory-relative no-follow
+operations. Use a project-relative path, event ID or target as the filter.
 
 ```bash
 python3 skills/research-state/scripts/timeline.py --root PROJECT show --ref proofs/parity.md
