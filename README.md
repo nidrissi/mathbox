@@ -279,9 +279,14 @@ observed UTC times from filing time, group related checkpoints under a
 local conversation alias and separate worker reports from later decisions.
 Ordinary research, status checks, handoffs and reviews skip them. They
 carry no proof status. Keep manuscripts, review leads and evidence
-outside the archive. The repository inspector and computation runner
-exclude the archive from Git status. Existing projects need no ledger
-or migration.
+outside the archive. Existing projects need no ledger or migration.
+
+**Git tracking follows your project's policy.** Saving a checkpoint
+neither commits the timeline file nor adds a rule to `.gitignore`.
+Unless an existing rule ignores the file, `git status` can show it and
+`git add .` from the project root will stage it. Mathbox's repository
+inspector and computation runner skip timeline files in their own Git
+checks, even if Git already tracks them.
 
 To reconstruct a timeline, ask `research-state` or run the
 [local reader](skills/research-state/references/timeline-tool.md) from

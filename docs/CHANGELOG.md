@@ -30,7 +30,8 @@ manifests have their own schema versions, independent of the plugin version.
 - The ledger rejects checkpoint pins, including existing files named in
   deferred packets. Earlier events still replay and freshness checks flag
   affected pins without opening the archive. The repository inspector and
-  experiment runner exclude timelines from Git comparisons. Computation
+  experiment runner skip timeline files in their own Git checks. Saving
+  a checkpoint leaves Git tracking and ignore rules unchanged. Computation
   contracts, evidence and run outputs must stay outside the archive.
   [#53](https://github.com/nidrissi/mathbox/pull/53)
 - Referee and Math Scout stop preparation when a manuscript or include

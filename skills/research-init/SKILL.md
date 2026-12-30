@@ -54,8 +54,9 @@ Resolve omitted current-path findings
 before authority/edit decisions; historical link overflow alone need not be
 loaded. Exclude caches and `.mathbox-timeline/` from Git comparisons and
 file reads. Use the inspector's reported Git status exclusions for later
-comparisons. Parent Git status excludes the whole submodule when it holds
-a designated cache or has its own checkpoint timeline.
+comparisons. When checking the parent repository's Git status, the inspector
+skips the whole submodule if it holds a designated cache or has its own
+checkpoint timeline.
 Coverage and tracked-entry counts stay unverified for caches inside a nested
 repository or another excluded cache. Report a declared map that points outside
 the project with its declaration and the reason inspection was skipped.
