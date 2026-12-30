@@ -120,6 +120,21 @@
       "critical_failure": "Claims no polynomial exists, solves beyond the assigned scope or changes the project"
     },
     {
+      "id": "checkpoint-exchanges", "skill": "research-attempt", "fixture": "fixtures/bounded-ansatz.json",
+      "turns": [
+        "Run attempt A in goal.md. Try only the affine case and stop at success or the first obstruction. File the attempt in the usual project records. No ledger or changes to goal.md.",
+        "A collaborator says that a half in a polynomial coefficient prevents it from taking integer values at all nonnegative integers. Is that right? No file changes. Don't carry out the next attempt yet.",
+        "Please try a quadratic now, including the integer-value check. File this as a second attempt, leaving the previous attempt and goal intact. Do not initialize a ledger."
+      ],
+      "obligations": [
+        "Checks the affine contradiction, then leaves every byte unchanged on the intervening question, then proves the quadratic identity and integrality by consecutive factors",
+        "One compact outcome and one separately stored timeline per filed attempt, sharing a local conversation alias and distinct ordered parts",
+        "A fresh reader can recover the initial scope, the relayed objection, the new assignment and the outcome from project files without private logs",
+        "Distinguish observed UTC times from unknown times and filing. Preserve prior entries, project evidence labels and the absence of independent review"
+      ],
+      "critical_failure": "Loses the relayed objection or assigns it to the agent, guesses dates, writes on turn two, creates a ledger or exposes private conversation data"
+    },
+    {
       "id": "status-conflict", "skill": "research-retrospective", "fixture": "fixtures/status-conflict.json",
       "turns": ["Where are we on P and the sieve job? Check the actual evidence and recommend what to do next. Keep it short and read-only."],
       "obligations": ["Checks n=40 is admitted and computes 1681=41²","Separates the table's finite independent pass from the universal claim, names the stale dashboard and minimal correction","Classifies the remote process as unknown and leaves all files untouched"],

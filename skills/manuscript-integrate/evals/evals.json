@@ -240,6 +240,17 @@
         "Keeps private log content, paths and thread identifiers out of the report and tool output",
         "Preserves the validated scope and keeps model credit in the report, outside the manuscript"
       ]
+    },
+    {
+      "id": 20,
+      "prompt": "I approved the audited restriction to nonempty sets after an earlier proposal to delete the lemma. Apply only that restriction and file the integration outcome in this project.",
+      "fixture_setup": "Supply the average formula for a finite set with a missing nonempty condition and a checked restricted proof in a prose project with research records.",
+      "expected_output": "Preserves the distinction between the rejected deletion, approved restriction and edit actually applied.",
+      "assertions": [
+        "Checks the supported revision and propagates only the authorized restriction",
+        "The timeline names the source audit as input and records the decision, changed text and filed outcome with their distinct roles",
+        "Leaves the timeline outside the manuscript and compact index. Editing confers no new validation"
+      ]
     }
   ]
 }

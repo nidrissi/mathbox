@@ -102,5 +102,17 @@
   {
     "query": "Which model is running in this Codex turn? Just tell me the ID.",
     "should_trigger": false
+  },
+  {
+    "query": "Plan how to revise our AGENTS.md and history layout for future Mathbox checkpoint timelines.",
+    "should_trigger": true
+  },
+  {
+    "query": "Reconstruct the timeline of the parity objection from the saved Mathbox checkpoints. This project has no ledger. No edits.",
+    "should_trigger": false
+  },
+  {
+    "query": "Inspect this Git repository for Mathbox adoption and plan a dashboard layout without opening the private checkpoint archive.",
+    "should_trigger": true
   }
 ]

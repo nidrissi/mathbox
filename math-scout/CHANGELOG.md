@@ -31,6 +31,13 @@ covers the CLI and review format changes in [#43](https://github.com/nidrissi/ma
 
 ### Changed
 
+- The bundled referee skill now describes how a review coordinator can
+  save a checkpoint timeline. Scout rejects manuscripts, includes,
+  `--prior-leads` and output paths in `.mathbox-timeline/` before any
+  provider requests. Scout never files checkpoints itself.
+  The updated review contract prevents reuse of passes prepared under
+  the earlier contract. Use `plan` to check pending work offline.
+  [#53](https://github.com/nidrissi/mathbox/pull/53)
 - Referee prompts now trace disputed inferences across passages, check
   the wording of major concerns against their evidence and separate
   mathematical impact from repair effort. The review format is unchanged.

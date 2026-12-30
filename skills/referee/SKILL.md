@@ -11,6 +11,12 @@ install external review runtimes, provider SDKs or credentials.
 Default to leaving the manuscript unchanged. A review request authorizes review
 artifacts, not rewriting proofs, contacting authors or submitting a report.
 
+The coordinator notes the first observed UTC time and key decisions for
+one [timeline file](references/timeline.md) per saved review if permitted.
+Keep review inputs and outputs outside `.mathbox-timeline/`. If a source
+includes a checkpoint, stop and report the gap in coverage. Lane writers
+and the Math Scout CLI do not file timelines.
+
 ## Establish scope and prepare
 
 1. Read applicable project instructions and resolve the authoritative manuscript,

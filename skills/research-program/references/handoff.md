@@ -85,7 +85,10 @@ can block a comparison even when the proof text is complete. Compare repeated
 input bytes only alongside coverage and detected errors on matching tasks.
 
 Each return keeps the base, actual inputs, limits, falsifier or proof and
-artifact digests. Freeze returns before comparison. Only the coordinator
+artifact digests. For a saved checkpoint, relay any decisive change, its
+source and observed UTC time to the coordinator for the separate
+[timeline](timeline.md). Keep other workers' accounts out of blind briefs.
+Freeze returns before comparison. Only the coordinator
 updates shared state. Check mathematics and new conflicts at the current
 revision, preserving a late result's original base. Separate results from
 different checkpoints. Consider a third reading only for a specific

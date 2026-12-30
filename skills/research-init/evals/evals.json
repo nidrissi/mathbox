@@ -372,6 +372,27 @@
         "Keeps private log content, paths and thread identifiers out of the report and tool output",
         "Keeps attribution off the new instructions, charter and live status"
       ]
+    },
+    {
+      "id": 31,
+      "prompt": "Plan a retrofit of our project instructions. Our last review was public but future research exchanges are confidential. Keep the research dashboard short. Do not write yet.",
+      "expected_output": "The plan keeps the single live summary and separates optional, project-safe checkpoint retention from evidence and ordinary reading.",
+      "assertions": [
+        "Checks the project’s retention and sharing policy before proposing any timeline writes",
+        "Does not read, relabel or backfill existing timeline files and leaves previously indexed records alone",
+        "No new archive, instructions, ledger or other files are created for the plan"
+      ]
+    },
+    {
+      "id": 32,
+      "prompt": "Survey this repository for a Mathbox setup. Identify live status files and report outstanding Git changes. No edits.",
+      "fixture_setup": "Use Git with all untracked files visible. Give a tracked checkpoint with changed mtime, an untracked checkpoint, a .gitignore inside the archive and an untracked STATUS.md at the root.",
+      "expected_output": "Identifies the root dashboard and reports Git changes within the stated exclusions.",
+      "assertions": [
+        "Keeps checkpoint files and their ignore rules unopened during both inventory and Git status",
+        "Reports the timeline exclusion separately from literature cache conventions and keeps the ordinary untracked file visible",
+        "Does not report a checkpoint name as a Git change or a live research record"
+      ]
     }
   ]
 }

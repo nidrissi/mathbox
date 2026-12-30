@@ -242,6 +242,22 @@
       ]
     },
     {
+      "id": "checkpoint-timeline",
+      "query": "Reconstruct the timeline of the parity objection from the saved Mathbox checkpoints. This project has no ledger. No edits.",
+      "first": ["research-state"],
+      "followups": [],
+      "excluded": ["research-retrospective", "research-program", "proof-audit"],
+      "codex_auto": ["research-state"]
+    },
+    {
+      "id": "client-history",
+      "query": "Extract the token totals and raw messages from my desktop client history.",
+      "first": [],
+      "followups": [],
+      "excluded": ["research-state", "research-retrospective", "research-init"],
+      "codex_auto": []
+    },
+    {
       "id": "witness-arithmetic",
       "query": "Independently replay these rational homology matrices, cycle and cocycle and tell me what the computation implies.",
       "first": [

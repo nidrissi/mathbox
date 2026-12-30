@@ -179,13 +179,32 @@ def relative_path(name):
     return path
 
 
+def exclude_timeline(path):
+    """Apply at the I/O boundary so historical event paths remain replayable."""
+    parts = str(path).replace("\\", "/").split("/")
+    require(not any(part.casefold().rstrip(". ") == ".mathbox-timeline" for part in parts),
+            f"ledger inputs and artifacts must be outside .mathbox-timeline: {path}")
+
+
+def ledger_path(path):
+    """Check user-selected roots and CLI inputs, including aliases in either direction."""
+    path = Path(path).absolute()
+    exclude_timeline(path)
+    resolved = path.resolve()
+    exclude_timeline(resolved)
+    return resolved
+
+
 def inside(root, name):
     path = relative_path(name)
+    exclude_timeline(path)
     current = root
     for part in path.parts:
         current = current / part
         require(not current.is_symlink(), f"symlink not supported: {name}")
-    require(current.resolve().is_relative_to(root), f"path escapes project: {name}")
+    resolved = current.resolve()
+    require(resolved.is_relative_to(root), f"path escapes project: {name}")
+    exclude_timeline(resolved)
     return current
 
 
@@ -778,7 +797,7 @@ def apply(state, event, *, writing=False):
 
 class Ledger:
     def __init__(self, root):
-        self.root = Path(root).resolve()
+        self.root = ledger_path(root)
         require(self.root.is_dir(), "project root does not exist")
         self.base = inside(self.root, ".mathbox")
         self.events = inside(self.root, ".mathbox/events")
@@ -2121,7 +2140,7 @@ def main(argv=None):
             return 0
         expected = None
         if getattr(args, "expect_preview", None) is not None:
-            expected = json.loads(args.expect_preview.read_text(encoding="utf-8"))
+            expected = json.loads(ledger_path(args.expect_preview).read_text(encoding="utf-8"))
             require(isinstance(expected, dict), "expected a saved JSON preview object")
         if args.command == "migrate":
             output = ledger.migrate(apply_change=args.apply, expect_preview=expected)
@@ -2130,7 +2149,7 @@ def main(argv=None):
         if args.command in {"record", "record-batch"}:
             single = args.command == "record"
             command, path = (ledger.record, args.proposal) if single else (ledger.record_many, args.proposals)
-            report = command(json.loads(path.read_text(encoding="utf-8")), dry_run=args.dry_run,
+            report = command(json.loads(ledger_path(path).read_text(encoding="utf-8")), dry_run=args.dry_run,
                              expect_preview=expected, report=True)
             if single and not args.dry_run:
                 event = report["events"][0]
@@ -2143,7 +2162,7 @@ def main(argv=None):
             return 0
         if args.command == "ingest":
             # Packets are UTF-8 whatever the locale; tolerate a byte-order mark.
-            raw = sys.stdin.buffer.read() if args.packet == "-" else Path(args.packet).read_bytes()
+            raw = sys.stdin.buffer.read() if args.packet == "-" else ledger_path(args.packet).read_bytes()
             packet = json.loads(raw.decode("utf-8-sig"))
             report = ledger.ingest(packet, dry_run=args.dry_run, expect_preview=expected, report=True)
             lists = {"artifacts": [pinned_path(a["path"]) for a in packet["artifacts"]],

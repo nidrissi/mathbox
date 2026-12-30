@@ -1,7 +1,7 @@
 ---
 name: research-state
 description: >-
-  Read or update a local append-only .mathbox ledger of claims, proof inputs, evidence revisions, reviews, routes and parallel or delayed runs. Use to set up, check, migrate or reconcile this ledger, preview a guarded update, trace file or dependency impact, compare recorded proof paths under a hypothetical withdrawal, detect stale evidence, or give a goal handoff tied to exact reviews. Do not use merely because a ledger exists, for casual math, to validate a proof or for a prose retrospective from status files.
+  Read or update a local append-only .mathbox ledger of claims, proof inputs, evidence revisions, reviews, routes and parallel or delayed runs. Use to set up, check, migrate or reconcile this ledger, preview a guarded update, trace file or dependency impact, compare recorded proof paths under a hypothetical withdrawal, detect stale evidence, or give a goal handoff tied to exact reviews. Also use for an explicit request to reconstruct a Mathbox checkpoint timeline, even without a ledger. Do not use merely because a ledger exists, for casual math, to validate a proof or for a prose retrospective from status files.
 ---
 
 # Executable research state
@@ -9,6 +9,18 @@ description: >-
 Follow project authority rules. The ledger checks recorded evidence, artifact
 freshness and dependencies. A label such as `proof-recorded` says what was
 filed. Establish mathematical truth and apply promotion policy separately.
+
+For an explicit chronology request, use the separate [timeline tool](scripts/timeline.py)
+and its [guide](references/timeline-tool.md), even without a ledger.
+Skip ledger setup and checks for that request alone. Report any gaps in
+the readable history. Keep timeline files out of routine reads, handoffs,
+evidence pins and deferred packets.
+
+For new entries, note the first observed UTC time and key decisions.
+When filing a durable record or a ledger batch, save one
+[timeline file](references/timeline.md) per checkpoint if permitted.
+Coordinate with the record writer. Include only applied event IDs and keep
+the journal format unchanged.
 
 Read [ledger.md](references/ledger.md) before interpreting labels or recording
 events. Resolve [research_state.py](scripts/research_state.py) as `TOOL` in this

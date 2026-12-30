@@ -70,6 +70,8 @@ record and compact linked index entry only at a material route checkpoint.
 Keep the live status current. Replace an old checkpoint narrative with a link
 only after it is preserved in a durable record; update claims only when their
 mathematical state changes.
+Keep authorized Mathbox checkpoint timelines in `.mathbox-timeline/` separate
+from the evidence. Read them only for an explicit chronology request.
 Do not duplicate plugin skills in this repository unless approved for portability.
 
 ## Verification

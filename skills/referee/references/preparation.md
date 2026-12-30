@@ -17,6 +17,11 @@ Inputs resolve from the main directory, then the including file as a lenient
 fallback. Confine paths/symlinks before reading; never open refused content or widen
 the boundary without authority.
 
+Keep the main file, included files, previous manifest and review directory
+outside `.mathbox-timeline/`. Both requested and resolved paths count.
+If an include reaches the archive, stop and report the coverage gap.
+Request a self-contained source outside the archive before continuing.
+
 Missing inputs, cycles, dynamic filenames, invalid UTF-8, unclosed literals or
 arguments and exceeded limits fail with exit 2. Limits are 32 levels, 512 unique
 files, 4096 expansions, 16 MiB expanded characters and 16 MiB per input file.

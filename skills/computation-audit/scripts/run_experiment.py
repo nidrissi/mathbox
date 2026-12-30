@@ -26,7 +26,7 @@ try:
 except ImportError:  # pragma: no cover - the guarded paths are POSIX-only
     resource = None
 
-from validate_manifest import file_identity, safe_project_path, validate
+from validate_manifest import TIMELINE, computation_file, file_identity, safe_project_path, validate
 
 
 THREAD_LIMIT_VARIABLES = (
@@ -51,7 +51,7 @@ def sha(path):
 def relative_path(root, name):
     path = safe_project_path(root, name)
     if path is None:
-        raise ValueError(f"path must stay inside project without symlinks: {name}")
+        raise ValueError(f"path must stay inside project without symlinks and outside {TIMELINE}: {name}")
     return path
 
 
@@ -157,10 +157,47 @@ def resource_configuration(args):
 
 def git(root, *argv):
     try:
-        run = subprocess.run(["git", "-C", str(root), *argv], capture_output=True, text=True, timeout=5)
-        return run.stdout.strip() if run.returncode == 0 else None
+        run = subprocess.run(["git", "-C", str(root), *argv], capture_output=True, timeout=5)
+        return os.fsdecode(run.stdout).strip() if run.returncode == 0 else None
     except (OSError, subprocess.TimeoutExpired):
         return None
+
+
+def repository_dirty(root, *, untracked=True):
+    """Compare the containing worktree before execution. Treat failed comparisons as dirty."""
+    options = ("--no-optional-locks", "--no-literal-pathspecs")
+    scope = ("--", ":/", f":(exclude,top,literal){TIMELINE}", f":(exclude,top,glob)**/{TIMELINE}/**")
+    # A status pathspec alone still lets Git read an excluded directory's .gitignore.
+    if git(root, *options, "status", "--porcelain", "-uno", "--ignore-submodules=dirty", *scope) != "":
+        return True
+    mode = git(root, "config", "--get", "status.showUntrackedFiles") or "normal"
+    untracked = untracked and mode.lower() != "no"
+    if untracked and git(root, *options, "ls-files", "--others", "--exclude-standard",
+                         f"--exclude={TIMELINE}/", "--directory", "--no-empty-directory", "-z", *scope) != "":
+        return True
+    # Parent pathspecs don't apply inside submodules. Use the same scoped
+    # comparison in a module with its own timeline and native status elsewhere.
+    index = git(root, *options, "ls-files", "--stage", "--full-name", "-z", *scope)
+    if index is None:
+        return True
+    links = [row.partition("\t")[2] for row in index.split("\0") if row.startswith("160000 ")]
+    if not links:
+        return False
+    prefix = git(root, "rev-parse", "--show-cdup")
+    if prefix is None:
+        return True
+    modules = []
+    for name in links:
+        module = root / prefix / name
+        if os.path.lexists(module / TIMELINE):
+            if module.is_symlink() or git(module, "rev-parse", "--show-cdup") != "":
+                return True
+            if repository_dirty(module, untracked=untracked):
+                return True
+        else:
+            modules.append(f":(top,literal){name}")
+    flags = () if untracked else ("-uno",)
+    return bool(modules) and git(root, *options, "status", "--porcelain", *flags, "--", *modules) != ""
 
 
 def execute(args):
@@ -170,7 +207,7 @@ def execute(args):
         raise ValueError("existing root and explicit command argv required")
     if not math.isfinite(args.timeout) or args.timeout <= 0 or args.max_output_bytes < 1:
         raise ValueError("timeout and output limit must be finite and positive")
-    contract = json.loads(args.contract.read_text(encoding="utf-8"))
+    contract = json.loads(computation_file(args.contract).read_text(encoding="utf-8"))
     if not isinstance(contract, dict) or not isinstance(contract.get("mathematics"), dict):
         raise ValueError("contract needs claim_id and mathematics")
     software = contract.get("software")
@@ -233,10 +270,11 @@ def execute(args):
         declared_results.append(normalized)
 
     resource_limits, configure_child, child_environment = resource_configuration(args)
-    dirty = git(root, "status", "--porcelain")
+    dirty = repository_dirty(root)
     residual_risks = [
         "Command success does not establish the mathematical interpretation.",
         "Only listed input artifacts are pinned; external dependencies need recorded versions.",
+        "The Git dirty flag excludes .mathbox-timeline/ and treats unavailable status as dirty.",
     ]
     if contract_artifacts is None:
         residual_risks.append(
@@ -250,7 +288,7 @@ def execute(args):
         residual_risks.append("The POSIX CPU-time limit is per process, not an aggregate descendant budget.")
     manifest = {
         "schema_version": 2, "claim_id": contract.get("claim_id"),
-        "repository": {"commit": git(root, "rev-parse", "HEAD") or "unavailable", "dirty": dirty != ""},
+        "repository": {"commit": git(root, "rev-parse", "HEAD") or "unavailable", "dirty": dirty},
         "command": command,
         "environment": {"software": [{"name": "runner-python", "version": platform.python_version()},
                                       *software], "hardware": platform.platform()},

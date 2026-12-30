@@ -598,6 +598,51 @@ def test_report_with_fenced_code_comments_and_trailing_heading_spaces(paper):
     assert "guessed" not in report and report.count("**Model ID:** stub-final") == 1
 
 
+def test_unreferenced_checkpoint_is_absent_from_every_review_request(paper):
+    history = paper.parent / ".mathbox-timeline"
+    history.mkdir()
+    marker = "private checkpoint marker"
+    (history / "s1234567890abcdef-1.json").write_text(json.dumps({"request": marker}))
+    stub = Stub()
+    result = run_pipeline(stub, paper, assume_yes=True)
+    assert result.report_path
+    assert {request.output_schema for request in stub.calls} == {Review, Synthesis}
+    for request in stub.calls + stub.counts:
+        assert all(marker not in block.text for block in request.blocks)
+    assert marker not in (result.output_dir / "full-source.tex").read_text()
+
+
+@pytest.mark.parametrize("source", ["include", "leads", "alias", "outbound", "output"])
+def test_timeline_is_rejected_before_provider_access(paper, source):
+    history = paper.parent / ".mathbox-timeline"
+    history.mkdir()
+    checkpoint = history / "s1234567890abcdef-1.json"
+    checkpoint.write_text(json.dumps({"request": "private checkpoint marker"}))
+    options = {}
+    if source == "include":
+        claim = paper.with_name("claim.tex")
+        claim.write_text(claim.read_text() + "\\input{.mathbox-timeline/" + checkpoint.name + "}\n")
+    elif source == "output":
+        options["output_dir"] = history / "review"
+    else:
+        leads = checkpoint
+        if source == "alias":
+            leads = paper.with_name("leads.md")
+            leads.symlink_to(checkpoint)
+        if source == "outbound":
+            leads = history / "leads.md"
+            leads.symlink_to(paper)
+        options["prior_leads"] = leads
+    stub = Stub()
+    with pytest.raises(ConfigurationError, match="timeline"):
+        run_dry_run(stub, paper, **options)
+    with pytest.raises(ConfigurationError, match="timeline"):
+        run_pipeline(stub, paper, assume_yes=True, **options)
+    assert not stub.counts and not stub.calls
+    assert not (paper.parent / "review").exists()
+    assert not (history / "review").exists()
+
+
 def test_empty_and_non_regular_cli_paths_rejected(paper, tmp_path):
     import os
 

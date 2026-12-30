@@ -110,5 +110,13 @@
   {
     "query": "Which model is running in this Codex turn? Just tell me the ID.",
     "should_trigger": false
+  },
+  {
+    "query": "Continue the proof program and reconcile both delayed runs, saving one checkpoint with their timeline.",
+    "should_trigger": true
+  },
+  {
+    "query": "Reconstruct the timeline of the parity objection from the saved Mathbox checkpoints. This project has no ledger. No edits.",
+    "should_trigger": false
   }
 ]

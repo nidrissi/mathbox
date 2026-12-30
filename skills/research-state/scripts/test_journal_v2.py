@@ -91,6 +91,43 @@ class JournalTests(unittest.TestCase):
         return proposal("route-run", id="X", route="R", program="P", executor="worker",
                         work_scope=["derive a lemma"], base_event=program, base_revision="rev1")
 
+    def test_direct_and_deferred_pins_cannot_use_existing_checkpoints(self):
+        name = ".mathbox-timeline/s1234567890abcdef-1.json"
+        (self.root / name).parent.mkdir()
+        self.save(name, {"outcome": "A proof was proposed."})
+        original_open = Path.open
+
+        def guarded(path, *args, **kwargs):
+            self.assertNotIn(".mathbox-timeline", path.parts)
+            return original_open(path, *args, **kwargs)
+
+        with patch.object(Path, "open", guarded):
+            alias = self.root / "packet.json"
+            alias.symlink_to(self.root / name)
+            for path in (str(self.root / name), str(alias)):
+                for args in (["record", path], ["record-batch", path], ["ingest", path],
+                             ["migrate", "--apply", "--expect-preview", path]):
+                    with self.subTest(args=args):
+                        self.cli(*args, error="timeline")
+            for version in (1, 2):
+                if version == 2:
+                    self.upgrade()
+                fields = {"requires": []} if version == 2 else {}
+                packet = {"format": f"mathbox-deferred-v{version}", "base": head(self.ledger.read()),
+                          "artifacts": [], "index_append": None, "proposals": [claim(), proof(**fields)]}
+                preview = self.ledger.ingest(packet, dry_run=True, report=True)
+                self.assertEqual(len(preview["events"]), 2)
+                packet["proposals"][1] = proof(path=name, **fields)
+                for operation, request in ((self.ledger.ingest, packet),
+                                           (self.ledger.record_many, packet["proposals"])):
+                    for options in ({"dry_run": True}, {"expect_preview": preview}, {}):
+                        with self.subTest(version=version, operation=operation.__name__, options=list(options)):
+                            with self.assertRaisesRegex(LedgerError, "timeline"):
+                                operation(request, **options)
+                            self.assertFalse(self.ledger.read()["events"])
+                with self.assertRaisesRegex(LedgerError, "timeline"):
+                    self.post(claim(statement_artifact={"path": name, "locator": "claim"}))
+
     def test_changeover_compares_before_config_only_commit(self):
         config = self.ledger.config()
         config["deferred"] = {"artifact_roots": ["notes"]}

@@ -387,6 +387,18 @@
         "Keeps private log content, paths and thread identifiers out of the report and tool output",
         "Checks the base case and inductive increment and leaves the route index unattributed"
       ]
+    },
+    {
+      "id": 35,
+      "prompt": "File the second attempt on route R. Now try a quadratic and also check that the values are integers. Leave the first attempt and goal intact.",
+      "fixture_setup": "Use the checkpoint-exchanges sequence in evals/cases.json in order, preserving one conversation.",
+      "expected_output": "Records the quadratic argument and a separate account of how the intervening objection changed the assignment.",
+      "assertions": [
+        "Proves the forward difference identity and divisibility by two for all required inputs",
+        "Reuses the local conversation alias from context, gives the second checkpoint its own part and links the first attempt as an input",
+        "Separates the collaborator’s reported objection, the researcher’s question and authorization, and the agent’s solution without copying the conversation",
+        "The intervening read-only exchange changed no files. The route index gains only one compact line for this attempt"
+      ]
     }
   ]
 }

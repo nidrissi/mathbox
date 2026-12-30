@@ -60,6 +60,7 @@ def safe_tree(root):
     # directory and everything below it must be real.
     requested = root
     root = root.parent.resolve() / root.name
+    prep.exclude_timeline(requested, root)
     if any(part.casefold().rstrip(". ") == ".mathbox" for part in (*requested.parts, *root.parts)):
         raise ValueError(f"Refusing review output path {root}")
     if root.exists():
@@ -148,11 +149,13 @@ def read_prior_leads(path):
         raise ValueError("--prior-leads must not be empty.")
     requested = Path(path).absolute()
     resolved = requested.resolve()
+    prep.exclude_timeline(requested, resolved)
     if any(
         part.casefold().rstrip(". ") == ".mathbox" for part in (*requested.parts, *resolved.parts)
     ):
         raise ValueError(f"Refusing prior leads path {path}")
-    fd = os.open(resolved, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0))
+    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(resolved, flags)
     try:
         if not stat.S_ISREG(os.fstat(fd).st_mode):
             raise ValueError(f"Unexpected file type: {path}")

@@ -1,17 +1,20 @@
 import argparse
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 import copy
+import ctypes
 import io
 import json
 import os
 from pathlib import Path
+import shutil
 import signal
+import subprocess
 import sys
 import tempfile
 import unittest
 from unittest import mock
 
-from run_experiment import execute, main as run_main, sha
+from run_experiment import execute, main as run_main, repository_dirty, sha
 from validate_manifest import legacy_limits, main as validate_main, validate
 
 
@@ -96,6 +99,129 @@ class ExperimentTests(unittest.TestCase):
         self.assertTrue(path.exists())
         self.assertEqual(manifest["mathematics"]["bounds"], {"n":[0,20]})
         self.assertEqual(manifest["execution_artifacts"], ["run.py"])
+
+    def git(self, *args):
+        return subprocess.check_output(["git", "-C", self.root, *args])
+
+    def git_project(self):
+        self.git("init", "-q")
+        archive = self.root / ".mathbox-timeline"
+        archive.mkdir()
+        tracked = archive / "s1234567890abcdef-1.json"
+        tracked.write_text("{}")
+        (self.root / ".gitignore").write_text("/runs/\n")
+        self.git("add", "--", ".")
+        self.git("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-qm", "Initial")
+        return tracked
+
+    def watch_access(self, *paths):
+        libc = ctypes.CDLL(None, use_errno=True)
+        watch = libc.inotify_init1(os.O_NONBLOCK | os.O_CLOEXEC)
+        self.assertGreaterEqual(watch, 0)
+        self.addCleanup(os.close, watch)
+        for path in paths:
+            self.assertGreaterEqual(libc.inotify_add_watch(watch, os.fsencode(path), 0x21), 0)
+        return watch
+
+    @unittest.skipUnless(sys.platform == "linux" and shutil.which("git"), "requires Linux inotify and Git")
+    def test_git_provenance_never_opens_unrelated_history_or_its_ignore_rules(self):
+        tracked = self.git_project()
+        ignore = tracked.parent / ".gitignore"
+        ignore.write_text("*.tmp")
+        os.utime(tracked, (946684800, 946684800))
+        watch = self.watch_access(tracked)
+        self.git("--no-optional-locks", "status", "--short")
+        self.assertTrue(os.read(watch, 4096), "unscoped Git must exercise the refresh")
+        rules = self.watch_access(ignore)
+        with mock.patch.dict(os.environ, GIT_LITERAL_PATHSPECS="1"):
+            manifest, _ = execute(self.args())
+        self.assertEqual(manifest["run"]["status"], "completed")
+        self.assertFalse(manifest["repository"]["dirty"])
+        for watcher in (watch, rules):
+            with self.assertRaises(BlockingIOError):
+                os.read(watcher, 4096)
+
+    @unittest.skipUnless(shutil.which("git"), "git is unavailable")
+    def test_dirty_flag_excludes_timeline_but_keeps_other_worktree_changes(self):
+        tracked = self.git_project()
+        tracked.write_text("changed")
+        self.git("add", "--", str(tracked))
+        tracked.write_text("changed again")
+        (tracked.parent / "new.json").write_text("{}")
+        self.git("config", "status.showUntrackedFiles", "all")
+
+        def dirty(name):
+            manifest, _ = execute(self.args(output="runs/" + name))
+            return manifest["repository"]["dirty"]
+
+        self.assertFalse(dirty("history"))
+        other = self.root / ".mathbox-timeline-notes"
+        other.write_text("untracked")
+        self.assertTrue(dirty("untracked"))
+        self.git("config", "status.showUntrackedFiles", "no")
+        self.assertFalse(dirty("hidden"))
+        self.git("add", "--", str(other))
+        self.assertTrue(dirty("staged"))
+        self.git("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-qm", "Notes")
+        other.write_text("unstaged change")
+        self.assertTrue(dirty("modified"))
+
+    @unittest.skipUnless(sys.platform == "linux" and shutil.which("git"), "requires Linux inotify and Git")
+    def test_nested_runner_keeps_submodule_changes_but_never_reads_its_timeline(self):
+        self.git_project()
+        nested = self.root / "project"
+        nested.mkdir()
+        author = ("-c", "user.name=Test", "-c", "user.email=test@example.org")
+        with tempfile.TemporaryDirectory() as upstream:
+            self.git("-C", upstream, "init", "-q")
+            self.git("-C", upstream, *author, "commit", "--allow-empty", "-qm", "Initial")
+            self.git("-c", "protocol.file.allow=always", "submodule", "add", "-q", upstream, "other")
+            history = Path(upstream) / ".mathbox-timeline"
+            history.mkdir()
+            (history / "tracked.json").write_text("{}")
+            self.git("-C", upstream, "add", ".")
+            self.git("-C", upstream, *author, "commit", "-qm", "Timeline")
+            self.git("-c", "protocol.file.allow=always", "submodule", "add", "-q", upstream, "data")
+            self.git(*author, "commit", "-qm", "Modules")
+        history = self.root / "data/.mathbox-timeline"
+        tracked = history / "tracked.json"
+        os.utime(tracked, (946684800, 946684800))
+        (history / "untracked.json").write_text("{}")
+        watch = self.watch_access(tracked)
+        self.assertFalse(repository_dirty(nested))
+        for module in ("data", "other"):
+            visible = self.root / module / "ordinary.md"
+            visible.write_text("changed")
+            self.assertTrue(repository_dirty(nested))
+            visible.unlink()
+        with self.assertRaises(BlockingIOError):
+            os.read(watch, 4096)
+
+    def test_checkpoint_cannot_be_a_run_input_contract_output_or_verified_manifest(self):
+        private = self.root / ".mathbox-timeline/s1234567890abcdef-1.json"
+        private.parent.mkdir()
+        private.write_bytes(self.contract.read_bytes())
+        alias = self.root / "alias.json"
+        alias.symlink_to(private)
+        name = private.relative_to(self.root).as_posix()
+        original_open = Path.open
+
+        def guarded(path, *args, **kwargs):
+            self.assertNotIn(".mathbox-timeline", path.resolve().parts)
+            return original_open(path, *args, **kwargs)
+
+        with mock.patch.object(Path, "open", guarded):
+            for options in ({"contract": alias}, {"input": [name]}, {"output": ".mathbox-timeline/run"}):
+                with self.subTest(options=options), self.assertRaisesRegex(ValueError, "timeline"):
+                    execute(self.args(**options))
+            self.assertFalse((self.root / "runs").exists())
+            with redirect_stderr(io.StringIO()) as errors:
+                self.assertEqual(validate_main([str(alias)]), 1)
+            self.assertIn("timeline", errors.getvalue())
+            manifest, _ = execute(self.args())
+            manifest["input_artifacts"][0]["path"] = name
+            manifest["execution_artifacts"] = [name]
+            self.assertIn(f"unsafe or symlinked input path: {name}", validate(manifest, root=self.root))
 
     def test_runner_does_not_inherit_the_contract_author(self):
         contract = json.loads(self.contract.read_text())

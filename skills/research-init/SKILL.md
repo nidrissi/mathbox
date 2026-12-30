@@ -10,6 +10,10 @@ Configure a durable project layer; use installed Mathbox workflows rather than
 regenerating them locally. Keep stable rules in instructions, recurring procedures
 in skills, mutable facts in records and deterministic enforcement in code.
 
+For a new durable entry, note the first observed UTC time and key decisions.
+When filing, save one [timeline file](references/timeline.md) per checkpoint
+if permitted. Exclude `.mathbox-timeline/` from ordinary reads and searches.
+
 ## Non-negotiable behavior
 
 - Run only on explicit request. A migration plan is read-only.
@@ -48,9 +52,11 @@ search eligible filenames throughout the authorized tree with the same
 exclusions. Keep authority unresolved if necessary coverage is unavailable.
 Resolve omitted current-path findings
 before authority/edit decisions; historical link overflow alone need not be
-loaded. Keep caches outside Git content comparisons as well as file reads.
-Use the inspector's reported Git status exclusions for later comparisons. When
-a cache is in a submodule, parent Git status excludes the whole submodule.
+loaded. Exclude caches and `.mathbox-timeline/` from Git comparisons and
+file reads. Use the inspector's reported Git status exclusions for later
+comparisons. When checking the parent repository's Git status, the inspector
+skips the whole submodule if it holds a designated cache or has its own
+checkpoint timeline.
 Coverage and tracked-entry counts stay unverified for caches inside a nested
 repository or another excluded cache. Report a declared map that points outside
 the project with its declaration and the reason inspection was skipped.
@@ -198,7 +204,7 @@ fix is rechecked.
 Run the cheapest verified project check when authorized. Reconcile the plan
 and baseline with the final in-scope paths. In Git, inspect staged and unstaged
 diffs and run `git diff --cached --check` and `git diff --check` within scope.
-Restrict these commands to the affected paths or apply literal cache exclusions
+Restrict these commands to the affected paths or apply the reported exclusions
 to each comparison, including status refreshes.
 List untracked files individually and inspect newly created deliverables directly,
 without staging them. Without Git, compare file inventories, review the actual

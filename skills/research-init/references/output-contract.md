@@ -22,8 +22,9 @@
   is a tracked project ignore file and that every tracked ignore file applying to
   the directory matches its index entry. Report a rule that exists only in a
   newly created, untracked or unstaged ignore file as pending tracking.
-- Git status and both staged and unstaged comparisons exclude cached files,
-  including any already tracked by Git.
+- During setup, Mathbox excludes cached files and checkpoint timelines
+  from its Git status checks and staged and unstaged comparisons, even
+  when Git already tracks those files.
 - No unexplained residue from another repository remains.
 - Root instructions are concise; detailed procedures are not copied into them.
 - A long status or history file is searchable by relevant section; instructions
@@ -52,6 +53,9 @@
 - Computations state exact range and provenance.
 - Blockers name the missing implication.
 - Logging threshold is route-level, not command-level.
+- Settle whether checkpoint summaries can be kept and shared under project
+  privacy rules. Keep [timeline files](timeline.md) outside ordinary reads
+  and evidence. Do not initialize an empty archive or backfill old entries.
 - The designated history entry point is compact. A flat route index is valid
   for small projects; sustained programs use program/phase entries leading to
   closeouts and route indexes, without repeating all route lines at the top.

@@ -86,6 +86,18 @@ class PreparationError(ValueError):
     """A snapshot would be incomplete, unsafe or incompatible."""
 
 
+class OutsideProject(PreparationError):
+    """Only a missing out-of-bound candidate permits another lookup location."""
+
+
+def exclude_timeline(*paths: Path):
+    """Keep checkpoint history out of review inputs and outputs, including aliases."""
+    for path in paths:
+        if any(part.casefold().rstrip(". ") == ".mathbox-timeline" for part in path.parts):
+            raise PreparationError("Refusing review material under .mathbox-timeline. "
+                                   "Supply independent sources and a separate review directory.")
+
+
 def digest(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
@@ -307,8 +319,9 @@ class SourceLoader:
 
     def confined(self, path: Path) -> Path:
         resolved = path.resolve()
+        exclude_timeline(path, resolved)
         if not resolved.is_relative_to(self.root):
-            raise PreparationError(f"Refusing input outside project boundary: {path}")
+            raise OutsideProject(f"Refusing input outside project boundary: {path}")
         return resolved
 
     def read(self, path: Path) -> str:
@@ -344,7 +357,7 @@ class SourceLoader:
             for candidate in candidates:
                 try:
                     path = self.confined(directory / candidate)
-                except PreparationError:
+                except OutsideProject:
                     # An existing escaping file is what TeX would read; skipping
                     # it could select a different, in-tree file.
                     if (directory / candidate).exists():
@@ -637,7 +650,9 @@ def contract_digest() -> str:
 
 def compare_previous(current: dict, path: Path) -> dict:
     """Validate metadata only; never read or act on paths inside an old manifest."""
-    previous = json.loads(path.read_text(encoding="utf-8"))
+    resolved = path.resolve()
+    exclude_timeline(path.absolute(), resolved)
+    previous = json.loads(resolved.read_text(encoding="utf-8"))
     if not isinstance(previous, dict) or previous.get("schema_version") != SCHEMA_VERSION:
         raise PreparationError("Unsupported previous manifest schema")
     for key in ("source_sha256", "source_files_sha256", "global_context_sha256", "contract_sha256"):
@@ -728,8 +743,10 @@ def prepare(main: Path, root: Path | None = None, previous: Path | None = None,
 def write_snapshot(output: Path, manifest: dict, tex: str, context_text: str):
     output = Path(output).absolute()
     # Case or trailing-dot aliases count too, also when reached through a link.
+    resolved = output.resolve()
+    exclude_timeline(output, resolved)
     if any(part.casefold().rstrip(". ") == ".mathbox"
-           for path in (output, output.resolve()) for part in path.parts):
+           for path in (output, resolved) for part in path.parts):
         raise PreparationError("Refusing output inside .mathbox, which research-state reserves "
                                "for its ledger; choose a review directory outside it")
     # Existing parents are the caller's environment and may be links (macOS /var);

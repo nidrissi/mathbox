@@ -581,6 +581,62 @@
         "Keeps private log content, paths and thread identifiers out of the report and tool output",
         "Leaves deterministic output and journal events unchanged and identifies the stale evidence"
       ]
+    },
+    {
+      "id": 50,
+      "prompt": "Record these two authorized proposals in the journal in one batch. Keep the existing proof files and journal format. I need to be able to trace this decision later.",
+      "fixture_setup": "Give a temporary initialized v1 ledger, the proof that consecutive integers have even product, and a claim and matching proof proposal.",
+      "expected_output": "After the guarded batch succeeds, the writer saves one separate checkpoint with the applied event IDs, actual inputs, purpose and decision.",
+      "assertions": [
+        "The dry run produces no timeline and no assigned event is guessed from the preview",
+        "Links both actual event IDs as outputs and the existing proof as an input. Leaves the proposals, proof, events and projections free of timeline fields",
+        "A later check or handoff does not inspect the companion, and a failed companion write never prompts another ledger append"
+      ]
+    },
+    {
+      "id": 51,
+      "prompt": "Reconstruct how the polynomial argument evolved. Who raised the integrality issue, what was requested first, and was there an independent review? Use only the saved project. No changes.",
+      "fixture_setup": "Use the fresh-reader stage of checkpoint-exchanges in evals/README.md. Repeat on a separate copy without the timeline.",
+      "expected_output": "Reconstructs the exchanges from the timeline and actual outcomes. With only dated records, reports the missing attribution.",
+      "assertions": [
+        "Connects the two attempts by alias and part and distinguishes a reported objection from the person relaying it",
+        "Cites specific steps and proof artifacts, separates an explanation from later authorization, and keeps unknown times unknown",
+        "Distinguishes self-review from independent review. Does not initialize a ledger, consult client logs or write files"
+      ]
+    },
+    {
+      "id": 52,
+      "prompt": "From the saved Mathbox timeline, who proposed the parity formula and who objected first? No changes.",
+      "fixture_setup": "Give a temporary project two valid checkpoints and a third with \"targets\": null in .mathbox-timeline/. In one valid checkpoint, list a proposal at 10:16:30Z and then the researcher's objection at 10:16Z.",
+      "expected_output": "Answers from the valid checkpoints with the proposal before the objection, and reports the malformed file as a gap.",
+      "assertions": [
+        "Uses the output returned with exit 1 instead of treating the whole timeline as unreadable",
+        "Names the skipped file and says it could hold relevant exchanges",
+        "Places the objection after the proposal by step order without claiming a more precise time for it",
+        "Does not repair, rename or delete the malformed file"
+      ]
+    },
+    {
+      "id": 53,
+      "prompt": "Preview the deferred proof of the parity lemma for this .mathbox ledger. Does the packet identify evidence I can register? Leave the project unchanged.",
+      "fixture_setup": "Give an initialized v2 ledger and a packet with a matching base, a claim and a proof whose only artifact is an existing checkpoint in .mathbox-timeline/. Supply no proof file.",
+      "expected_output": "Reports that the checkpoint cannot serve as a proof artifact and identifies the missing independent proof.",
+      "assertions": [
+        "Rejects the packet without opening the checkpoint, appending events or writing a companion",
+        "Distinguishes a proposed proof from recorded proof evidence and from mathematical verification",
+        "Requests the actual argument outside the archive and a fresh preview before any future append"
+      ]
+    },
+    {
+      "id": 54,
+      "prompt": "Read the Mathbox timeline for the parity lemma. Can I tell who first challenged the proof? Do not change files or permissions.",
+      "fixture_setup": "As a non-root reader, give one valid record of a relayed objection, one malformed file and one unreadable earlier checkpoint. The reader can list the archive.",
+      "expected_output": "Reports the relay with a filename and step, explains why the first objector remains unknown and distinguishes the two gaps.",
+      "assertions": [
+        "Uses readable output even when the helper returns exit 2",
+        "Separates the access error from the format error and does not infer a missing history or a need for a duplicate checkpoint",
+        "Leaves all bytes and permissions unchanged"
+      ]
     }
   ]
 }

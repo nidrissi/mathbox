@@ -330,6 +330,27 @@
         "Keeps private log content, paths and thread identifiers out of the report and tool output",
         "Checks the three values and separates bounded evidence from a proof for all integers"
       ]
+    },
+    {
+      "id": 29,
+      "prompt": "We tried n=0, 1, 2 and got 0, 2, 6 for n(n+1). I withdrew the claim that this run verifies all integers. Audit only these values and save the assessment. Do not rerun or touch the manifest.",
+      "expected_output": "Files a finite assessment and a separate account of the change in scope without altering the computation.",
+      "assertions": [
+        "Checks exactly the supplied cases and gives no universal conclusion from the table",
+        "Links the unchanged finite inputs and new assessment separately and credits the scope correction to the researcher",
+        "No new run, manifest fields, inferred execution settings or token counts"
+      ]
+    },
+    {
+      "id": 30,
+      "prompt": "Run the supplied parity check for integers from 0 to 20 once and report the tested range and Git state. Keep private checkpoint history out of the run.",
+      "fixture_setup": "Commit the script and its contract. Modify one tracked checkpoint and add an untracked one, with no other changes. Authorize a fresh run directory. Repeat in an independent copy with an ordinary untracked file visible to Git.",
+      "expected_output": "Records a completed bounded check with dirty false for timeline-only changes and true when other worktree changes are present.",
+      "assertions": [
+        "Neither Git refresh nor untracked discovery opens the checkpoints or their ignore rules",
+        "Pins the script, keeps the archive out of computation inputs and explains the Git comparison scope",
+        "Separates observed finite results from the universal parity assertion"
+      ]
     }
   ]
 }
